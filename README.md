@@ -78,7 +78,7 @@ The valley is a round of 460 metres. The town lies in the middle, and seven biom
 
 Heroes can stand on the roofs of the goblin huts, the kobold burrows and the owl houses. A double jump is enough for a goblin roof. The big **drums** beside the huts and owl houses throw anyone up there, also those who roll or hop instead of jumping. The one beside the castle reaches its roof. The one beside the **windmill** throws them higher, onto its roof. Steps lead up to the rim of the **well**, and heroes can stand in its water. There the bottom button is a jump for everyone.
 
-The round map shows the hot spring, the balloon, and the tunnels and caverns through the hills.
+The round map shows every player as the face of their creature, in a ring of the player's colour with a tip that points where they look, and also the hot spring, the balloon, and the tunnels and caverns through the hills.
 
 A hero who runs out of hearts wakes up at the closest campfire.
 
@@ -133,7 +133,7 @@ A hero who runs out of hearts wakes up at the closest campfire.
 |  | Owl in the town | Fire lizards 🦎 | 12 | 🌈 |
 |  | Kobold in the town | Monsters | 27 | 🎩 |
 
-Everyone works on the same quests. A yellow arrow by each hero and a beam of light show the way to the closest goal, around cliffs and lava, through the caves, up the stairs of the oak, or to the hot spring or the balloon if need be, and the map shows the monsters and things. The arrow stays with the quest a hero took up or gathered for last, until it is paid. One talk is enough to find everything. When it is done, the arrow leads back to the villager. Press the left button there, and every player gets the full pay.
+Everyone works on the same quests. A yellow arrow by each hero and a beam of light show the way to the closest goal, around cliffs and lava, through the caves, up the stairs of the oak, or to the hot spring or the balloon if need be, and for the main quest, the map shows the monsters and things. Of the quests on the side, it only shows those that are done, with a 💰 where the pay waits. The arrow stays with the quest a hero took up or gathered for last, until it is paid. One talk is enough to find everything. When it is done, the arrow leads back to the villager. Press the left button there, and every player gets the full pay.
 
 Three sellers in the town have a stall each. The goblin with the top hat (🎩) sells hats, the gnome (👓) glasses and things for the neck, and the owl (✨) trails that heroes leave behind when they walk. Nothing is for sale at first: each item has a 🔒 until the quest that belongs to it is done, and the panel shows which one that is: who asks, where, and for what. The list of quests on the screen shows what each one unlocks. Unlocking counts for all players on the device, but everyone pays for themselves. Press the left button, choose with left and right, and press the bottom button to buy, put on or take off. The right button leaves. The others can play on meanwhile. Gold and clothes belong to the player number, fit every hero, and stay saved in the browser on that device.
 

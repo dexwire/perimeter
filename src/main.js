@@ -829,8 +829,9 @@ function update(dt, seconds) {
     }
     signs[quest.giver].update(giver, sign, seconds, villagerViews[quest.giver].tall, main);
     villagerViews[quest.giver].say(wordsOf(quest, prizesOf(quest).length > 0));
-    if (sign) marks.push({ x: giver.x, z: giver.z, sign, main });
-    if (quest.state !== 'active') continue;
+    // The map would be full of the quests on the side. It shows only those that are done and wait for the pay.
+    if (sign && (main || quest.state === 'ready')) marks.push({ x: giver.x, z: giver.z, sign, main });
+    if (quest.state !== 'active' || !main) continue;
     quest.items?.forEach((item) => marks.push({ x: item.x, z: item.z, sign: signOf(quest), main }));
     if (!quest.thing) for (const f of world.fighters) if (f.biome === quest.biome && f.down === 0) marks.push({ x: f.x, z: f.z, sign: '🗿', main });
   }

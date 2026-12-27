@@ -1,4 +1,5 @@
-// The small round map: the land seen from above, with an arrow for every player.
+// The small round map: the land seen from above, with the face of every player's creature in a ring of their colour.
+import { CREATURES, faceOf } from './builds.js';
 import { PLAYER_COLORS } from './heroes.js';
 
 export function createMinimap(element, survey, caves, radius) {
@@ -77,11 +78,13 @@ export function createMinimap(element, survey, caves, radius) {
           dots[i] = document.createElement('i');
           element.append(dots[i]);
         }
+        const face = faceOf(CREATURES[f.hero]);
+        if (dots[i].dataset.face !== face) [dots[i].dataset.face, dots[i].innerHTML] = [face, face];
         dots[i].hidden = false;
-        dots[i].style.background = PLAYER_COLORS[slot];
+        dots[i].style.setProperty('--player', PLAYER_COLORS[slot]);
         dots[i].style.left = at(f.x);
         dots[i].style.top = at(f.z);
-        dots[i].style.transform = `translate(-50%, -50%) rotate(${(-f.yaw).toFixed(2)}rad)`;
+        dots[i].style.setProperty('--turn', `${(-f.yaw).toFixed(2)}rad`); // the little tip shows where they look
       });
     },
   };

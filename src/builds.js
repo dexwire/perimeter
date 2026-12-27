@@ -4,12 +4,14 @@ import { SCALES } from './sim.js';
 
 const KEY = 'perimeter-characters';
 
+/** In the order of the heroes. */
+export const CREATURES = ['kobold', 'owl', 'goblin', 'gnome'];
 /** The face of 'kobold', 'owl', 'goblin' or 'gnome', in HTML. */
 export const faceOf = (folk) => `<img class="face" src="./pictures/${folk}.webp" alt="${folk}">`;
 
 /** One line of the builder for each part. The first four numbers stand for the heroes: Blinx, Sledge, Gimpers, Muddletop. A colour of null is the natural one. */
 export const PARTS = [
-  { part: 'creature', name: 'Creature', choices: ['kobold', 'owl', 'goblin', 'gnome'].map(faceOf) },
+  { part: 'creature', name: 'Creature', choices: CREATURES.map(faceOf) },
   { part: 'move', name: 'Movement', choices: ['⏫', '🪽', '🌀', '🐇'] },
   { part: 'color', name: 'Colour', choices: [null, '#d8392f', '#f0872a', '#f2c832', '#4fae48', '#2fb5a8', '#3a7be0', '#7a4fd0', '#ec6fae', '#f1ece2', '#3a3d4a'] },
   { part: 'weapon', name: 'Weapon', choices: ['⚔️', '🔨', '🎯', '✨'] },
