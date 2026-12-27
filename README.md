@@ -15,11 +15,12 @@ The top button switches hero, and after the four comes the player's own characte
 
 ## Make your own character
 
-In the hall of the castle, to the right of the king, stands a magic mirror (🎭). Press the left button there. Up and down pick a line, left and right change it, and the hero changes along. Everyone starts with a goblin with a slingshot and bombs, in its natural colour and middle size. Everything else has to be unlocked by a quest (🔒, with a hint which one) and then bought once (💰). It can be tried on before that. The bottom button buys what is chosen in this line, and keeps the character once nothing is missing. The right button goes back to who was there before.
+In the hall of the castle, to the right of the king, stands a magic mirror (🎭). Press the left button there. Up and down pick a line, left and right change it, and the hero changes along. Everyone starts with a goblin that rolls, with a slingshot and bombs, in its natural colour and middle size. Everything else has to be unlocked by a quest (🔒, with a hint which one) and then bought once (💰). It can be tried on before that. The bottom button buys what is chosen in this line, and keeps the character once nothing is missing. The right button goes back to who was there before.
 
 | Line | Choices |
 | --- | --- |
-| Creature | Kobold, owl, goblin or gnome. This decides what the bottom button does: double jump, flight, roll or hop |
+| Creature | Kobold, owl, goblin or gnome. It comes with the movement of its hero |
+| Movement | Double jump, flight, roll or hop, for any creature. Whoever flies without being an owl grows wings |
 | Colour | As they are, or one of ten |
 | Weapon | Longsword, warhammer, slingshot or magic staff, each with its three attacks |
 | Special | Fire dash, lightning, bomb or magic dome |
@@ -193,6 +194,7 @@ The game lowers its sharpness by itself when a device can't keep up.
 - `src/trail.js`: finds the way on foot for the arrow. No drawing.
 - `src/guide.js`: the arrows, the beams and the signs over villagers.
 - `src/builds.js`: what a player's own character can be made of, and the saved ones. No drawing. `src/builder.js`: the panel at the mirror. `src/own.js` puts the character together from the parts of the four heroes, and fits the poses of a weapon to another body.
+- `src/signs.js` and `vendor/twemoji.woff2`: the emoji. They come with the game, as a font, because some are blank on some devices (a feather on Windows 10, for one). `test/signs.test.js` checks that the font has every emoji that is used. The faces of the four creatures are pictures, in `pictures/`.
 - `src/unlocks.js`: what the quests have unlocked, and the hints. Which quest unlocks what is in the list in `src/quests.js`.
 - `src/trophies.js`: which trophies have been won. No drawing. `src/trophyhall.js` draws them.
 - `src/shop.js`, `src/cosmetics.js`, `src/wallet.js`: the shop panel, the things in it with their prices, and the saved gold.
@@ -203,4 +205,4 @@ The game lowers its sharpness by itself when a device can't keep up.
 - `src/splash.js`: the Dexwire Games loading screen, with Muddletop's hat. It stays until the valley is drawn, and for about two seconds at least. What it looks like is in `index.html` and `style.css`.
 - `src/main.js`: joining, splitscreen and the game loop.
 - `sw.js`: offline play. Add new files to its list.
-- `vendor/`: three.js 0.188.0, unmodified.
+- `vendor/`: three.js 0.188.0, and the emoji font [Twemoji](https://github.com/jdecked/twemoji) (graphics CC-BY 4.0) from the npm package `twemoji-colr-font` 15.0.3. Both unmodified.

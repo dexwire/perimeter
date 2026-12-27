@@ -4,6 +4,7 @@
 import * as THREE from '../vendor/three.module.js';
 import { Kit, cone, rod } from './kit.js';
 import { SPEECH } from './chase.js';
+import { SIGN_FONT } from './signs.js';
 
 const LAYER = 10; // the first player's own layer
 
@@ -93,7 +94,7 @@ export function createSign(scene) {
         ctx.arc(80, 80, main ? 68 : 70, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
-        ctx.font = '82px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+        ctx.font = `700 82px ${SIGN_FONT}`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillStyle = '#2b2a24';

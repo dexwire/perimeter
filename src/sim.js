@@ -111,15 +111,16 @@ export const forward = (yaw) => ({ x: -Math.sin(yaw), z: -Math.cos(yaw) });
 
 /**
  * hero: which of the four characters a player is. See MOVES and COMBOS.
- * build: for a character made in the castle, whose weapon and special can come from another hero, see builds.js. Otherwise null.
+ * build: for a character made in the castle, whose movement, weapon and special can come from another hero, see builds.js. Otherwise null.
  */
 export function createFighter(kind, spawn, hero = 0, build = null) {
   return {
     kind, // 'player', 'rock' or 'villager'
     stats: STATS[kind],
     spawn,
-    hero, // picks the moves of the bottom button
+    hero, // picks the body
     build,
+    move: build?.move ?? hero, // whose bottom button
     weapon: build?.weapon ?? hero, // whose attacks
     power: build?.special ?? hero, // whose special move
     scale: build ? SCALES[build.size] : 1,
@@ -177,8 +178,8 @@ export const swingOf = (f) => (f.kind === 'player' ? COMBOS[f.weapon][f.combo] :
 
 /** Turns a player into another hero, on the spot. */
 export function changeHero(f, hero, events, build = null) {
-  const { weapon, power, scale } = createFighter(f.kind, f.spawn, hero, build);
-  Object.assign(f, { hero, build, weapon, power, scale, special: Math.max(f.special, 0.5), attackTime: -1, combo: 0, comboTime: 0, dash: 0, spin: 0, charge: 0, gliding: false, blocking: false });
+  const { move, weapon, power, scale } = createFighter(f.kind, f.spawn, hero, build);
+  Object.assign(f, { hero, build, move, weapon, power, scale, special: Math.max(f.special, 0.5), attackTime: -1, combo: 0, comboTime: 0, dash: 0, spin: 0, charge: 0, gliding: false, blocking: false });
   emit(events, 'change', f);
 }
 
@@ -209,7 +210,7 @@ export function step(world, inputs, dt) {
 
 const HELD = { a: 'jump', b: 'block' };
 const OWN = MOVES.map((moves) => MOVES.map(({ b }) => ({ ...moves, b }))); // the moves of one hero with the special of another
-const movesOf = (f) => (f.kind === 'player' ? OWN[f.hero][f.power] : HELD);
+const movesOf = (f) => (f.kind === 'player' ? OWN[f.move][f.power] : HELD);
 
 // Raising a block makes the closest monster go for the blocker, whoever it was after before.
 // It stays the same monster until the block is dropped or the monster falls.
