@@ -43,7 +43,7 @@ export function createAudio(button, land) {
   const Context = window.AudioContext ?? window.webkitAudioContext;
   if (!Context) {
     button.hidden = true;
-    return { play() {}, ui() {}, update() {} };
+    return { play() {}, ui() {}, battle() {}, update() {} };
   }
   let muted = readMuted();
   let ctx = null;
@@ -357,9 +357,9 @@ export function createAudio(button, land) {
     ui(name) {
       if (name) sound(name, null, { spread: 0.01, wet: 0.2 });
     },
-    /** fighters: the heroes of the players. */
     /** On during the fight for the castle. */
     battle(on) { battle = on; },
+    /** fighters: the heroes of the players. */
     update(dt, fighters, world) {
       if (!fighters.length) return;
       wake(); // a controller press doesn't tell the page, so keep trying now and then

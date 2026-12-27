@@ -1,7 +1,7 @@
 // The rock monster: loose boulders held together by a warm glow that shows in the gaps.
 import * as THREE from '../vendor/three.module.js';
 import { PLAYER_COLORS } from './heroes.js';
-import { FINISH, Kit, ball, boulder, box, cone, limb, rod } from './kit.js';
+import { FINISH, Kit, assemble, ball, boulder, box, cone, limb, rod } from './kit.js';
 import { random } from './noise.js';
 
 // cover: what lies on whatever faces up, from this slope (1 is level) onwards.
@@ -93,16 +93,21 @@ function dressBoss(boss, chest, head) {
   }
 }
 
-/** boss: its name in bosses.js, for those that rule the deepest caverns. */
-export function createRockMonster(index, biome = 'forest', boss = null) {
+const shapes = new Map(); // what shapeOf() has made
+
+/** The parts of a monster: { chest, head, arms, legs }, each part { geometries, at, spin, out, rest }. Monsters of the same kind and colour share theirs. */
+function shapeOf(kind, biome, boss) {
+  const key = `${kind} ${biome} ${boss}`;
+  if (!shapes.has(key)) shapes.set(key, makeShape(kind, biome, boss));
+  return shapes.get(key);
+}
+
+function makeShape(kind, biome, boss) {
   const look = LOOKS[biome];
-  const stone = look.stones[index % look.stones.length];
+  const stone = look.stones[kind];
   const GLOW = look.glow;
-  const rand = random(index * 31 + 7);
+  const rand = random(kind * 31 + 7);
   const cover = new THREE.Color(look.cover);
-  const glow = new THREE.MeshBasicMaterial({ vertexColors: true });
-  const stones = FINISH.stone.clone(); // its own, so it can flash when struck
-  stones.emissive.set('#ffb070');
 
   // Moss, snow or ash settles on whatever faces up.
   const mossy = (p, n, c) => {
@@ -113,18 +118,7 @@ export function createRockMonster(index, biome = 'forest', boss = null) {
     kit.add(boulder(rand() * 90, 2, 0.45), stone, { at, scale, rot: [0, rand() * 6, 0], finish: 'stone', paint: mossOn ? mossy : undefined });
   const ember = (kit, at, scale) => kit.add(ball(12, 8), GLOW, { at, scale, finish: 'glow' });
 
-  const root = new THREE.Group();
-  root.scale.setScalar(look.size);
-  const body = new THREE.Group();
-  root.add(body);
-  const parts = [];
-  const part = (kit, at, parent = body) => {
-    const group = kit.build({ glow, stone: stones });
-    group.position.set(...at);
-    parent.add(group);
-    parts.push({ group, home: group.position.clone(), spin: rand() * 4 - 2, out: 0.4 + rand() * 0.5, rest: 0.25 + rand() * 0.2 });
-    return group;
-  };
+  const part = (kit, at) => ({ geometries: kit.geometries(), at, spin: rand() * 4 - 2, out: 0.4 + rand() * 0.5, rest: 0.25 + rand() * 0.2 });
 
   const chest = new Kit();
   ember(chest, [0, -0.12, 0], [0.72, 0.6, 0.55]);
@@ -215,12 +209,40 @@ export function createRockMonster(index, biome = 'forest', boss = null) {
     return part(kit, [side * 0.44, 0.68, 0.02]);
   });
 
+  return { chest: chestPart, head: headPart, arms, legs };
+}
+
+let exclamation = null; // the shape of the mark over a monster
+
+/** boss: its name in bosses.js, for those that rule the deepest caverns. */
+export function createRockMonster(index, biome = 'forest', boss = null) {
+  const look = LOOKS[biome];
+  const glow = new THREE.MeshBasicMaterial({ vertexColors: true });
+  const stones = FINISH.stone.clone(); // its own, so it can flash when struck
+  stones.emissive.set('#ffb070');
+
+  const root = new THREE.Group();
+  root.scale.setScalar(look.size);
+  const body = new THREE.Group();
+  root.add(body);
+  const parts = [];
+  const part = ({ geometries, at, spin, out, rest }) => {
+    const group = assemble(geometries, { glow, stone: stones });
+    group.position.set(...at);
+    body.add(group);
+    parts.push({ group, home: group.position.clone(), spin, out, rest });
+    return group;
+  };
+  const shape = shapeOf(index % look.stones.length, biome, boss);
+  const chestPart = part(shape.chest), headPart = part(shape.head), arms = shape.arms.map(part), legs = shape.legs.map(part);
+
   // An exclamation mark in the colour of the hero whose block drew it.
   const markColor = new THREE.MeshBasicMaterial({ toneMapped: false });
-  const mark = new Kit()
+  exclamation ??= new Kit()
     .add(cone(0.13, 0.5, 8), '#ffffff', { at: [0, 0.35, 0], rot: [Math.PI, 0, 0], finish: 'glow' })
     .add(ball(10, 8), '#ffffff', { finish: 'glow', scale: 0.095 })
-    .build({ glow: markColor });
+    .geometries();
+  const mark = assemble(exclamation, { glow: markColor });
   mark.scale.setScalar(1.7);
   root.add(mark);
 
