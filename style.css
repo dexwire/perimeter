@@ -1,5 +1,7 @@
 /* Every emoji comes with the game, so that no device has to have it. The numbers are left out, or else they would look like emoji too. */
 @font-face { font-family: Signs; src: url("./vendor/twemoji.woff2") format("woff2"); font-display: block; unicode-range: U+200D, U+203C, U+2049, U+2122-3299, U+FE0F, U+1F000-1FAFF, U+E0020-E007F; }
+/* The game's own signs, in place of some of them. Drawn in tools/signs.py. */
+@font-face { font-family: Signs; src: url("./src/signs.woff2") format("woff2"); font-display: block; unicode-range: U+1F3DE; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #2b2a24; color: #2b2a24; font: 700 18px/1.4 Signs, ui-rounded, "Nunito", "Trebuchet MS", system-ui, sans-serif; }

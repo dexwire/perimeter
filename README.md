@@ -214,7 +214,7 @@ The game lowers its sharpness by itself when a device can't keep up.
 - `src/trail.js`: finds the way on foot for the arrow. No drawing.
 - `src/guide.js`: the arrows, the beams and the signs over villagers.
 - `src/builds.js`: what a player's own character can be made of, and the saved ones. No drawing. `src/builder.js`: the panel at the mirror. `src/own.js` puts the character together from the parts of the four heroes, and fits the poses of a weapon to another body. `src/rockbody.js` is the rock monster for players.
-- `src/signs.js` and `vendor/twemoji.woff2`: the emoji. They come with the game, as a font, because some are blank on some devices (a feather on Windows 10, for one). `test/signs.test.js` checks that the font has every emoji that is used. The faces of the creatures are pictures, in `pictures/`.
+- `src/signs.js` and `vendor/twemoji.woff2`: the emoji. They come with the game, as a font, because some are blank on some devices (a feather on Windows 10, for one). `test/signs.test.js` checks that the font has every emoji that is used. `src/signs.woff2` has the game's own signs in place of some of them, such as the canyon, and `tools/signs.py` draws those. The faces of the creatures are pictures, in `pictures/`.
 - `src/unlocks.js`: what the quests have unlocked, and the hints. Which quest unlocks what is in the list in `src/quests.js`.
 - `src/trophies.js`: which trophies have been won. No drawing. `src/trophyhall.js` draws them.
 - `src/shop.js`, `src/cosmetics.js`, `src/wallet.js`: the shop panel, the things in it with their prices, and the saved gold.
