@@ -1,0 +1,70 @@
+// What the quests unlock, and buying it.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { EXTRAS, PARTS, STARTER, checked, partOf } from '../src/builds.js';
+import { CHAPTERS } from '../src/campaign.js';
+import { ITEMS } from '../src/cosmetics.js';
+import { createLand } from '../src/land.js';
+import { QUESTS, createQuests, createTask, stepQuests, talkTo } from '../src/quests.js';
+import { hintOf, isUnlocked, pictureOf, unlock } from '../src/unlocks.js';
+import { buy, choose } from '../src/wallet.js';
+
+const { villagers } = createLand();
+const giverOf = (id) => villagers[QUESTS.find((q) => q.gives.includes(id)).giver].folk;
+
+test('everything there is to buy is unlocked by exactly one quest, and every quest unlocks something', () => {
+  const all = [...ITEMS, ...EXTRAS].map((i) => i.id);
+  assert.deepEqual(QUESTS.flatMap((q) => q.gives).sort(), all.sort());
+  assert.ok(QUESTS.every((q) => q.gives.length > 0));
+  assert.equal(new Set(QUESTS.map((q) => `${q.giver} ${q.biome} ${q.thing}`)).size, QUESTS.length);
+});
+
+test('creatures are unlocked by their own people, the smallest size by a gnome, and fire by a goblin at the volcano', () => {
+  assert.deepEqual([0, 1, 3].map((i) => giverOf(`creature:${i}`)), ['kobold', 'owl', 'gnome']);
+  assert.equal(giverOf('size:0'), 'gnome');
+  const fire = QUESTS.find((q) => q.gives.includes('special:0'));
+  assert.ok(villagers[fire.giver].folk === 'goblin' && fire.biome === 'volcano' && fire.gives.includes('flames'));
+});
+
+test('the adventure alone unlocks every creature, weapon but the hammer, special move and size', () => {
+  const won = new Set(CHAPTERS.flatMap((c) => c.tasks).flatMap((t) => createTask(...t).gives));
+  for (const { id } of EXTRAS) if (!id.startsWith('color') && id !== 'weapon:1') assert.ok(won.has(id), id);
+});
+
+test('something locked can not be bought, whatever the gold. Then a quest is paid, and it can', () => {
+  const crown = ITEMS.find((i) => i.id === 'crown'), wallet = { gold: 1000, owned: new Set(), wearing: {} };
+  assert.equal(choose(wallet, crown, isUnlocked('crown')), 'locked');
+  assert.ok(wallet.gold === 1000 && wallet.owned.size === 0);
+  const quest = QUESTS.find((q) => q.gives.includes('crown'));
+  assert.deepEqual(unlock(quest), ['crown']);
+  assert.deepEqual(unlock(quest), [], 'only new things are announced');
+  assert.equal(choose(wallet, crown, isUnlocked('crown')), 'buy');
+  const owl = partOf('creature', 1);
+  assert.equal(buy(wallet, owl, false), 'locked');
+  assert.equal(buy({ ...wallet, gold: owl.price - 1 }, owl, true), 'poor');
+  assert.equal(buy(wallet, owl, true), 'buy');
+  assert.ok(wallet.owned.has('creature:1'));
+  assert.equal(choose({ gold: 0, owned: new Set(['bow']), wearing: {} }, ITEMS.find((i) => i.id === 'bow'), false), 'wear', 'what someone has already stays theirs');
+});
+
+test('the character to begin with is free and sound, and everything has a picture and a hint without letters', () => {
+  assert.ok(checked(STARTER) && PARTS.every(({ part }) => partOf(part, STARTER[part]).free));
+  for (const { id } of [...ITEMS, ...EXTRAS]) {
+    assert.ok(pictureOf(id).length > 0);
+    assert.match(hintOf(id, villagers), /^\S+ \S+ \S+$/);
+    assert.doesNotMatch(hintOf(id, villagers), /[a-z]|undefined/i);
+  }
+});
+
+test('a villager with several quests has them one after the other', () => {
+  const quests = createQuests(() => 0), quest = quests.find((q) => q.turns.length > 1), seen = [];
+  assert.equal(quests.length, new Set(QUESTS.map((q) => q.giver)).size);
+  for (let i = 0; i <= quest.turns.length; i++) {
+    seen.push(`${quest.biome} ${quest.thing}`);
+    quest.state = 'ready';
+    talkTo(quest);
+    stepQuests([quest], [], 60, () => 0);
+    assert.equal(quest.state, 'open');
+  }
+  assert.ok(seen[0] !== seen[1] && seen[0] === seen.at(-1));
+});

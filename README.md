@@ -15,7 +15,7 @@ The top button switches hero, and after the four comes the player's own characte
 
 ## Make your own character
 
-In the hall of the castle, to the right of the king, stands a magic mirror (🎭). Press the left button there. Up and down pick a line, left and right change it, and the hero changes along. The bottom button keeps the character, the right button goes back to who was there before. It costs nothing.
+In the hall of the castle, to the right of the king, stands a magic mirror (🎭). Press the left button there. Up and down pick a line, left and right change it, and the hero changes along. Everyone starts with a goblin with a slingshot and bombs, in its natural colour and middle size. Everything else has to be unlocked by a quest (🔒, with a hint which one) and then bought once (💰). It can be tried on before that. The bottom button buys what is chosen in this line, and keeps the character once nothing is missing. The right button goes back to who was there before.
 
 | Line | Choices |
 | --- | --- |
@@ -29,19 +29,17 @@ Each player number has one character, saved on that device, and starts free play
 
 ## Adventure and free play
 
-The menu offers both. **Adventure** is chosen at first, until someone has finished it. Everyone plays the hero of the chapter, learns their moves with pictures, and then does one gathering and one combat quest. That opens the next part of the valley.
+The menu offers both. **Adventure** is chosen at first, until someone has finished it. Everyone plays the hero of the chapter, learns their moves with pictures, and then does four or five quests: things to gather and monsters to beat in each new place. Halfway through, a film shows how one more place opens. In every chapter, some of the things lie far out at the edge of the map.
 
-| Chapter | Hero | Opens |
-| --- | --- | --- |
-| 1 | Muddletop | The hills with the goblin village, where a calm rock monster is there to practise on, and the forest with the mushroom caverns below it |
-| 2 | Rang | The castle town, and the snow with the ice caverns below it |
-| 3 | Blinx | The desert, and the kobold colony and the crystals below it |
-| 4 | Sledge | The volcano with the fire caverns below it |
-| 5 | Any | The way up to the owls' island. Getting there ends the adventure |
+| Chapter | Hero | Opens first | Opens halfway |
+| --- | --- | --- | --- |
+| 1 | Muddletop | The hills with the goblin village, where a calm rock monster is there to practise on, and the forest | The mushroom caverns, through the hollow oak |
+| 2 | Rang | The castle town and the snow | The ice caverns |
+| 3 | Blinx | The kobold colony and the crystals | The desert |
+| 4 | Sledge | The volcano | The fire caverns |
+| 5 | Any | The way up to the owls' island. Three quests of the owls lead around the whole valley once more, and end the adventure | |
 
-The combat quest of each chapter is in one of its new places: the mushroom caverns, the ice caverns, the desert and the fire caverns.
-
-Six short films tell the story: the opening, one at the start of each hero's chapter, and the ending. Each chapter's film ends with a look at the place that opens. The heroes in them are the real ones, in the real valley, and they speak in emoji. To skip a film, **hold** the bottom button (or the skip button on the screen) for about a second until the bar is full. A tap does nothing. The scripts are in `src/scenes.js`.
+Eleven short films tell the story: the opening, one at the start of each chapter, one in the middle of each hero's chapter, and the ending. The heroes in them are the real ones, in the real valley, and they speak in emoji. To skip a film, **hold** the bottom button (or the skip button on the screen) for about a second until the bar is full. A tap does nothing. The scripts are in `src/scenes.js`.
 
 Walls of light stand around the closed sections, and the round map shows them dark. The adventure is saved on the device after every quest. **Free play** has every hero, place and quest from the start.
 
@@ -70,32 +68,50 @@ A hero who runs out of hearts wakes up at the closest campfire.
 
 ## Quests, gold and the shop
 
-Twenty-six villagers have a ❗ over their head. Walk up and press the left button to take their quest. There are two kinds: beat 1 to 3 rock monsters in one place, or gather 2 to 4 things that lie around there, by walking into them.
+Twenty-eight villagers have a ❗ over their head. Some of them have two quests, one after the other, which makes 36, four for each part of the valley. Walk up and press the left button to take their quest. There are two kinds: beat 1 to 3 rock monsters in one place, or gather 2 to 4 things that lie around there, by walking into them.
 
-| Who | Quest | Gold for each |
-| --- | --- | --- |
-| The king, in the castle | Monsters in the desert | 17 |
-| The people of the town | Monsters in the ice caverns and the mushroom caverns | 19, 13 |
-| | Monsters in the fire caverns | 27 |
-| | Flowers 🌺 and old jars 🏺 from the desert | 8, 9 |
-| | Fish 🐟 and frozen eggs 🥚 from the ice caverns | 10, 11 |
-| | Snails 🐌 and butterflies 🦋 from the mushroom caverns | 8, 7 |
-| | Lost keys 🔑 and fire lizards 🦎 from the fire caverns | 13, 12 |
-| Goblins, in their village | Monsters in the forest, the snow and at the volcano | 10, 15, 25 |
-| | Apples 🍎 and honey 🍯 from the hills | 5, 6 |
-| Kobolds, in the colony | Monsters in the crystal cavern | 20 |
-| | Fire stones from the volcano 🔥 | 11 |
-| | Lost rings in the crystal cavern 💍 | 9 |
-| Gnomes, at the oak | Mushrooms in the forest 🍄 | 5 |
-| | Herbs from the snow 🌿 | 7 |
-| | Monsters in the forest | 10 |
-| Owls, on the island. They only ask for things | Sunflowers from the open field 🌻 | 5 |
-| | Fallen stars in the snow ⭐ | 9 |
-| | Lost books at the volcano 📘 | 10 |
+| Where | Who asks | Quest | Gold for each | Unlocks |
+| --- | --- | --- | --- | --- |
+| Hills | Goblin | Apples 🍎 | 5 | 🤠 |
+|  | Goblin | Honey 🍯 | 6 | 🌸, yellow |
+|  | Owl | Sunflowers 🌻 | 5 | owl, 🌼 |
+|  | Gnome in the town | Apples 🍎 | 5 | 🎀, 🐰 |
+| Forest | Goblin | Monsters | 10 | green, 🍂 |
+|  | Gnome | Mushrooms 🍄, one far out | 5 | smallest size |
+|  | Gnome | Monsters | 10 | magic staff, 👓 |
+|  | Goblin | Butterflies 🦋, one far out | 7 | 🎉, pink |
+| Mushroom caverns | Gnome | Monsters | 13 | magic dome, 🧙 |
+|  | Gnome | Snails 🐌 | 8 | gnome |
+|  | Gnome in the town | Mushrooms 🍄 | 5 | 🍳 |
+|  | Kobold in the town | Butterflies 🦋 | 7 | 💕, 😍 |
+| Snow | Goblin | Monsters | 15 | 🪓 |
+|  | Owl in the town | Herbs 🌿, one far out | 7 | small size, 🧣 |
+|  | Goblin in the town | Monsters | 15 | big size, 🎅 |
+|  | Owl | Fallen stars ⭐, one far out | 9 | ✨, 🤩 |
+| Ice caverns | Goblin in the town | Monsters | 19 | biggest size, 🏅 |
+|  | Owl in the town | Fish 🐟 | 10 | blue, 👔 |
+|  | Owl in the town | Frozen eggs 🥚 | 11 | white, ❄️ |
+|  | Goblin in the town | Monsters | 19 | teal, 🔔 |
+| Desert | The king | Monsters | 17 | 👑 |
+|  | Kobold in the town | Old jars 🏺, one far out | 9 | 🏴‍☠️, 🕶️ |
+|  | Kobold | Monsters | 17 | kobold, orange |
+|  | Kobold in the town | Flowers 🌺, one far out | 8 | 🌺 |
+| Crystal cavern | Kobold | Monsters | 20 | sword |
+|  | Kobold | Lost rings 💍 | 9 | purple |
+|  | Kobold | Fire lizards 🦎 | 12 | 🎃 |
+|  | Kobold | Lost keys 🔑 | 13 | 🧐 |
+| Volcano | Goblin | Monsters | 25 | fire dash, 🔥 |
+|  | Kobold in the town | Fire stones 🔥, one far out | 11 | red |
+|  | Owl | Lost books 📘, one far out | 10 | lightning, ⚡ |
+|  | Kobold | Monsters | 25 | hammer |
+| Fire caverns | The king | Monsters | 27 | black, 🎩 |
+|  | Kobold in the town | Lost keys 🔑 | 13 | 🦜 |
+|  | Owl in the town | Fire lizards 🦎 | 12 | 🌈 |
+|  | Kobold in the town | Monsters | 27 | 🎵 |
 
 Everyone works on the same quests. A golden arrow by each hero and a beam of light show the way to the closest goal, around cliffs and lava, through the caves, up the stairs of the oak, or to the whirlwind or balloon if need be, and the map shows the monsters and things. The arrow stays with the quest a hero took up or gathered for last, until it is paid. One talk is enough to find everything. When it is done, the arrow leads back to the villager. Press the left button there, and every player gets the full pay.
 
-Three sellers in the town have a stall each. The goblin with the top hat (🎩) sells hats, the gnome (👓) glasses and things for the neck, and the owl (✨) trails that heroes leave behind when they walk. Press the left button, choose with left and right, and press the bottom button to buy, put on or take off. The right button leaves. The others can play on meanwhile. Gold and clothes belong to the player number, fit every hero, and stay saved in the browser on that device.
+Three sellers in the town have a stall each. The goblin with the top hat (🎩) sells hats, the gnome (👓) glasses and things for the neck, and the owl (✨) trails that heroes leave behind when they walk. Nothing is for sale at first: each item has a 🔒 until the quest that belongs to it is done, and the panel shows which one that is: who asks, where, and for what. The list of quests on the screen shows what each one unlocks. Unlocking counts for all players on the device, but everyone pays for themselves. Press the left button, choose with left and right, and press the bottom button to buy, put on or take off. The right button leaves. The others can play on meanwhile. Gold and clothes belong to the player number, fit every hero, and stay saved in the browser on that device.
 
 ## Rock monsters
 
@@ -154,6 +170,7 @@ The game lowers its sharpness by itself when a device can't keep up.
 - `src/trail.js`: finds the way on foot for the arrow. No drawing.
 - `src/guide.js`: the arrow, the beam and the signs over villagers.
 - `src/builds.js`: what a player's own character can be made of, and the saved ones. No drawing. `src/builder.js`: the panel at the mirror. `src/own.js` puts the character together from the parts of the four heroes, and fits the poses of a weapon to another body.
+- `src/unlocks.js`: what the quests have unlocked, and the hints. Which quest unlocks what is in the list in `src/quests.js`.
 - `src/shop.js`, `src/cosmetics.js`, `src/wallet.js`: the shop panel, the things in it with their prices, and the saved gold.
 - `src/sounds.js`: how every sound is made. There are no sound files. `src/audio.js` plays them, and makes up the music.
 - `src/kit.js`, `src/noise.js`: the shapes and patterns that all models are built from. The only image files are the app icons and `pictures/`, which are shots from the game. `bodies.bin` is made by the code.

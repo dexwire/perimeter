@@ -10,9 +10,9 @@ land.gates ??= createGates(land);
 
 /** Plays a scene to its end. before, after: chapters whose sections are open until and from the cue 'open'. */
 function watch(name, before, after, each = () => {}, rate = 60) {
-  land.gates.set(before === null ? null : openIn(before));
+  land.gates.set(before === null ? null : openIn(...before));
   let opened = 0;
-  const scene = createScene(name, land, { act: { open: () => { opened++; land.gates.set(openIn(after)); } } });
+  const scene = createScene(name, land, { act: { open: () => { opened++; land.gates.set(openIn(...after)); } } });
   const events = [];
   while (!scene.over) {
     scene.step(1 / rate);
@@ -22,13 +22,15 @@ function watch(name, before, after, each = () => {}, rate = 60) {
   land.gates.set(null);
   return { scene, events, opened };
 }
-const RUNS = [['opening', null, 0], ['muddletop', 0, 0], ['rang', 0, 1], ['blinx', 1, 2], ['sledge', 2, 3], ['ending', 4, 4]];
+// Name, and what is open before and after: [chapter, step].
+const RUNS = [['opening', null, [0, 0]], ['muddletop', [0, 0], [0, 0]], ['rang', [0], [1, 0]], ['blinx', [1], [2, 0]], ['sledge', [2], [3, 0]], ['trunk', [0, 0], [0]], ['halls', [1, 0], [1]], ['dunes', [2, 0], [2]], ['depths', [3, 0], [3]], ['sky', [3], [4]], ['ending', [4], [4]]];
 
 test('there is an opening, an ending, and a scene for each chapter that shows its hero, all 5 to 10 seconds long', () => {
-  assert.deepEqual(RUNS.map(([name]) => name), Object.keys(SCENES));
+  assert.deepEqual(RUNS.map(([name]) => name).sort(), Object.keys(SCENES).sort());
   for (const { length } of Object.values(SCENES)) assert.ok(length >= 5 && length <= 10);
-  CHAPTER_SCENES.forEach((name, i) => assert.equal(SCENES[name].cast[name].hero, CHAPTERS[i].hero));
-  assert.equal(CHAPTERS.filter((c) => c.hero !== null).length, CHAPTER_SCENES.length);
+  CHAPTERS.forEach(({ hero }, i) => { if (hero !== null) assert.equal(SCENES[CHAPTER_SCENES[i]].cast[CHAPTER_SCENES[i]].hero, hero); });
+  assert.equal(CHAPTERS.length, CHAPTER_SCENES.length);
+  for (const { turn } of CHAPTERS) if (turn) assert.ok(SCENES[turn.film]);
 });
 
 test('everyone in a scene speaks in emoji, at most four at a time, and every cue is for someone who is there', () => {
@@ -62,21 +64,21 @@ for (const [name, before, after] of RUNS) {
 }
 
 test('Sledge strikes the giant with lightning from the air, and lands with a thunderclap', () => {
-  const { events } = watch('sledge', 2, 3);
+  const { events } = watch('sledge', [2], [3, 0]);
   assert.deepEqual(events.filter((e) => e.type === 'storm').map((e) => e.high), [true, false]);
   assert.ok(events.some((e) => e.type === 'down' && e.kind === 'rock'));
 });
 
 test('the party ends with a thunderclap and a blast of magic', () => {
-  const { events } = watch('ending', 4, 4);
+  const { events } = watch('ending', [4], [4]);
   assert.deepEqual(events.filter((e) => ['storm', 'nova'].includes(e.type)).map((e) => e.type), ['storm', 'nova']);
 });
 
 test('Blinx beats the monster before the friends come, and Muddletop reaches Rang', () => {
-  const { events } = watch('blinx', 1, 2);
+  const { events } = watch('blinx', [1], [2, 0]);
   assert.ok(events.some((e) => e.type === 'down' && e.kind === 'rock') && events.some((e) => e.type === 'blaze'));
   assert.ok(!events.some((e) => e.type === 'down' && e.kind === 'player'));
-  const { scene } = watch('rang', 0, 1);
+  const { scene } = watch('rang', [0], [1, 0]);
   const { rang, muddletop } = scene.cast;
   assert.ok(Math.hypot(rang.fighter.x - muddletop.fighter.x, rang.fighter.z - muddletop.fighter.z) < 3);
 });

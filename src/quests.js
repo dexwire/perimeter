@@ -16,33 +16,46 @@ const THING_PAY = { mushroom: 5, herb: 7, ember: 11, ring: 9, sunflower: 5, star
 const GRAB = 1.6; // metres from which a hero picks something up
 const REST = 12; // seconds until someone has a new quest
 
-// [number of the villager in land.js, biome, what to gather there]. Without the last one it is a monster hunt.
-const QUESTS = [
-  [0, 'forest'], [2, 'snow'], [5, 'volcano'], // goblins
-  [10, 'crystal'], [11, 'volcano', 'ember'], [12, 'crystal', 'ring'], // kobolds
-  [14, 'forest', 'mushroom'], [15, 'snow', 'herb'], [16, 'forest'], // gnomes
-  [17, 'meadow', 'sunflower'], [18, 'snow', 'star'], [19, 'volcano', 'book'], // owls, who only ever ask for things
-  [22, 'desert'], [23, 'icecave'], [24, 'desert', 'blossom'], [25, 'icecave', 'fish'], [26, 'shrooms', 'snail'], [27, 'shrooms'], // the town: the king comes first
-  [30, 'desert', 'jar'], [32, 'icecave', 'egg'], [34, 'shrooms', 'butterfly'],
-  [28, 'magma'], [31, 'magma', 'key'], [33, 'magma', 'lizard'],
-  [4, 'meadow', 'apple'], [7, 'meadow', 'honey'], // the goblins' own hills
-];
+// [number of the villager in land.js, biome, what to gather there or null for a monster hunt, what it unlocks, 'edge' if one of the things lies far out].
+// Everything in the shops and at the mirror is unlocked by one of these: an item by its id, see cosmetics.js, and a part of a character by its name, see builds.js.
+export const QUESTS = [
+  // Hills
+  [4, 'meadow', 'apple', ['cowboy']], [7, 'meadow', 'honey', ['flowers', 'color:3']], [17, 'meadow', 'sunflower', ['creature:1', 'daisies']], [30, 'meadow', 'apple', ['bow', 'bunny']],
+  // Forest, and below it
+  [0, 'forest', null, ['color:4', 'leaves']], [14, 'forest', 'mushroom', ['size:0'], 'edge'], [16, 'forest', null, ['weapon:3', 'glasses']], [8, 'forest', 'butterfly', ['party', 'color:8'], 'edge'],
+  [14, 'shrooms', null, ['special:3', 'wizard']], [15, 'shrooms', 'snail', ['creature:3']], [26, 'shrooms', 'mushroom', ['chef']], [34, 'shrooms', 'butterfly', ['hearts', 'heartglasses']],
+  // Snow, and below it
+  [2, 'snow', null, ['viking']], [25, 'snow', 'herb', ['size:1', 'scarf'], 'edge'], [23, 'snow', null, ['size:3', 'santa']], [18, 'snow', 'star', ['stars', 'starglasses'], 'edge'],
+  [23, 'icecave', null, ['size:4', 'medal']], [25, 'icecave', 'fish', ['color:6', 'tie']], [32, 'icecave', 'egg', ['color:9', 'snow']], [27, 'icecave', null, ['color:5', 'bell']],
+  // Desert, and below it
+  [22, 'desert', null, ['crown']], [24, 'desert', 'jar', ['pirate', 'shades'], 'edge'], [10, 'desert', null, ['creature:0', 'color:2']], [24, 'desert', 'blossom', ['lei'], 'edge'],
+  [10, 'crystal', null, ['weapon:0']], [12, 'crystal', 'ring', ['color:7']], [13, 'crystal', 'lizard', ['pumpkin']], [11, 'crystal', 'key', ['monocle']],
+  // Volcano, and below it
+  [5, 'volcano', null, ['special:0', 'flames']], [28, 'volcano', 'ember', ['color:1'], 'edge'], [19, 'volcano', 'book', ['special:1', 'bolts'], 'edge'], [11, 'volcano', null, ['weapon:1']],
+  [22, 'magma', null, ['color:10', 'tophat']], [31, 'magma', 'key', ['patch']], [33, 'magma', 'lizard', ['rainbow']], [28, 'magma', null, ['notes']],
+].map(([giver, biome, thing, gives, edge]) => ({ giver, biome, thing, gives, edge: edge === 'edge' }));
 
 /**
+ * One for each villager who has any. Those with several take turns, a new one each time.
  * state: open (ask for it), active, ready (go back for the gold), and then resting, or done in the adventure. giver: number of the villager.
- * thing: what to gather, or null for monsters. items: where the things still lie, [{ x, y, z }].
+ * thing: what to gather, or null for monsters. items: where the things still lie, [{ x, y, z }]. gives: what it unlocks.
  */
 export function createQuests(random = Math.random) {
-  return QUESTS.map(([giver, biome, thing = null]) => renew({ giver, biome, thing, rest: 0 }, random));
+  return [...new Set(QUESTS.map((q) => q.giver))].map((giver) => {
+    const turns = QUESTS.filter((q) => q.giver === giver);
+    return renew({ turns, turn: -1, rest: 0 }, random);
+  });
 }
 
 /** A quest of the adventure: it is asked for only once, and the arrow leads to whoever has it. */
 export function createTask(giver, biome, thing, need) {
-  return { giver, biome, thing, rest: 0, state: 'open', need, done: 0, items: null, once: true };
+  const quest = QUESTS.find((q) => q.giver === giver && q.biome === biome && q.thing === thing);
+  return { ...quest, rest: 0, state: 'open', need, done: 0, items: null, once: true };
 }
 
 function renew(quest, random) {
-  return Object.assign(quest, { state: 'open', need: (quest.thing ? 2 : 1) + Math.floor(random() * 3), done: 0, items: null });
+  const turn = (quest.turn + 1) % quest.turns.length, now = quest.turns[turn];
+  return Object.assign(quest, now, { turn, state: 'open', need: (now.thing ? 2 : 1) + Math.floor(random() * 3), done: 0, items: null });
 }
 
 /** Counts the monsters that fell in this step. Returns the quests that became ready. */
@@ -65,7 +78,8 @@ export function stepQuests(quests, events, dt, random = Math.random) {
   return ready;
 }
 
-// Every spot of a biome that a hero can walk to from the campfire there, found once for each land.
+const OUT = 145; // metres from the middle of the map: from here on it is the edge
+// Every spot of a biome that a hero can walk to from the campfire there, found once for each land. edge: far out, and maybe far from the camp.
 const known = new WeakMap();
 function spotsOf(biome, land) {
   if (!known.has(land)) known.set(land, {});
@@ -74,9 +88,10 @@ function spotsOf(biome, land) {
   const under = BELOW.has(biome);
   const start = campOf(biome, land);
   const height = (x, z) => land.height(x, z, under);
+  const wide = biome === 'meadow' ? 38 : 60;
   const free = (x, z) => {
     const y = height(x, z);
-    if (Math.hypot(x, z) > land.radius - 4 || Math.hypot(x - start.x, z - start.z) > (biome === 'meadow' ? 38 : 60)
+    if (Math.hypot(x, z) > land.radius - 4 || (Math.hypot(x - start.x, z - start.z) > wide && (under || biome === 'meadow' || biomes(x, z)[biome] < 0.5))
       || land.caves?.mouths.some((m) => Math.hypot(x - m.x, z - m.z) < 7) // not on the rocks over a cave opening
       || Math.hypot(x - WHIRL.x, z - WHIRL.z) < 8 || // nobody should be blown away while picking a flower
       land.under(x, y, z) !== under || land.lava(x, y, z)) return false;
@@ -93,7 +108,7 @@ function spotsOf(biome, land) {
     const y = height(x, z);
     const cool = [[2.5, 0], [-2.5, 0], [0, 2.5], [0, -2.5]].every(([dx, dz]) => !land.lava(x + dx, height(x + dx, z + dz), z + dz));
     const crater = !under && land.pools?.length && Math.hypot(land.pools[0].x - x, land.pools[0].z - z) < land.pools[0].r + 9; // easy to get into, hard to get out of
-    if (share > 0.7 && cool && !crater && (under || trailsOf(land).far({ x, z }, start) < Infinity) && !land.safe(x, y, z, 2) && land.monsters.every((m) => Math.hypot(m.x - x, m.z - z) > 4)) found.push({ x, y, z });
+    if (share > 0.7 && cool && !crater && (under || trailsOf(land).far({ x, z }, start) < Infinity) && !land.safe(x, y, z, 2) && land.monsters.every((m) => Math.hypot(m.x - x, m.z - z) > 4)) found.push({ x, y, z, edge: !under && Math.hypot(x, z) > OUT, near: Math.hypot(x - start.x, z - start.z) <= wide });
     for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const next = [x + dx, z + dz];
       if (seen.has(String(next)) || Math.abs(height(...next) - y) > 0.7) continue; // too steep
@@ -113,9 +128,11 @@ export function gather(quests, heroes, land, random = Math.random) {
       quest.items = [];
       const { gates } = land;
       const spots = spotsOf(quest.biome, land).filter((s) => !gates || gates.isOpen(s.x, s.y, s.z));
+      const near = spots.filter((s) => s.near), edge = spots.filter((s) => s.edge);
       for (let apart = 14; quest.items.length < quest.need; apart *= 0.93) {
-        const spot = spots[Math.floor(random() * spots.length)];
-        if (quest.items.every((i) => Math.hypot(i.x - spot.x, i.z - spot.z) > apart)) quest.items.push({ ...spot });
+        const from = quest.edge && !quest.items.length && edge.length ? edge : near;
+        const { x, y, z } = from[Math.floor(random() * from.length)], spot = { x, y, z };
+        if (quest.items.every((i) => Math.hypot(i.x - spot.x, i.z - spot.z) > apart)) quest.items.push(spot);
       }
     }
     quest.items = quest.items.filter((item) => {
@@ -155,12 +172,12 @@ export function talkTo(quest) {
   return null;
 }
 
-/** What the giver says, in emoji. Null for the usual words. */
-export function wordsOf(quest) {
+/** What the giver says, in emoji. prize: there is something to unlock. Null for the usual words. */
+export function wordsOf(quest, prize = false) {
   const { state, biome, need, done } = quest;
   const what = signOf(quest);
   const place = BIOME_SIGNS[biome];
-  if (state === 'open') return `${place} ${what} ${COUNT_SIGNS[need]} 💰`;
+  if (state === 'open') return `${place} ${what} ${COUNT_SIGNS[need]} ${prize ? '🔓' : '💰'}`;
   if (state === 'active') return `👉 ${place} ${what} ${COUNT_SIGNS[need - done]}`;
   if (state === 'ready') return `${place} 🎉 😍 💰`;
   return null;

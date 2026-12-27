@@ -3,9 +3,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ISLE, WHIRL, reachOf } from '../src/island.js';
 import { createLand } from '../src/land.js';
-import { createQuests, goalOf } from '../src/quests.js';
+import { QUESTS, createTask, goalOf } from '../src/quests.js';
 import { board, canBoard } from '../src/rides.js';
 import { createFighter, createWorld, step } from '../src/sim.js';
+
+/** All quests at once, also those that a villager has for later. */
+const allQuests = (more = Math.random) => QUESTS.map((q) => ({ ...createTask(q.giver, q.biome, q.thing, (q.thing ? 2 : 1) + Math.floor(more() * 3)), once: false }));
+
 
 const land = createLand();
 const [field] = land.ways.whirl;
@@ -88,7 +92,7 @@ test('heroes who walk off the edge land on the ground unhurt, and never inside o
 test('the arrow leads to the owls who pay, and from there back to the ground', () => {
   const world = createWorld(land);
   const villagers = world.fighters.filter((f) => f.kind === 'villager');
-  for (const quest of createQuests()) {
+  for (const quest of allQuests()) {
     const giver = villagers[quest.giver];
     if (!land.aloft(giver.x, giver.y, giver.z)) continue;
     quest.state = 'ready';

@@ -14,6 +14,14 @@ export const PARTS = [
 ];
 export const COLORS = PARTS[1].choices;
 
+/** What everyone has from the start: a goblin with a slingshot and bombs. */
+export const STARTER = { creature: 2, color: 0, weapon: 2, special: 2, size: SCALES.indexOf(1) };
+const PRICES = { creature: 60, color: 15, weapon: 45, special: 50, size: 30 };
+/** One choice as something to buy. The id is also what quests.js calls it. */
+export const partOf = (part, at) => ({ id: `${part}:${at}`, price: PRICES[part], free: STARTER[part] === at });
+/** All of them, apart from the free ones. */
+export const EXTRAS = PARTS.flatMap(({ part, choices }) => choices.map((_, at) => partOf(part, at))).filter((p) => !p.free);
+
 /** A hero as a build: the place to start from. */
 export const likeHero = (hero) => ({ creature: hero, color: 0, weapon: hero, special: hero, size: SCALES.indexOf(1) });
 

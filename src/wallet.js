@@ -33,8 +33,8 @@ export function saveWallets() {
   }
 }
 
-/** Buys an item, or puts an owned one on or off. Returns 'buy', 'wear', 'off' or 'poor'. */
-export function choose(wallet, { id, slot, price }) {
+/** Buys an item, or puts an owned one on or off. open: whether a quest has unlocked it. Returns 'buy', 'wear', 'off', 'poor' or 'locked'. */
+export function choose(wallet, { id, slot, price }, open = true) {
   if (wallet.owned.has(id)) {
     if (wallet.wearing[slot] === id) {
       delete wallet.wearing[slot];
@@ -43,9 +43,16 @@ export function choose(wallet, { id, slot, price }) {
     wallet.wearing[slot] = id;
     return 'wear';
   }
+  const result = buy(wallet, { id, price }, open);
+  if (result === 'buy') wallet.wearing[slot] = id;
+  return result;
+}
+
+/** Pays for something. Returns 'buy', 'poor' or 'locked'. */
+export function buy(wallet, { id, price }, open) {
+  if (!open) return 'locked';
   if (wallet.gold < price) return 'poor';
   wallet.gold -= price;
   wallet.owned.add(id);
-  wallet.wearing[slot] = id;
   return 'buy';
 }

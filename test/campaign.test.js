@@ -3,18 +3,24 @@ import assert from 'node:assert/strict';
 import { createLand } from '../src/land.js';
 import { createFighter, createWorld, step } from '../src/sim.js';
 import { board } from '../src/rides.js';
-import { gather, goalAt, goalOf, stepQuests, talkTo } from '../src/quests.js';
+import { createTask, gather, goalOf, stepQuests, talkTo } from '../src/quests.js';
 import { CHAPTERS, advance, createLessons, learn, lessonOf, openIn, taskOf } from '../src/campaign.js';
 import { ZONES } from '../src/zones.js';
 
 const land = createLand();
 const hero = (x, z, index = 0, y = land.height(x, z)) => createFighter('player', { x, y, z, yaw: 0 }, index);
 
-test('every chapter opens something new, has one gathering and one combat quest, and in the end all is open', () => {
+test('every chapter opens something new, has things to gather and monsters to beat in each new place, and in the end all is open', () => {
   const played = CHAPTERS.map((c) => c.hero);
   assert.deepEqual(played, [3, 2, 0, 1, null]);
-  assert.deepEqual(CHAPTERS.flatMap((c) => c.opens).sort(), [...ZONES].sort());
-  for (const { tasks } of CHAPTERS.slice(0, -1)) assert.deepEqual(tasks.map(([, , thing]) => thing === null), [false, true]);
+  assert.deepEqual(CHAPTERS.flatMap((c) => [...c.opens, ...(c.turn?.opens ?? [])]).sort(), [...ZONES].sort());
+  for (const { opens, turn, tasks } of CHAPTERS.slice(0, -1)) {
+    const biomes = [...opens, ...turn.opens].filter((zone) => !['town', 'hills'].includes(zone));
+    for (const biome of biomes) for (const hunt of [false, true]) assert.ok(tasks.some(([, b, thing]) => b === biome && (thing === null) === hunt), `${biome} ${hunt}`);
+    tasks.forEach(([, biome], i) => assert.equal(turn.opens.includes(biome), i >= turn.at));
+  }
+  // Everything the adventure asks for is a quest of the valley too, and each chapter leads to the edge of the map.
+  for (const [i, { tasks }] of CHAPTERS.entries()) assert.ok(tasks.map((t) => createTask(...t)).every((q) => q.gives.length > 0) && (tasks.some((t) => createTask(...t).edge)), i);
   assert.equal(openIn(CHAPTERS.length - 1), null);
 });
 
@@ -44,15 +50,15 @@ test('the whole adventure can be played by following the arrow', () => {
   const world = createWorld(land);
   const villagers = world.fighters.filter((f) => f.kind === 'villager');
   const f = hero(0, 0);
-  for (; progress.chapter < CHAPTERS.length - 1;) {
+  for (let next = ''; next !== 'end';) {
     const { hero: index, start } = CHAPTERS[progress.chapter];
-    land.gates.set(openIn(progress.chapter));
-    if (progress.step === 0) Object.assign(f, createFighter('player', { ...start, y: land.height(start.x, start.z, start.under) }, index));
+    land.gates.set(openIn(progress.chapter, progress.step));
+    if (progress.step === 0 && start) Object.assign(f, createFighter('player', { ...start, y: land.height(start.x, start.z, start.under) }, index));
     const quest = taskOf(progress);
-    const alone = { fighters: [f], events: [], shots: [], balloon: world.balloon, land };
+    const alone = { fighters: [f], events: [], shots: [], balloon: createWorld(land).balloon, land };
     const name = `chapter ${progress.chapter + 1}, quest ${progress.step + 1}`;
     let before = null, aside = 0, turn = 1.2;
-    for (let t = 0; t < 200 * 60 && quest.state !== 'done'; t++) {
+    for (let t = 0; t < 300 * 60 && quest.state !== 'done'; t++) {
       gather([quest], [f], land);
       f.hearts = 3;
       const goal = goalOf([quest], f, world.fighters, land);
@@ -62,8 +68,11 @@ test('the whole adventure can be played by following the arrow', () => {
         if (quest.state !== 'active' && Math.abs(giver.y - f.y) < 2) talkTo(quest);
         else if (!quest.thing) {
           const rock = world.fighters.find((r) => r.kind === 'rock' && r.x === goal.x && r.z === goal.z);
-          rock.down = 60;
-          stepQuests([quest], [{ type: 'down', fighter: rock }], 0);
+          if (!rock) world.fighters.forEach((r) => { if (r.kind === 'rock') r.down = 0; }); // all of them are heaps, and this is the campfire
+          else {
+            rock.down = 60;
+            stepQuests([quest], [{ type: 'down', fighter: rock }], 0);
+          }
         }
       }
       if (t % 60 === 0) {
@@ -75,23 +84,14 @@ test('the whole adventure can be played by following the arrow', () => {
         before = { x: f.x, z: f.z };
       }
       f.yaw = Math.atan2(f.x - goal.via.x, f.z - goal.via.z) + (aside-- > 0 ? turn : 0);
+      if (land.gates.has('sky') && goal.y > 30 && f.y < 30) board(alone, f);
       step(alone, new Map([[f, { x: 0, y: -1 }]]), 1 / 60);
     }
     assert.equal(quest.state, 'done', `${name}: ${quest.state} ${quest.done}/${quest.need}, stuck at ${f.x.toFixed()} ${f.y.toFixed()} ${f.z.toFixed()}`);
-    advance(progress);
+    next = advance(progress);
   }
-  // And up to the owls
+  assert.ok(land.aloft(f.x, f.y, f.z), 'it ends with the owls');
   land.gates.set(null);
-  const alone = { fighters: [f], events: [], shots: [], balloon: createWorld(land).balloon, land };
-  const { middle } = land.ways;
-  for (let t = 0; t < 150 * 60 && !(land.aloft(f.x, f.y, f.z) && f.grounded && !f.ride); t++) {
-    f.hearts = 3;
-    const goal = goalAt(f, { x: middle.x, y: 34, z: middle.z }, land);
-    if (!f.ride) f.yaw = Math.atan2(f.x - goal.via.x, f.z - goal.via.z);
-    board(alone, f);
-    step(alone, new Map([[f, { x: 0, y: -1 }]]), 1 / 60);
-  }
-  assert.ok(land.aloft(f.x, f.y, f.z));
 });
 
 test('nothing goes up to the island while it is closed', () => {
