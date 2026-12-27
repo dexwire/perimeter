@@ -2,6 +2,7 @@
 import * as THREE from '../vendor/three.module.js';
 import { boulder, softEdge } from './kit.js';
 import { HEROES, PLAYER_COLORS } from './heroes.js';
+import { colorOf } from './rockbody.js';
 import { random } from './noise.js';
 import { createDome, createFireRing, createThunderbolts } from './gear.js';
 import { NOVA, SPIN, STORM } from './sim.js';
@@ -314,7 +315,7 @@ export function createEffects(scene, land) {
       if (event.type === 'land' || event.type === 'jump' || event.type === 'hop' || event.type === 'bounce') puff(at, 6, 1.8, 0.13);
       if (event.type === 'airjump') {
         puff(at, 8, 2.4, 0.12);
-        burst(sparks, 8, at, { speed: 2.2, up: 0.6, size: 0.06, life: 0.35, gravity: 2, colors: [HEROES[event.fighter.hero].color, '#ffffff'] });
+        burst(sparks, 8, at, { speed: 2.2, up: 0.6, size: 0.06, life: 0.35, gravity: 2, colors: [colorOf(event.fighter.hero), '#ffffff'] });
       }
       if (event.type === 'slam') {
         pictures.wave(at, 7, '#ffcf8a', 0.42);
@@ -323,7 +324,7 @@ export function createEffects(scene, land) {
         burst(chips, 14, { x: at.x, y: at.y + 0.2, floor: at.y, z: at.z }, { speed: 3.5, up: 5, size: 0.1, life: 0.9, gravity: 16, colors: STONE });
       }
       if (event.type === 'change') {
-        const color = HEROES[event.fighter.hero].color;
+        const color = colorOf(event.fighter.hero);
         puff({ x: at.x, y: at.y + 0.8, z: at.z }, 16, 2.6, 0.26);
         burst(sparks, 22, { x: at.x, y: at.y + 0.9, z: at.z }, { speed: 3, up: 3, size: 0.08, life: 0.5, gravity: 3, colors: [color, '#ffffff'] });
       }

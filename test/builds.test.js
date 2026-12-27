@@ -5,9 +5,11 @@ import { PARTS, checked, likeHero, loadBuild, saveBuild, turned } from '../src/b
 import { COMBOS, SCALES, STATS, changeHero, createFighter, createWorld, step, swingOf } from '../src/sim.js';
 import { Land, createLand } from '../src/land.js';
 import { createOwn } from '../src/own.js';
+import { ROCK } from '../src/rockbody.js';
 
 const [KOBOLD, OWL, GOBLIN, GNOME] = [0, 1, 2, 3];
 const four = [KOBOLD, OWL, GOBLIN, GNOME];
+const creatures = [...four, ROCK];
 const field = new Land({ radius: 60 });
 const make = (build, x = 0, z = 0) => createFighter('player', { x, z, yaw: 0 }, build.creature, build);
 
@@ -24,7 +26,7 @@ function press(f, button, seconds, others = [], held = false) {
 }
 
 test('a character moves the way it was chosen, whatever its creature and special move are', () => {
-  for (const creature of four) for (const move of four) for (const other of four) {
+  for (const creature of creatures) for (const move of four) for (const other of four) {
     const seen = press(make({ ...likeHero(other), creature, move }), 'jump', 1);
     assert.equal(seen[0], ['jump', 'jump', 'roll', 'hop'][move]);
     assert.ok(!seen.includes('spin') && !seen.includes('blaze'), 'a roll or hop never turns into the dash');
@@ -37,12 +39,12 @@ test('a character moves the way it was chosen, whatever its creature and special
 
 test('the weapon and the special move work in anyone\'s hands', () => {
   const signs = [['dash', 'spin', 'blaze'], ['call', 'storm'], ['throw', 'boom'], ['charge', 'nova']];
-  for (const creature of four) for (const weapon of four) for (const special of four) {
-    const f = make({ creature, weapon, special, color: 1, size: 3 });
+  for (const creature of creatures) for (const weapon of four) for (const special of four) {
+    const f = make({ creature, move: weapon, weapon, special, color: 1, size: 3 });
     assert.equal(swingOf(f), COMBOS[weapon][0]);
     assert.ok(press(f, 'attack', 0.8).includes(weapon < 2 ? 'swing' : 'shoot'));
     const rock = createFighter('rock', { x: 0, z: special === 2 ? -5 : -2.5, yaw: 0, calm: true });
-    const seen = press(make({ creature, weapon, special, color: 1, size: 3 }), 'block', 1.6, [rock], special === 3);
+    const seen = press(make({ creature, move: weapon, weapon, special, color: 1, size: 3 }), 'block', 1.6, [rock], special === 3);
     for (const sign of signs[special]) assert.ok(seen.includes(sign), `${creature} ${special}: ${sign} in ${seen}`);
     assert.ok(rock.hearts < STATS.rock.hearts);
   }
@@ -84,7 +86,7 @@ test('every choice can be reached, and only sound characters are read back', () 
 });
 
 test('every body can be drawn with every way to move, weapon and special', () => {
-  for (const creature of four) for (const other of four) for (const move of four) {
+  for (const creature of creatures) for (const other of four) for (const move of four) {
     const build = { creature, move, weapon: other, special: (other + 1) % 4, color: 1 + creature + other, size: other };
     const model = createOwn(build), f = make(build);
     const world = { fighters: [f], events: [], shots: [], land: field };

@@ -27,6 +27,8 @@ nav { display: flex; flex-direction: column; gap: 14px; }
 .menu button { padding: 12px 34px; border: 5px solid transparent; border-radius: 99px; background: #fbf4e2; color: #2b2a24; font: inherit; font-size: clamp(20px, 4vmin, 34px); cursor: pointer; }
 .menu button.on { border-color: #e0901c; background: #ffd76b; transform: scale(1.08); }
 .menu button i { font-style: normal; }
+.menu button.locked { opacity: 0.6; }
+.menu button.no { animation: shake 0.35s; }
 
 .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2vmin; width: min(100%, 150vh, 1100px); }
 figure { display: flex; flex-direction: column; margin: 0; border-radius: 20px; overflow: hidden; background: #fbf4e2; }

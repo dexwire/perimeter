@@ -19,7 +19,7 @@ In the hall of the castle, to the right of the king, stands a magic mirror (🎭
 
 | Line | Choices |
 | --- | --- |
-| Creature | Kobold, owl, goblin or gnome. It comes with the movement of its hero |
+| Creature | Kobold, owl, goblin or gnome, each with the movement of its hero, or a rock monster, which brings nothing of its own. The rock monster is unlocked by beating monsters in the lava caves |
 | Movement | Double jump, flight, roll or hop, for any creature. Whoever flies without being an owl grows wings |
 | Colour | As they are, or one of ten |
 | Weapon | Longsword, warhammer, slingshot or magic staff, each with its three attacks |
@@ -50,7 +50,7 @@ Whoever has finished the adventure can play it again, all together or as one her
 
 Sixteen short films tell the story, one whenever something opens or a friend is found. The heroes in them are the real ones, in the real valley, and they speak in emoji. To skip a film, **hold** the bottom button (or the skip button on the screen) for about a second until the bar is full. A tap does nothing. The scripts are in `src/scenes.js`.
 
-Walls of light stand around the closed sections, and the round map shows them dark. The adventure is saved on the device after every quest. **Free play** has every hero, place and quest from the start.
+Walls of light stand around the closed sections, and the round map shows them dark. The adventure is saved on the device after every quest. **Free play** has every hero, place and quest from the start. It is locked until the adventure has been finished once on this device.
 
 ## Trophies
 
@@ -193,8 +193,8 @@ The game lowers its sharpness by itself when a device can't keep up.
 - `src/campaign.js`: the chapters of the adventure, the lessons and the saved progress. `src/zones.js`: the sections of the map and the walls around closed ones. Neither draws anything. `src/veil.js` draws the walls.
 - `src/trail.js`: finds the way on foot for the arrow. No drawing.
 - `src/guide.js`: the arrows, the beams and the signs over villagers.
-- `src/builds.js`: what a player's own character can be made of, and the saved ones. No drawing. `src/builder.js`: the panel at the mirror. `src/own.js` puts the character together from the parts of the four heroes, and fits the poses of a weapon to another body.
-- `src/signs.js` and `vendor/twemoji.woff2`: the emoji. They come with the game, as a font, because some are blank on some devices (a feather on Windows 10, for one). `test/signs.test.js` checks that the font has every emoji that is used. The faces of the four creatures are pictures, in `pictures/`.
+- `src/builds.js`: what a player's own character can be made of, and the saved ones. No drawing. `src/builder.js`: the panel at the mirror. `src/own.js` puts the character together from the parts of the four heroes, and fits the poses of a weapon to another body. `src/rockbody.js` is the rock monster for players.
+- `src/signs.js` and `vendor/twemoji.woff2`: the emoji. They come with the game, as a font, because some are blank on some devices (a feather on Windows 10, for one). `test/signs.test.js` checks that the font has every emoji that is used. The faces of the creatures are pictures, in `pictures/`.
 - `src/unlocks.js`: what the quests have unlocked, and the hints. Which quest unlocks what is in the list in `src/quests.js`.
 - `src/trophies.js`: which trophies have been won. No drawing. `src/trophyhall.js` draws them.
 - `src/shop.js`, `src/cosmetics.js`, `src/wallet.js`: the shop panel, the things in it with their prices, and the saved gold.

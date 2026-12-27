@@ -16,7 +16,7 @@ const wallets = [];
 export function walletOf(index) {
   const old = saved[index] ?? {};
   // Whoever bought a creature before movement was a choice of its own has its movement too.
-  const owned = Array.isArray(old.owned) ? old.owned.flatMap((id) => (String(id).startsWith('creature:') ? [id, id.replace('creature', 'move')] : [id])) : [];
+  const owned = Array.isArray(old.owned) ? old.owned.flatMap((id) => (/^creature:[0-3]$/.test(id) ? [id, id.replace('creature', 'move')] : [id])) : [];
   wallets[index] ??= {
     gold: Number.isFinite(old.gold) ? old.gold : 0,
     owned: new Set(owned),
