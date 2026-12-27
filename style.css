@@ -69,7 +69,7 @@ figcaption .rings, figcaption .stick, figcaption .start-button { font-size: clam
 /* Above the map, or in the empty quarter */
 [data-players="2"] #join-hint { top: auto; bottom: calc(clamp(108px, 21vmin, 208px) + 28px); }
 [data-players="3"] #join-hint { top: 75%; left: 75%; scale: 1.5; }
-#fault { position: fixed; right: 0; bottom: 0; left: 0; margin: 0; padding: 10px 16px; background: #8f1d33; color: #fff; font-size: 15px; text-align: center; }
+#fault { position: fixed; z-index: 11; right: 0; bottom: 0; left: 0; margin: 0; padding: 10px 16px; background: #8f1d33; color: #fff; font-size: 15px; text-align: center; }
 
 #sound { right: 64px; }
 #install { right: 116px; width: auto; padding: 0 14px; font: inherit; }
@@ -167,3 +167,17 @@ body:not([data-menu="title"]) #install { display: none; }
 /* Fills up while the button is held. */
 .skip > i { position: absolute; inset: 0; background: #ffb81f; transform: scaleX(var(--held, 0)); transform-origin: left; }
 .skip.held .lit { animation: none; }
+
+/* The loading screen. Only transform and opacity move, because those go on while the page is busy. */
+#splash { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3.5vmin; background: radial-gradient(circle at 50% 42%, #57503c, #2b2a24 62vmin); transition: opacity 0.6s; }
+#splash.gone { opacity: 0; pointer-events: none; }
+#splash img { width: clamp(150px, 42vmin, 420px); height: auto; transform-origin: 45% 100%; animation: sway 2.4s ease-in-out infinite; will-change: transform; }
+#splash p { margin: 0; color: #fff6df; font: 700 clamp(34px, 9vmin, 92px)/1.1 "Bookman Old Style", "Palatino Linotype", Palatino, Georgia, serif; text-align: center; text-shadow: 0 3px 0 #5a3a1e; }
+#splash span { display: flex; gap: 14px; }
+#splash i { width: clamp(11px, 2vmin, 18px); aspect-ratio: 1; border-radius: 50%; background: #ffd76b; animation: glimmer 1.2s ease-in-out infinite; will-change: transform, opacity; }
+#splash i:nth-child(2) { background: #46b39f; animation-delay: 0.2s; }
+#splash i:nth-child(3) { background: #e0457f; animation-delay: 0.4s; }
+@keyframes sway { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg) translateY(-4%); } }
+@keyframes glimmer { 0%, 70%, 100% { opacity: 0.35; transform: none; } 30% { opacity: 1; transform: translateY(-45%); } }
+@media (prefers-reduced-motion: reduce) { #splash img { animation: none; } #splash i { animation-name: glow; } }
+@keyframes glow { 0%, 70%, 100% { opacity: 0.35; } 30% { opacity: 1; } }

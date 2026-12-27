@@ -197,9 +197,10 @@ The game lowers its sharpness by itself when a device can't keep up.
 - `src/trophies.js`: which trophies have been won. No drawing. `src/trophyhall.js` draws them.
 - `src/shop.js`, `src/cosmetics.js`, `src/wallet.js`: the shop panel, the things in it with their prices, and the saved gold.
 - `src/sounds.js`: how every sound is made. There are no sound files. `src/audio.js` plays them, and makes up the music.
-- `src/kit.js`, `src/noise.js`: the shapes and patterns that all models are built from. The only image files are the app icons and `pictures/`, which are shots from the game. `bodies.bin` is made by the code.
+- `src/kit.js`, `src/noise.js`: the shapes and patterns that all models are built from. The only image files are the app icons and `pictures/`, which are shots from the game (`hat.webp` is Muddletop's hat alone). `bodies.bin` is made by the code.
 - `src/menu.js`: the title, the pause menu and the controls. `src/buttons.js`: the pictures of the buttons.
 - `src/scene.js`: puts the drawn world together. `src/chase.js` is the camera behind each hero. It stays out of walls and rock.
+- `src/splash.js`: the Dexwire Games loading screen, with Muddletop's hat. It stays until the valley is drawn, and for about two seconds at least. What it looks like is in `index.html` and `style.css`.
 - `src/main.js`: joining, splitscreen and the game loop.
 - `sw.js`: offline play. Add new files to its list.
 - `vendor/`: three.js 0.188.0, unmodified.
