@@ -103,6 +103,19 @@ test('a boss has more hearts for more heroes, gets them back when all have left,
   assert.ok(!boss.boss.angry && !boss.boss.awake && world.marks.length === 0);
 });
 
+test('whoever falls wakes up close by, and outside the lair of a boss but in front of it', () => {
+  for (const home of land.monsters) for (let who = 0; who < 4; who++) {
+    const { x, z, under = false } = home, f = Object.assign(createFighter('player', { x, y: land.height(x, z, under), z, yaw: 0, under }, who), { player: who, down: DT / 2 });
+    step({ fighters: [f], events: [], shots: [], balloon: null, land }, new Map(), DT);
+    const away = Math.hypot(f.x - x, f.z - z), name = home.boss ?? `${home.biome} ${x.toFixed()} ${z.toFixed()}`;
+    assert.ok(f.down === 0 && away > 8 && away < 56, `${name}: ${away.toFixed()} m`);
+    assert.equal(land.under(f.x, f.y, f.z), under, name);
+    assert.ok(!land.solid(f.x, f.y + 1, f.z, 0.4) && !land.lava(f.x, f.y, f.z), name);
+    if (under) assert.ok(land.caves.far(f, { x, y: land.height(x, z, true), z }) < 60, name);
+    if (home.boss) assert.ok(away < 26 && !BOSS_NAMES.includes(land.gates.zoneAt(f.x, f.y, f.z)), name);
+  }
+});
+
 test('a beaten boss counts for no quest', () => {
   const quest = createQuests(() => 0).find((q) => !q.thing);
   const { boss } = lair('shroomlair');
