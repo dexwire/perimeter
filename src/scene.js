@@ -4,6 +4,7 @@ import { forward, swingOf } from './sim.js';
 import { createEnvironment } from './environment.js';
 import { createEffects } from './effects.js';
 import { createHero, PLAYER_COLORS } from './heroes.js';
+import { createOwn } from './own.js';
 import { createShots } from './shots.js';
 import { createRockMonster } from './rockmonster.js';
 import { SPEECH, createVillager } from './villagers.js';
@@ -32,7 +33,7 @@ const slope = new THREE.Vector3();
 export function createFighterView(fighter, index, scene, land) {
   const model = fighter.kind === 'rock' ? createRockMonster(index, fighter.biome)
     : fighter.kind === 'villager' ? createVillager(fighter.hero)
-      : createHero(fighter.hero);
+      : fighter.build ? createOwn(fighter.build) : createHero(fighter.hero);
   scene.add(model.root);
   // A ring in the player's colour, to tell apart two players with the same hero.
   const ring = fighter.player === undefined ? null : new THREE.Mesh(new THREE.RingGeometry(0.5 * model.size, 0.6 * model.size, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: PLAYER_COLORS[fighter.player], transparent: true, opacity: 0.75, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
@@ -60,6 +61,16 @@ export function createFighterView(fighter, index, scene, land) {
     remove() {
       scene.remove(model.root);
       if (ring) scene.remove(ring);
+    },
+    /** For good. Only for a character from the castle: the heroes share what they are made of. */
+    dispose() {
+      this.remove();
+      model.root.traverse((o) => {
+        o.geometry?.dispose();
+        o.skeleton?.dispose();
+        if (o.material?.isShaderMaterial) o.material.dispose();
+      });
+      ring?.geometry.dispose();
     },
     /** close: distance to the closest player. Nobody sees a villager move from far away. */
     update(dt, time, close = 0) {
@@ -160,8 +171,9 @@ export function createChaseCamera(fighter, land) {
       const jolt = Math.sin(now * 0.05) * shake;
       const sideways = Math.sin(now * 0.037 + 1) * shake * 0.7;
       // Pulls back a little at speed.
-      const distance = 6 + Math.abs(speed) * 0.7 - front * 2.4 - tense * 1.1 - punch * 0.5;
-      const eye = y + 1.2 - front * 0.2;
+      const big = Math.max(-0.3, (f.scale - 1) * 1.1); // looks up at the large ones, and down at the small ones
+      const distance = 6 + Math.abs(speed) * 0.7 - front * 2.4 - tense * 1.1 - punch * 0.5 + big * 1.6;
+      const eye = y + 1.2 - front * 0.2 + big;
       const at = (t) => [x - behind.x * distance * t, eye + (2 - tense * 0.45) * t * (1 - front * 0.75), z - behind.z * distance * t];
       // Come closer when something is in the way, quickly; move back out slowly.
       let free = 1;
@@ -180,7 +192,7 @@ export function createChaseCamera(fighter, land) {
       }
       camera.position.y = Math.max(camera.position.y, land.floorAt(camera.position.x, y + 1, camera.position.z) + 0.5) + jolt;
       const reach = 2.6 * (1 - front) * (1 - Math.min(0.8, lifted * 0.7));
-      camera.lookAt(x + ahead.x * reach + behind.z * sideways, y + 1 - front * 0.4 - lifted * 0.2 + jolt, z + ahead.z * reach - behind.x * sideways);
+      camera.lookAt(x + ahead.x * reach + behind.z * sideways, y + 1 - front * 0.4 - lifted * 0.2 + big + jolt, z + ahead.z * reach - behind.x * sideways);
       camera.rotateZ(slant);
       // Tall, narrow views need a wider angle to show enough to the sides.
       camera.fov = (aspect < 1 ? 70 : 57) + Math.max(0, speed) * 4 - punch * 5;

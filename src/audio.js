@@ -162,8 +162,9 @@ export function createAudio(button, land) {
 
   function play(event) {
     const { type, kind, fighter } = event; // shots and explosions have no fighter
-    const hero = fighter?.kind === 'player' ? fighter.hero : -1;
+    const weapon = fighter?.kind === 'player' ? fighter.weapon : -1;
     if (type === 'jump') sound('jump', event);
+    else if (type === 'hop') sound('jump', event, { pitch: 1.35 });
     else if (type === 'airjump') sound(fighter.gliding ? 'wings' : 'jump', event, { pitch: fighter.gliding ? 1 : 1.25 });
     else if (type === 'bounce') sound('bounce', event);
     else if (type === 'land') sound('land', event, { pitch: kind === 'rock' ? 0.6 : 1 });
@@ -173,13 +174,13 @@ export function createAudio(button, land) {
     else if (type === 'whirl') sound('whirl', event, { wet: 0.3 });
     else if (type === 'lift' || type === 'board') sound('burner', event);
     else if (type === 'dock') sound('land', event);
-    else if (type === 'swing') sound(hero === 1 ? 'swingHammer' : 'swingSword', event, { pitch: 1 - fighter.combo * 0.08 });
-    else if (type === 'finisher' && hero === 1) sound('finisher', event);
+    else if (type === 'swing') sound(weapon === 1 ? 'swingHammer' : 'swingSword', event, { pitch: 1 - fighter.combo * 0.08 });
+    else if (type === 'finisher' && weapon === 1) sound('finisher', event);
     else if (type === 'windup' || type === 'taunt') sound('growl', event, { pitch: type === 'taunt' ? 1.15 : 0.95 });
     else if (type === 'shoot') sound(event.shot === 'magic' ? 'magic' : 'sling', event);
     else if (type === 'fizzle') sound(event.shot === 'magic' ? 'hitMagic' : 'hitPebble', event, { gain: 0.4 });
     else if (type === 'hit') {
-      sound(kind === 'player' ? 'hitHero' : HITS[event.by.hero] ?? 'hitHammer', event, { pitch: 1.06 - event.hurts * 0.07 });
+      sound(kind === 'player' ? 'hitHero' : HITS[event.by.weapon] ?? 'hitHammer', event, { pitch: 1.06 - event.hurts * 0.07 });
       // A deep thump under the heavy ones
       if (kind === 'rock' && event.close && event.hurts > 1) sound('slam', event, { gain: 0.55, pitch: 1.3 });
     }

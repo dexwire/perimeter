@@ -15,7 +15,7 @@ export const HEROES = [
   { name: 'Blinx', color: '#f0693c', moves: ['⬆️', '⚔️', '🔥'], build: blinx }, // kobold
   { name: 'Sledge', color: '#b06cff', moves: ['⏫', '🔨', '⚡'], build: sledge }, // owlin
   { name: 'Rang', color: '#d3cf45', moves: ['🌀', '🎯', '💣'], build: rang }, // goblin
-  { name: 'Muddletop', color: '#3fc4b6', moves: ['🌀', '✨', '🛡️'], build: muddletop }, // gnome
+  { name: 'Muddletop', color: '#3fc4b6', moves: ['🐇', '✨', '🛡️'], build: muddletop }, // gnome
 ];
 
 // Players keep their own colour, whichever hero they play. Two can play the same one.
@@ -24,9 +24,11 @@ export const PLAYER_COLORS = HEROES.map((hero) => hero.color);
 const built = [];
 /** Builds hero number `index` and returns { root, pose(fighter, dt, time), wear(wearing) }. The sculpting is done once. */
 export function createHero(index) {
-  built[index] ??= HEROES[index].build(HEROES[index]);
-  return createRig(index, HEROES[index].color, built[index]);
+  return createRig(index, HEROES[index].color, modelOf(index));
 }
+
+/** What hero number `index` is made of. The parts are shared, so nobody may change them. */
+export const modelOf = (index) => (built[index] ??= HEROES[index].build(HEROES[index]));
 
 const LEATHER = '#6b4329', DARK_LEATHER = '#432a1c', STEEL = '#c3cbd6', IRON = '#9aa3b0', BRASS = '#d9a441', BRONZE = '#b8793c', BONE = '#efe3c8';
 

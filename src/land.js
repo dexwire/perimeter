@@ -4,7 +4,7 @@ import { PLACES, RADIUS, RIM, SIZE, TOWN_FLAT, VILLAGE_FLAT } from './atlas.js';
 import { createCaves } from './caves.js';
 import { BALLOON_SPOT, ISLE, WHIRL, aloft, layIsland, layWays } from './island.js';
 import { edgeOf, topOf } from './sim.js';
-import { layTown } from './town.js';
+import { layMirror, layTown } from './town.js';
 import { createGates } from './zones.js';
 import { mix, noise, random, smooth } from './noise.js';
 
@@ -705,6 +705,7 @@ export function createLand() {
     return { x: dx / d, z: dz / d };
   };
 
+  const mirror = layMirror(put, colliders);
   const colony = caves.rooms.filter((c) => c.kind === 'colony').map((c) => ({ x: c.x, z: c.z, r: c.r + 4, under: true }));
   const [home] = colony;
   const deck = height(TREE.x, TREE.z) + OAK_FORT.decks[0].up;
@@ -730,7 +731,7 @@ export function createLand() {
       ...town.people,
     ],
     spawns: [-3.3, -1.1, 1.1, 3.3].map((x) => ({ x, y: 0, z: 10, yaw: 0 })),
-  }), { props, pools, ice, pond, stream, stairs: oakStairs(TREE, height(TREE.x, TREE.z)), streamWidth: STREAM_WIDTH, size: SIZE, aloft, ways });
+  }), { props, pools, ice, pond, stream, stairs: oakStairs(TREE, height(TREE.x, TREE.z)), streamWidth: STREAM_WIDTH, size: SIZE, aloft, ways, mirror });
   land.gates = createGates(land); // which sections of the map are open
   return land;
 }

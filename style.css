@@ -96,6 +96,22 @@ body:not([data-menu="title"]) #install { display: none; }
 .goods small { font-size: 14px; white-space: nowrap; }
 .shop p { margin: 8px 0 0; text-align: center; }
 .shop .rings:last-of-type { margin-left: 20px; }
+/* The magic mirror: one line for each part of a character. Sized by the height of the view. */
+.builder { position: absolute; top: 58px; bottom: 10px; left: 14px; display: flex; flex-direction: column; justify-content: center; width: 200px; container-type: size; }
+.builder > * { width: max-content; background: #fbf4e2; }
+.builder .part { display: flex; align-items: center; justify-content: space-between; width: min(200px, 46cqh); height: min(66px, 16cqh); border: min(4px, 1cqh) solid transparent; padding: 0 6px; }
+.builder .part:first-child { border-radius: 22px 22px 0 0; }
+.builder .part b { color: #e08a00; font-size: min(22px, 6cqh); visibility: hidden; }
+.builder .on { border-color: var(--player); border-radius: 16px; background: #fff; }
+.builder .on b { visibility: visible; }
+.builder .part span { display: flex; align-items: center; gap: 8px; }
+.builder i { font-size: min(40px, 10.5cqh); font-style: normal; line-height: 1; }
+.builder small { font-size: min(24px, 6.5cqh); line-height: 1; }
+.builder .part .dab { width: 1em; height: 1em; border-radius: 50%; box-shadow: inset 0 0 0 2px #2b2a2440; }
+.builder p { width: min(200px, 46cqh); margin: 0; padding: min(8px, 2cqh) 0; border-radius: 0 0 22px 22px; font-size: min(20px, 4.6cqh); text-align: center; white-space: nowrap; }
+.builder p :is(.rings, .stick) { font-size: min(36px, 8.4cqh); }
+[data-players="4"] .view:nth-of-type(4) .builder { margin-left: calc(clamp(108px, 21vmin, 208px) / 2 - 4px); }
+.view:has(.builder:not([hidden])) :is(.quests, .moves, .lesson, .place) { visibility: hidden; }
 /* The shop and the talk button take the place of the hero's moves. */
 .view:has(.shop:not([hidden]), .talk:not([hidden])) .moves { visibility: hidden; }
 [data-menu="controls"] :is(#sound, #fullscreen) { display: none; }

@@ -4,7 +4,7 @@ import * as THREE from '../vendor/three.module.js';
 import { beam, porthole, round } from './dwellings.js';
 import { Kit, ball, boulder, box, cone, lathe, limb, plume, ring, rod } from './kit.js';
 import { mix, noise, random } from './noise.js';
-import { KEEP, WALL } from './town.js';
+import { KEEP, MIRROR, WALL } from './town.js';
 
 const STONE = '#a89f8f', STONE_LIGHT = '#d2c8b4', DARK = '#7d766c', TIMBER = '#5b3f2b', TIMBER_LIGHT = '#8a6444', GOLD = '#e8b440';
 const ROOF = ['#33568f', '#6f9ad0'], WARM = '#ffc46a';
@@ -147,8 +147,9 @@ function castle() {
   for (const x of [-0.62, 0.62]) kit.add(rod(0.08, 0.1, 1.5, 8), GOLD, { at: [x, 1.15, tz + 0.3], finish: 'metal' }).add(ball(10, 8), '#d83ab0', { at: [x, 2.95, tz - 0.32], scale: 0.17, finish: 'crystal' }).add(ball(10, 8), GOLD, { at: [x, 1.95, tz + 0.3], scale: 0.13, finish: 'metal' });
   kit.add(cone(0.35, 0.6, 4), GOLD, { at: [0, 3.05, tz - 0.32], finish: 'metal' });
   for (const s of [-1, 1]) for (const z of [-3.4, 0.2, 3.4]) {
-    kit.add(rod(0.05, 0.16, 1.7, 7), '#5a5f6a', { at: [s * 4.6, 0.85, z], finish: 'metal' }).add(rod(0.3, 0.1, 0.14, 10), '#5a5f6a', { at: [s * 4.6, 1.75, z], finish: 'metal' });
-    for (const o of [-0.17, 0, 0.17]) kit.add(rod(0.05, 0.05, 0.3, 6), '#fbf4e2', { at: [s * 4.6 + o, 1.95, z] }).add(cone(0.05, 0.2, 6), '#ffb03c', { at: [s * 4.6 + o, 2.2, z], top: '#ffe89a', finish: 'glow' });
+    const x = s > 0 && z > 0 ? 6.7 : s * 4.6; // out of the way of the mirror
+    kit.add(rod(0.05, 0.16, 1.7, 7), '#5a5f6a', { at: [x, 0.85, z], finish: 'metal' }).add(rod(0.3, 0.1, 0.14, 10), '#5a5f6a', { at: [x, 1.75, z], finish: 'metal' });
+    for (const o of [-0.17, 0, 0.17]) kit.add(rod(0.05, 0.05, 0.3, 6), '#fbf4e2', { at: [x + o, 1.95, z] }).add(cone(0.05, 0.2, 6), '#ffb03c', { at: [x + o, 2.2, z], top: '#ffe89a', finish: 'glow' });
   }
   for (const z of [-3.8, -1.2, 1.4, 4]) beam(kit, [-w / 2 + thick, bottom - 0.18, z], [w / 2 - thick, bottom - 0.18, z], 0.34, TIMBER, { top: TIMBER_LIGHT });
   for (const x of [-3.4, 3.4]) kit.add(ball(14, 10), x < 0 ? '#33568f' : '#4f7f3f', { at: [x, 3.6, wall + 0.06], scale: [0.6, 0.72, 0.12], top: '#d8e4f4' }).add(ring(0.6, 0.07), GOLD, { at: [x, 3.6, wall + 0.08], scale: [1, 1.2, 1], finish: 'metal' });
@@ -203,4 +204,20 @@ const banner = ({ seed }) => new Kit()
   .add(flag, seed ? '#33568f' : '#b8323a', { at: [0, 4.2, 0.14], scale: [1.05, 2.5, 0.25], top: seed ? '#6f9ad0' : '#e8623c', finish: 'cloth' })
   .add(ball(10, 8), GOLD, { at: [0, 3.2, 0.14], scale: [0.2, 0.2, 0.05], finish: 'metal' });
 
-export const MASONRY = { castlewall, wallstairs, gatehouse, castle, cottage, banner };
+// The magic mirror: a round step to stand on, and a tall golden frame behind it with a gem for every colour there is.
+function mirror() {
+  const { r, up, glass } = MIRROR, kit = new Kit();
+  kit.add(rod(r, r * 1.06, up + 0.1, 32), '#5a4a8a', { at: [0, up / 2 - 0.05, 0], top: '#8a78c8' }).add(ring(r * 0.98, 0.045), GOLD, { at: [0, up, 0], rot: [Math.PI / 2, 0, 0], finish: 'metal' });
+  kit.add(ring(r * 0.62, 0.02), '#ffe08a', { at: [0, up + 0.004, 0], rot: [Math.PI / 2, 0, 0], finish: 'glow' });
+  const y = 1.72, wide = 0.85, tall = 1.35;
+  kit.add(ball(32, 20), '#6fb8f0', { at: [0, y, glass], scale: [wide, tall, 0.05], top: '#d8f4ff', finish: 'gloss' });
+  kit.add(limb([[-0.5, y - 0.35, glass - 0.055], [0.1, y + 0.45, glass - 0.065]], [0.02, 0.035], 6), '#f4fcff', { finish: 'glow' }).add(limb([[-0.2, y - 0.5, glass - 0.055], [0.3, y + 0.2, glass - 0.06]], [0.012, 0.022], 6), '#f4fcff', { finish: 'glow' });
+  kit.add(ring(1, 0.09), GOLD, { at: [0, y, glass], scale: [wide, tall, 1.1], finish: 'metal' }).add(ring(1.1, 0.035), '#f6d47a', { at: [0, y, glass], scale: [wide, tall, 1.6], finish: 'metal' });
+  const gems = ['#e23b3b', '#f0872a', '#f2c832', '#4fae48', '#2fb5a8', '#3a7be0', '#7a4fd0', '#ec6fae'];
+  gems.forEach((gem, i) => { const a = ((i + 0.5) / gems.length) * Math.PI * 2; kit.add(ball(10, 8), gem, { at: [Math.sin(a) * wide * 1.03, y + Math.cos(a) * tall * 1.03, glass - 0.1], scale: 0.085, finish: 'crystal' }); });
+  kit.add(new THREE.OctahedronGeometry(1), '#ffd76b', { at: [0, y + tall + 0.3, glass], scale: [0.17, 0.26, 0.1], finish: 'crystal' });
+  for (const s of [-1, 1]) kit.add(limb([[s * 0.7, y - 0.9, glass], [s * 0.85, 0.5, glass + 0.03], [s * 0.95, 0.05, glass - 0.12], [s * 0.7, 0.08, glass - 0.3]], [0.06, 0.08, 0.08, 0.05], 8), GOLD, { finish: 'metal' });
+  return kit;
+}
+
+export const MASONRY = { mirror, castlewall, wallstairs, gatehouse, castle, cottage, banner };
