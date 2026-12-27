@@ -162,7 +162,7 @@ function createGround(land, { colors, n, half }, map) {
   // Squares that hang in front of an opening are left out. Its frame hides the edges.
   const isOpening = (x, z) => {
     const corners = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([a, b]) => land.caves.sample(x + a, z + b));
-    if (Math.hypot(x + 0.5 - PLACES.treehouse.x, z + 0.5 - PLACES.treehouse.z) < 2.3) return true; // the trunk of the oak is hollow
+    if (Math.hypot(x + 0.5 - PLACES.treehouse.x, z + 0.5 - PLACES.treehouse.z) < 3) return true; // the trunk of the oak is hollow
     return corners.some((c) => c.d < 0.8) && corners.some((c) => c.roofed) && corners.some((c) => c.inside <= 0);
   };
   const PATCH = 32;

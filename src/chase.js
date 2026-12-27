@@ -38,6 +38,7 @@ export function createChaseCamera(fighter, land) {
   let far = false;
   let back = 0; // 1 stands further away, to see all of a boss
   let front = 0; // 1 looks the hero in the face, in the shop
+  let aside = 0; // below the ground, the view goes round a corner by this angle
   let room = 1; // share of the full distance that is free of trees, walls and hills
   return {
     camera,
@@ -79,7 +80,10 @@ export function createChaseCamera(fighter, land) {
       const speed = followSpeed(f.down > 0 ? 0 : f.speed / 7, dt);
       // The view swings round after the hero, and looks into the turn a little sooner than it moves.
       front += ((facing ? 1 : 0) - front) * (1 - Math.exp(-5 * dt));
-      const behind = forward(followYaw(f.yaw, dt) + front * 2.75);
+      // Below the ground, and with rock in the way, it swings faster: behind the hero is where they came from, so there is room.
+      const tight = land.under(f.x, f.y + 0.5, f.z) ? 1 + 3 * (1 - room) : 1;
+      const from = followYaw(f.yaw, dt * tight) + front * 2.75;
+      let behind = forward(from + aside);
       const ahead = forward(followLook(f.yaw, dt));
       shake *= Math.exp(-7 * dt);
       const now = performance.now();
@@ -103,10 +107,26 @@ export function createChaseCamera(fighter, land) {
       const at = (t) => [cx - behind.x * distance * t, eye + (2 + back * 0.9 - tense * 0.45) * t * (1 - front * 0.75), cz - behind.z * distance * t];
       const inside = land.under(f.x, f.y + 0.5, f.z);
       // Come closer when something is in the way, quickly; move back out slowly.
-      let free = 1;
-      for (let t = 0.05; t <= 1; t += 0.05) {
-        if ((t > 0.07 && land.solid(...at(t), 0.35, true)) || land.buried(...at(t), 0.35)) { free = Math.max(inside ? 0.02 : 0.12, t - 0.07); break; }
+      const freeNow = () => {
+        for (let t = 0.05; t <= 1; t += 0.05) {
+          if ((t > 0.07 && land.solid(...at(t), 0.35, true)) || land.buried(...at(t), 0.35)) return Math.max(inside ? 0.02 : 0.12, t - 0.07);
+        }
+        return 1;
+      };
+      // In a tunnel, it looks for the side with more room first: along the way the hero came.
+      let turn = 0;
+      if (inside && !facing) {
+        behind = forward(from);
+        let most = freeNow();
+        if (most < 0.75) for (const a of [0.25, -0.25, 0.5, -0.5, 0.75, -0.75, 1, -1]) {
+          behind = forward(from + a);
+          const now = freeNow();
+          if (now > most + 0.12) [most, turn] = [now, a];
+        }
       }
+      aside += (turn - aside) * (1 - Math.exp(-(turn ? 9 : 4) * dt));
+      behind = forward(from + aside);
+      const free = freeNow();
       // Below the ground at once, because behind the rock there is nothing to see.
       if (inside && free < room) room = free;
       else room += (free - room) * (1 - Math.exp(-(free < room ? 22 : 2.5) * dt));

@@ -86,12 +86,12 @@ export const BALLOON = { time: 13, floor: 0.35, seats: [[-0.42, -0.4], [0.42, -0
 
 /**
  * The ends of both, on the ground (0) and on the island (1): { spring: [a, b], balloon: [a, b] }.
- * exits: the angles at which riders step out of the basket at each end. middle: what the spring turns heroes to.
+ * middle: what the spring turns heroes to.
  */
 export function layWays(height) {
   const ground = (px, pz) => ({ x: px, y: height(px, pz), z: pz });
   return {
-    middle: { x: ISLE.x, z: ISLE.z }, exits: [-0.6, 1.9],
+    middle: { x: ISLE.x, z: ISLE.z },
     spring: [ground(SPRING.x, SPRING.z), { x: ISLE.x + 6.6, y: ISLE.top, z: ISLE.z - 11.6 }],
     balloon: [ground(BALLOON_SPOT.x, BALLOON_SPOT.z), { x: SNOW_ISLE.x - 5.4, y: SNOW_ISLE.top, z: SNOW_ISLE.z - 6.6 }],
   };
