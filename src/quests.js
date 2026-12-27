@@ -128,7 +128,6 @@ function follow(found, until = Infinity) {
   }
   return found.spots;
 }
-const spotsOf = (biome, land) => follow(searchOf(biome, land));
 
 const GATHERED = [...new Set(QUESTS.filter((q) => q.thing).map((q) => q.biome))];
 /** Finding the spots takes far longer than one frame. So this does it bit by bit before anyone takes a quest, those of these quests first. Returns true when all are found. */
@@ -185,15 +184,20 @@ export function isFound(quest, heroes, land) {
   return heroes.some((f) => f.down === 0 && Math.abs(f.y - y) < 2.5 && Math.hypot(f.x - x, f.z - z) < MEET);
 }
 
-/** Lays out what has to be gathered, and lets the heroes pick it up. Returns what they took: [{ x, y, z, quest }]. */
-export function gather(quests, heroes, land, random = Math.random) {
+/**
+ * Lays out what has to be gathered, and lets the heroes pick it up. Returns what they took: [{ x, y, z, quest }].
+ * until: when to stop looking for places, as of performance.now(). Then the things are laid out in one of the next calls.
+ */
+export function gather(quests, heroes, land, random = Math.random, until = Infinity) {
   const taken = [];
   for (const quest of quests) {
     if (!quest.thing || quest.state !== 'active') continue;
     if (!quest.items) {
+      const all = follow(searchOf(quest.biome, land), until);
+      if (!all) continue;
       quest.items = [];
       const { gates } = land;
-      const spots = spotsOf(quest.biome, land).filter((s) => !gates || gates.isOpen(s.x, s.y, s.z));
+      const spots = all.filter((s) => !gates || gates.isOpen(s.x, s.y, s.z));
       const near = spots.filter((s) => s.near), edge = spots.filter((s) => s.edge);
       for (let apart = 14; quest.items.length < quest.need; apart *= 0.93) {
         const from = quest.edge && !quest.items.length && edge.length ? edge : near;

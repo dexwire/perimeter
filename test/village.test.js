@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createLand, placeAt } from '../src/land.js';
 import { createWorld, createFighter, step } from '../src/sim.js';
-import { QUESTS, createQuests, createTask, gather, goalOf, payOf, stepQuests, talkTo, wordsOf } from '../src/quests.js';
+import { QUESTS, createQuests, createTask, gather, goalOf, lookAhead, payOf, stepQuests, talkTo, wordsOf } from '../src/quests.js';
+import { trailsOf } from '../src/trail.js';
 import { ITEMS } from '../src/cosmetics.js';
 import { SPRING } from '../src/island.js';
 import { KEEP, WALL } from '../src/town.js';
@@ -34,6 +35,24 @@ test('a quest counts monsters of its own biome, then pays once', () => {
   for (let i = 0; i < 200; i++) stepQuests(quests, [], 0.1, () => 0);
   assert.equal(quest.state, 'open');
   assert.equal(quest.need, 1);
+});
+
+test('looking for the places of things is done in small portions, and nothing is left to do when a quest is taken', () => {
+  const land = createLand();
+  trailsOf(land); // the game does this while it loads
+  const quest = { ...createTask(38, 'meadow', 'apple', 3), state: 'active' };
+  assert.equal(lookAhead([quest], land, performance.now()), false, 'no time, nothing done');
+  let longest = 0, times = 0, done = false;
+  while (!done) {
+    const start = performance.now();
+    done = lookAhead([quest], land, start + 3);
+    times++;
+    longest = Math.max(longest, performance.now() - start);
+  }
+  assert.ok(times > 20, `${times} portions`);
+  assert.ok(longest < 100, `${longest} ms at once`); // far more than it takes, for slow computers
+  gather([quest], [], land);
+  assert.equal(quest.items.length, 3);
 });
 
 test('every quest asks for one to three monsters or two to four things, and says so in four emoji at most', () => {

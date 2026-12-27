@@ -584,3 +584,17 @@ test('a beaten monster falls into a heap and then lies still', () => {
     assert.ok(moved < 0.002, `beaten by hero ${hero}, still moves by ${moved}`);
   }
 });
+
+test('a way that takes long to find is looked for bit by bit, and ends up the same', () => {
+  const [hurried, patient] = [createLand(), createLand()].map(trailsOf);
+  const hero = { x: 0, z: 8 }, goal = { x: -143, z: 84 };
+  const way = patient.next(hero, goal);
+  let via, calls = 0;
+  do {
+    hurried.hurry(performance.now()); // no time at all, but it gets a little further each time
+    via = hurried.next(hero, goal);
+    calls++;
+  } while (via === goal && calls < 5000);
+  assert.ok(calls > 5, `${calls} calls`);
+  assert.deepEqual(via, way);
+});

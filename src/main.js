@@ -809,7 +809,7 @@ function update(dt, seconds) {
   }
 
   for (const _ of stepQuests(quests, world.events, dt)) audio.ui('ready');
-  for (const item of gather(quests, players.map((p) => p.fighter), land)) {
+  for (const item of gather(quests, players.map((p) => p.fighter), land, Math.random, performance.now() + AHEAD.title)) {
     effects.pay(item);
     audio.ui(item.quest.state === 'ready' ? 'ready' : 'pickup');
   }
@@ -1026,7 +1026,7 @@ function prepare() {
   if (!playing) settle = 30; // the title is no measure for the sharpness while this goes on
   const model = pickups.prepare();
   if (model) renderer.compile(model, idleCamera, scene);
-  else ready = lookAhead(quests, land, performance.now() + (playing ? AHEAD.game : AHEAD.title));
+  else ready = lookAhead(playing || !isBegun(saved) ? quests : [taskOf(saved), ...quests], land, performance.now() + (playing ? AHEAD.game : AHEAD.title));
 }
 
 // Draws everything there is once, very small, while the loading screen is up. Otherwise the graphics card gets
