@@ -38,6 +38,15 @@ function createTrails(land) {
     }
   }
 
+  // Close to a drop of several metres, a small bump is enough to fall. A way only leads along there if there is no better one.
+  const rim = new Uint8Array(n * n);
+  for (let z = 1 - half; z < half; z++) {
+    for (let x = 1 - half; x < half; x++) {
+      const at = cell(x, z);
+      if (!steep[at]) rim[at] = AROUND.some(([dx, dz]) => steep[at + dz * n + dx] && heights[at + dz * n + dx] < heights[at]) ? 1 : 0;
+    }
+  }
+
   /** Whether a hero gets from one cell to the next one. */
   const climbs = (from, to, up, long) => up <= RISE * long && up >= (steep[from] ? -SLIDE : -DROP) && (up < 0.15 || !(steep[from] || steep[to]));
 
@@ -89,7 +98,7 @@ function createTrails(land) {
           const from = at + dz * n + dx;
           if (!free[from]) continue;
           const up = heights[at] - heights[from];
-          if (climbs(from, at, up, long)) add(from, d + long);
+          if (climbs(from, at, up, long)) add(from, d + long * (rim[from] ? 3 : 1));
         }
       }
       rings[r] = undefined;
@@ -109,9 +118,11 @@ function createTrails(land) {
   /** True when a hero can walk from one point straight to another. */
   function open(a, b) {
     const long = Math.hypot(b.x - a.x, b.z - a.z), steps = Math.ceil(long * 2);
-    let before = land.height(a.x, a.z);
+    let before = land.height(a.x, a.z), onRim = rim[cell(a.x, a.z)];
     for (let i = 1; i <= steps; i++) {
       const x = a.x + ((b.x - a.x) * i) / steps, z = a.z + ((b.z - a.z) * i) / steps, y = land.height(x, z);
+      if (rim[cell(x, z)] && !onRim) return false;
+      onRim &&= rim[cell(x, z)];
       if (!free[cell(x, z)] || y - before > (steep[cell(x, z)] ? 0.05 : 0.45) || y - before < -DROP || land.solid(x, y + 0.6, z, 0.55)) return false;
       before = y;
     }
