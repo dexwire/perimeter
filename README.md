@@ -95,7 +95,7 @@ Heroes can stand on the roofs of the goblin huts, the kobold burrows and the owl
 
 The round map shows every player as the face of their creature, in a ring of the player's colour with a tip that points where they look, and also the hot spring, the balloon, and the tunnels and caverns through the hills.
 
-A hero who runs out of hearts wakes up at the closest campfire.
+A hero who runs out of hearts wakes up close by: at a campfire, on a path or in a tunnel, but never next to a monster. After a boss, that is in the tunnel right outside its lair.
 
 ## Quests, gold and the shop
 
