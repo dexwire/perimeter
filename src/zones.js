@@ -7,7 +7,7 @@ const DEGREE = Math.PI / 180;
 const TOWN = 46; // its radius
 const BODY = 0.55; // how far heroes stay from a wall
 
-export const ZONES = ['town', ...SLICES.map(([name]) => name), 'crystal', 'shrooms', 'icecave', 'magma', 'goldmine', 'sky', 'snowsky', ...LAIRS];
+export const ZONES = ['town', ...SLICES.map(([name]) => name), 'crystal', 'shrooms', 'icecave', 'magma', 'goldmine', 'grotto', 'sky', 'snowsky', ...LAIRS];
 /** All but the lairs of the bosses. Those open once the adventure has been finished. */
 export const VALLEY = ZONES.filter((name) => !LAIRS.includes(name));
 

@@ -9,11 +9,11 @@ import { biomes } from './land.js';
 import { GATES } from './town.js';
 import { trailsOf } from './trail.js';
 
-export const BIOME_SIGNS = { forest: '🌳', swamp: '🐸', snow: '❄️', desert: '🏜️', canyon: '🏞️', volcano: '🌋', crystal: '💎', shrooms: '🍄', icecave: '🧊', magma: '♨️', goldmine: '⛏️', meadow: '🌼', castle: '🏰' };
+export const BIOME_SIGNS = { forest: '🌳', swamp: '🐸', snow: '❄️', desert: '🏜️', canyon: '🏞️', volcano: '🌋', crystal: '💎', shrooms: '🍄', icecave: '🧊', magma: '♨️', goldmine: '⛏️', grotto: '💧', meadow: '🌼', castle: '🏰' };
 const BELOW = new Set(KINDS); // biomes under the ground
-const PAY = { forest: 10, shrooms: 13, swamp: 12, snow: 15, desert: 17, icecave: 19, crystal: 20, canyon: 21, goldmine: 23, volcano: 25, magma: 27 }; // gold per monster
-export const THINGS = { mushroom: '🍄', herb: '🌿', ember: '🔥', ring: '💍', sunflower: '🌻', star: '⭐', book: '📘', blossom: '🌺', snail: '🐌', fish: '🐟', jar: '🏺', egg: '🥚', butterfly: '🦋', key: '🔑', lizard: '🦎', apple: '🍎', honey: '🍯', frog: '🐸', lily: '🪷', cactus: '🌵', feather: '🪶', nugget: '🪙', lantern: '🏮' };
-const THING_PAY = { mushroom: 5, herb: 7, ember: 11, ring: 9, sunflower: 5, star: 9, book: 10, blossom: 8, snail: 8, fish: 10, jar: 9, egg: 11, butterfly: 7, key: 13, lizard: 12, apple: 5, honey: 6, frog: 6, lily: 7, cactus: 9, feather: 10, nugget: 12, lantern: 11 }; // gold each
+const PAY = { forest: 10, shrooms: 13, swamp: 12, grotto: 14, snow: 15, desert: 17, icecave: 19, crystal: 20, canyon: 21, goldmine: 23, volcano: 25, magma: 27 }; // gold per monster
+export const THINGS = { mushroom: '🍄', herb: '🌿', ember: '🔥', ring: '💍', sunflower: '🌻', star: '⭐', book: '📘', blossom: '🌺', snail: '🐌', fish: '🐟', jar: '🏺', egg: '🥚', butterfly: '🦋', key: '🔑', lizard: '🦎', apple: '🍎', honey: '🍯', frog: '🐸', lily: '🪷', cactus: '🌵', feather: '🪶', nugget: '🪙', lantern: '🏮', pearl: '🦪', shell: '🐚' };
+const THING_PAY = { mushroom: 5, herb: 7, ember: 11, ring: 9, sunflower: 5, star: 9, book: 10, blossom: 8, snail: 8, fish: 10, jar: 9, egg: 11, butterfly: 7, key: 13, lizard: 12, apple: 5, honey: 6, frog: 6, lily: 7, cactus: 9, feather: 10, nugget: 12, lantern: 11, pearl: 9, shell: 8 }; // gold each
 const GRAB = 1.6; // metres from which a hero picks something up
 const REST = 12; // seconds until someone has a new quest
 
@@ -27,6 +27,8 @@ export const QUESTS = [
   [45, 'shrooms', null, ['special:3', 'wizard']], [46, 'shrooms', 'snail', ['creature:3', 'move:3']], [26, 'shrooms', 'mushroom', ['chef']], [15, 'shrooms', 'butterfly', ['hearts', 'heartglasses']],
   // Swamp
   [4, 'swamp', 'frog', ['color:4']], [1, 'swamp', null, ['size:3']], [7, 'swamp', 'lily', ['flowers'], 'edge'], [0, 'swamp', null, ['pumpkin']],
+  // The grotto below the swamp
+  [54, 'grotto', null, ['froghood']], [55, 'grotto', 'pearl', ['pearls']], [56, 'grotto', 'shell', ['snorkel']], [57, 'grotto', null, ['bubbles']],
   // Snow, and below it
   [40, 'snow', 'herb', ['size:1', 'scarf'], 'edge'], [41, 'snow', null, ['viking']], [47, 'snow', 'star', ['stars', 'starglasses'], 'edge'], [23, 'snow', null, ['santa']],
   [41, 'icecave', null, ['size:4']], [48, 'icecave', 'egg', ['color:9', 'snow']], [25, 'icecave', 'fish', ['color:6', 'tie']], [27, 'icecave', null, ['color:5', 'bell']],
@@ -39,7 +41,7 @@ export const QUESTS = [
   [50, 'goldmine', null, ['miner']], [51, 'goldmine', 'nugget', ['coins']], [52, 'goldmine', 'lantern', ['goggles']], [53, 'goldmine', null, ['chain']],
   // Volcano, and below it
   [5, 'volcano', null, ['special:0', 'flames']], [28, 'volcano', 'ember', ['notes'], 'edge'], [19, 'volcano', 'book', ['special:1'], 'edge'], [11, 'volcano', null, ['weapon:1']],
-  [22, 'magma', null, ['creature:4', 'color:10']], [31, 'magma', 'key', ['patch']], [33, 'magma', 'lizard', ['rainbow']], [28, 'magma', null, ['tophat']],
+  [22, 'magma', null, ['creature:4', 'color:10']], [31, 'magma', 'key', ['patch']], [33, 'magma', 'lizard', ['rainbow']], [53, 'magma', null, ['tophat']],
 ].map(([giver, biome, thing, gives, edge]) => ({ giver, biome, thing, gives, edge: edge === 'edge' }));
 
 /**
@@ -70,13 +72,13 @@ const MEET = 4; // metres
 export const createBattle = () => ({ battle: true, biome: 'castle', thing: null, gives: [], state: 'active', need: WAVES.flat().length, done: 0, wave: 0, foes: [], items: null, once: true, main: true });
 
 /** One monster from each biome. First those from the hills at the gates of their own land, then those from below in the middle of the town, and last the giant. */
-export const WAVES = [['desert', 'canyon', 'volcano', 'forest', 'swamp', 'snow'], ['shrooms', 'icecave', 'crystal', 'goldmine'], ['magma']];
+export const WAVES = [['desert', 'canyon', 'volcano', 'forest', 'swamp', 'snow'], ['shrooms', 'grotto', 'icecave', 'crystal', 'goldmine'], ['magma']];
 
 /** Where the monsters of a wave stand: spawns for createFighter. They go for the heroes wherever those are, also in the town. */
 export function createSiege(wave, land) {
   return WAVES[wave].map((biome, i) => {
     const slice = SLICES.findIndex(([name]) => name === biome);
-    const a = slice >= 0 ? (GATES[slice] * Math.PI) / 180 : Math.PI * (0.2 + i * 0.3), out = slice >= 0 ? 41 : 12.5;
+    const a = slice >= 0 ? (GATES[slice] * Math.PI) / 180 : Math.PI * (0.2 + i * 0.24), out = slice >= 0 ? 41 : 12.5;
     const giant = biome === 'magma';
     const x = giant ? 0 : Math.cos(a) * out, z = giant ? 13 : Math.sin(a) * out;
     return { biome, x, z, y: land.height(x, z) + (slice >= 0 ? 0 : 15), yaw: Math.atan2(x, z), anywhere: true, siege: true, ...(giant && { giant: true, hearts: 22 }) };

@@ -47,10 +47,11 @@ export const CHAPTERS = [
     ],
   },
   {
-    hero: GIMPERS, signs: '🐸 🏰', picture: 'walk', lessons: ['roll', 'sling', 'bomb'],
+    hero: GIMPERS, signs: '🐸 💧 🏰', picture: 'walk', lessons: ['roll', 'sling', 'bomb'],
     tasks: [
       { film: 'mire', opens: ['swamp', 'town'], find: GIMPERS },
       { film: 'gimpers', quest: [4, 'swamp', 'frog', 3] }, { quest: [1, 'swamp', null, 2] },
+      { film: 'falls', opens: ['grotto'], quest: [55, 'grotto', 'pearl', 3] }, { quest: [54, 'grotto', null, 2] },
       { film: 'frost', opens: ['snow', 'snowsky'], quest: [40, 'snow', 'herb', 3] }, { quest: [41, 'snow', null, 2] }, { quest: [47, 'snow', 'star', 3] },
       { film: 'halls', opens: ['icecave'], quest: [48, 'icecave', 'egg', 3] }, { quest: [41, 'icecave', null, 2] },
     ],
@@ -70,6 +71,8 @@ export const CHAPTERS = [
       { film: 'cinder', opens: ['volcano'], find: SLEDGE },
       { film: 'sledge', quest: [5, 'volcano', null, 2] }, { quest: [28, 'volcano', 'ember', 3] },
       { film: 'depths', opens: ['magma'], quest: [31, 'magma', 'key', 3] }, { quest: [22, 'magma', null, 3] },
+      // The dark gnomes have dug through to the fire.
+      { film: 'breach', quest: [53, 'magma', null, 2] },
     ],
   },
   {
@@ -170,9 +173,11 @@ export function loadProgress() {
   try {
     const { version, chapter, step, spot, lead, again, done } = JSON.parse(localStorage.getItem(KEY));
     // An adventure from before the map grew goes on at the beginning of its chapter.
-    if (version !== 2 && CHAPTERS[chapter]) return { ...firstPage(), chapter, done: done === true };
+    if (!(version >= 2) && CHAPTERS[chapter]) return { ...firstPage(), chapter, done: done === true };
     const sound = spot && [spot.x, spot.y, spot.z].every(Number.isFinite);
-    if (CHAPTERS[chapter] && step >= 0 && step < CHAPTERS[chapter].tasks.length) return { ...firstPage(FRIENDS[lead] ? lead : MUDDLETOP, again === true), chapter, step, spot: sound ? spot : null, done: done === true };
+    // The grotto came into the second chapter later on.
+    const at = version === 2 && chapter === 1 && step > 2 ? step + 2 : step;
+    if (CHAPTERS[chapter] && at >= 0 && at < CHAPTERS[chapter].tasks.length) return { ...firstPage(FRIENDS[lead] ? lead : MUDDLETOP, again === true), chapter, step: at, spot: sound ? spot : null, done: done === true };
   } catch {
     // Nothing saved, or not allowed to look: start at the beginning.
   }
@@ -181,7 +186,7 @@ export function loadProgress() {
 
 export function saveProgress(progress) {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ ...progress, version: 2 }));
+    localStorage.setItem(KEY, JSON.stringify({ ...progress, version: 3 }));
   } catch {
     // Not allowed here. The adventure starts over next time.
   }

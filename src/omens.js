@@ -5,7 +5,7 @@ import { Kit, ball, boulder, cone } from './kit.js';
 
 const FALLS = 0.55; // seconds before the end in which something comes down
 const HIGH = 9; // metres it falls
-const WAVES = { shrooms: '#ff8ac0', icecave: '#a8ecff', crystal: '#c88aff', goldmine: '#ffd23c', magma: '#ff8a2c' };
+const WAVES = { shrooms: '#ff8ac0', icecave: '#a8ecff', crystal: '#c88aff', goldmine: '#ffd23c', grotto: '#6af0e0', magma: '#ff8a2c' };
 
 // What comes down, 1 m in size
 const THINGS = {
@@ -13,6 +13,8 @@ const THINGS = {
   icecave: () => new Kit().add(cone(0.6, 2.6, 6), '#5fb0e0', { rot: [Math.PI, 0, 0], top: '#f0fcff', finish: 'ice' }),
   crystal: () => new Kit().add(new THREE.OctahedronGeometry(1), '#7a3fe0', { scale: [0.6, 1.4, 0.6], top: '#ff9ae0', finish: 'crystal' }),
   goldmine: () => new Kit().add(boulder(3, 1, 0.5), '#d8901c', { scale: 0.95, top: '#ffcc3c', finish: 'crystal' }),
+  // A big drop of swamp water with something green in it
+  grotto: () => new Kit().add(ball(16, 12), '#2f9a9a', { scale: [0.75, 0.95, 0.75], top: '#c8fff4', finish: 'gloss' }).add(ball(10, 8), '#8ad84a', { at: [0.3, 0.1, -0.6], scale: 0.2, finish: 'glow' }).add(ball(10, 8), '#8ad84a', { at: [-0.35, -0.25, -0.55], scale: 0.14, finish: 'glow' }),
   magma: () => new Kit().add(boulder(6, 1, 0.4), '#3a2a2a', { scale: 0.9, finish: 'stone' }).add(ball(12, 8), '#ff6a1c', { scale: 0.84, top: '#ffd05a', finish: 'glow' }),
 };
 

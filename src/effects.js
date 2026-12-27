@@ -265,7 +265,7 @@ export function createEffects(scene, land) {
   const FLAMES = ['#ff7a1c', '#ffd36b', '#ff4a1c', '#ffb02c'];
   const DUST = ['#d8c6a0', '#c9b48a'];
   // What flies about when a boss strikes, by its cavern
-  const BITS = { shrooms: ['#a8245a', '#ff9ac8', '#7affc0'], icecave: ['#5fb0e0', '#d8f6ff', '#ffffff'], crystal: ['#7a3fe0', '#ff9ae0', '#c8a8ff'], goldmine: ['#d8901c', '#ffd23c', '#fff0a8'], magma: ['#ff4a1c', '#ffb02c', '#ffe89a'] };
+  const BITS = { shrooms: ['#a8245a', '#ff9ac8', '#7affc0'], icecave: ['#5fb0e0', '#d8f6ff', '#ffffff'], crystal: ['#7a3fe0', '#ff9ae0', '#c8a8ff'], goldmine: ['#d8901c', '#ffd23c', '#fff0a8'], grotto: ['#2f9a9a', '#8af0e0', '#a8d85c'], magma: ['#ff4a1c', '#ffb02c', '#ffe89a'] };
   const STONE = ['#8a8378', '#a39a88', '#6e6860'];
   const puff = (at, count, speed, size) => burst(dust, count, at, { speed, up: 0.8, size, life: 0.7, gravity: 0, drag: 3.5, grow: 1.2, colors: DUST });
 
@@ -285,7 +285,9 @@ export function createEffects(scene, land) {
   const bolt = new THREE.Shape([[0.2, 1], [-0.5, -0.1], [-0.05, -0.1], [-0.25, -1], [0.5, 0.2], [0.08, 0.2]].map(([x, y]) => new THREE.Vector2(x, y)));
   const bolts = bits(new THREE.ShapeGeometry(bolt), 100);
   const coins = bits(new THREE.CylinderGeometry(1, 1, 0.22, 14).rotateX(Math.PI / 2), 100);
+  const bubbles = bits(new THREE.RingGeometry(0.72, 1, 18), 100);
   const TRAILS = {
+    bubbles: { pool: bubbles, size: 0.13, life: 1.6, gravity: -0.9, up: 0.5, colors: ['#8af0ff', '#ffffff', '#c8b8ff', '#a8ffe0'] },
     daisies: { pool: daisies, size: 0.11, life: 1.4, gravity: 0.8, up: 0.8, colors: ['#ffffff', '#fff0a0', '#ffb0cc', '#c8b0ff'] },
     snow: { pool: dust, size: 0.06, life: 1.5, gravity: 0.5, up: 0.5, colors: ['#ffffff', '#d8f0ff', '#b8e0ff'] },
     notes: { pool: notes, size: 0.14, life: 1.2, gravity: -0.8, up: 0.5, colors: ['#5ac8ff', '#ff7ac0', '#ffe05c', '#8ae07a'] },
@@ -422,7 +424,7 @@ export function createEffects(scene, land) {
         puff({ x: at.x, y: at.y + 0.15, z: at.z }, 14, 6, 0.28);
       }
       if (event.type === 'splash') {
-        const top = land.waters.reduce((a, b) => (Math.hypot(a.x - at.x, a.z - at.z) < Math.hypot(b.x - at.x, b.z - at.z) ? a : b)).y;
+        const under = land.under(at.x, at.y, at.z), top = land.waters.filter((w) => Boolean(w.under) === under).reduce((a, b) => (Math.hypot(a.x - at.x, a.z - at.z) < Math.hypot(b.x - at.x, b.z - at.z) ? a : b)).y;
         burst(drops, 10 + event.size * 26, { x: at.x, y: top, z: at.z }, { speed: 1.2 + event.size * 1.4, up: 2 + event.size * 3.2, size: 0.045, life: 0.7, spread: 0.45, gravity: 11, stretch: 2, colors: ['#bfe8f4', '#7fc4dc', '#ffffff'] });
       }
       if (event.type === 'spin') {

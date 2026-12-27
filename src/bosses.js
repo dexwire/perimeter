@@ -1,4 +1,4 @@
-// The five bosses, who wait in the deepest caverns once the adventure is over: what they can do, and how a fight goes.
+// The bosses, who wait in the deepest caverns once the adventure is over: what they can do, and how a fight goes.
 // Everything a boss does shows on the ground before it hurts: a mark fills up, and when it is full, it goes off. Rules only, no drawing.
 
 /**
@@ -8,6 +8,7 @@
  */
 export const BOSSES = {
   shroomlair: { sign: '🍄', name: 'Grandcap', hearts: 70, size: 1.55, speed: 2.2, tell: 1.5, rest: 2.4, rocks: 3, moves: ['slam', 'rain'], wild: ['slam', 'rain', 'ring'], pay: 60 },
+  grottolair: { sign: '🐸', name: 'Croakjaw', hearts: 80, size: 1.6, speed: 2.35, tell: 1.42, rest: 2.25, rocks: 3, moves: ['slam', 'ring', 'rain'], wild: ['ring', 'slam', 'charge', 'rain'], pay: 70 },
   icelair: { sign: '🧊', name: 'Frostmaw', hearts: 90, size: 1.65, speed: 2.5, tell: 1.35, rest: 2.1, rocks: 4, moves: ['slam', 'charge', 'rain'], wild: ['charge', 'ring', 'rain', 'slam'], pay: 80 },
   crystallair: { sign: '💎', name: 'Shatterking', hearts: 110, size: 1.75, speed: 2.6, tell: 1.25, rest: 1.9, rocks: 5, moves: ['rays', 'slam', 'rain'], wild: ['rays', 'ring', 'rain', 'slam'], twice: ['rays'], pay: 100 },
   goldlair: { sign: '🪙', name: 'Goldmaw', hearts: 135, size: 1.85, speed: 2.8, tell: 1.15, rest: 1.7, rocks: 6, moves: ['charge', 'ring', 'rain', 'slam'], wild: ['charge', 'rays', 'ring', 'rain'], twice: ['charge', 'rain'], pay: 120 },

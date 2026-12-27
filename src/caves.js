@@ -22,8 +22,12 @@ export const ROOMS = [
   // Below the cliffs between the canyon and the volcano: the gold mine, and the home of the dark gnomes who dig there
   { name: 'goldmine', kind: 'goldmine', zone: 'goldmine', x: 77, z: 186, r: 20, y: -4, h: 13 },
   { name: 'delve', kind: 'goldmine', zone: 'goldmine', x: 112, z: 172, r: 13, y: -11, h: 8.5 },
+  // Below the swamp: a hall full of falling water, and the goblins who fish there
+  { name: 'grotto', kind: 'grotto', zone: 'grotto', x: -84, z: -158, r: 21, y: -14, h: 12 },
+  { name: 'den', kind: 'grotto', zone: 'grotto', x: -44, z: -188, r: 12, y: -8, h: 8 },
   // Deeper than each cavern: the lair of its boss. These are sections of their own, which stay closed until the adventure is over.
   { name: 'shroomlair', kind: 'shrooms', zone: 'shroomlair', x: -178, z: -95, r: 14, y: -17, h: 11, lair: true },
+  { name: 'grottolair', kind: 'grotto', zone: 'grottolair', x: -135, z: -150, r: 14.5, y: -21, h: 11, lair: true },
   { name: 'icelair', kind: 'icecave', zone: 'icelair', x: 128, z: -150, r: 15, y: -10, h: 11, lair: true },
   { name: 'crystallair', kind: 'crystal', zone: 'crystallair', x: 172, z: -75, r: 15, y: -21, h: 11, lair: true },
   { name: 'goldlair', kind: 'goldmine', zone: 'goldlair', x: 40, z: 142, r: 15.5, y: -18, h: 11, lair: true },
@@ -35,6 +39,12 @@ const LAKES = [
   { room: 'magma', x: -11.6, z: 0.1, r: 4.6, fall: true }, { room: 'magma', x: 12.2, z: -4.8, r: 3.8 }, { room: 'magma', x: 2.2, z: 14.3, r: 3.4, fall: true }, { room: 'magma', x: -4.2, z: -12.4, r: 2.8 },
   { room: 'furnace', x: -1.2, z: 5, r: 2.6, fall: true },
   { room: 'firelair', x: -13.4, z: -4.5, r: 2.8, fall: true }, { room: 'firelair', x: 2.5, z: 14.3, r: 2.6, fall: true }, { room: 'firelair', x: -7.5, z: 11.6, r: 2.2 }, { room: 'firelair', x: 11.5, z: 8, r: 2 },
+];
+// Shallow water that heroes wade through. fall: more of it pours down from the ceiling.
+const PONDS = [
+  { room: 'grotto', x: 2.5, z: 0.5, r: 3.8, fall: true }, { room: 'grotto', x: -5, z: 9.5, r: 2.6 }, { room: 'grotto', x: 8.5, z: -10.5, r: 2.8, fall: true }, { room: 'grotto', x: -11.5, z: -9, r: 2.4, fall: true },
+  { room: 'den', x: -7.2, z: 0.8, r: 2.4, fall: true },
+  { room: 'grottolair', x: -3, z: -11.3, r: 2.3, fall: true }, { room: 'grottolair', x: -8.5, z: 8, r: 2.2, fall: true },
 ];
 // The gnomes have a tunnel of their own, from an opening in the trunk of their oak.
 const { treehouse: TREE } = PLACES;
@@ -58,6 +68,9 @@ export const MOUTHS = [
   { ...opening(...inTrunk(TRUNK_DOOR.out), TREE.x, TREE.z, TRUNK_DOOR.r), look: 'oak', zone: 'shrooms' },
   { ...opening(68.5, 156.5, 70.5, 167, 2.9), look: 'canyon', zone: 'goldmine' },
   { ...opening(41, 189, 52, 190.5, 2.9), look: 'mine', zone: 'goldmine' },
+  // Behind a waterfall
+  { ...opening(-34, -158, -37, -168, 2.9), look: 'waterfall', zone: 'grotto' },
+  { ...opening(-88, -99, -94, -107, 2.9), look: 'marsh', zone: 'grotto' },
 ];
 // from and to: number of a mouth, or the name of a room. Heights in between are spread evenly.
 // dip: how far down it is at the first corner already. neck: { r, h } at the opening, where it has less room than further in.
@@ -85,8 +98,16 @@ const TUNNELS = [
   { from: 11, to: 'goldmine', r: 2.9, h: 5.2, via: [[70.5, 167]] },
   { from: 12, to: 'goldmine', r: 2.9, h: 5.2, via: [[52, 190.5]] },
   { from: 'goldmine', to: 'delve', r: 2.3, h: 4.2, via: [[98.5, 183]] },
+  // From the fire to the gold
+  { from: 'furnace', to: 'goldmine', r: 2.9, h: 5, via: [[9, 184], [15, 197], [40, 211], [67, 208]], door: 2 },
+  { from: 13, to: 'den', r: 2.9, h: 5.2, via: [[-37, -168]] },
+  { from: 14, to: 'grotto', r: 2.9, h: 5.2, via: [[-94, -107], [-95, -122]] },
+  { from: 'den', to: 'grotto', r: 2.9, h: 5, via: [[-62, -176]] },
+  // From the water to the mushrooms
+  { from: 'grotto', to: 'shrooms', r: 2.9, h: 5, via: [[-106, -138], [-118, -112], [-115, -80], [-127, -62]], door: 2 },
   // Down to the bosses
   { from: 'shrooms', to: 'shroomlair', r: 2.9, h: 5, via: [[-162.5, -72.5], [-165.5, -81]], door: 0 },
+  { from: 'grotto', to: 'grottolair', r: 2.9, h: 5, via: [[-104, -165], [-114, -161]], door: 1 },
   { from: 'icecave', to: 'icelair', r: 2.9, h: 5, via: [[106, -133], [113, -142]], door: 1 },
   { from: 'crystal', to: 'crystallair', r: 2.9, h: 5, via: [[146.5, -53], [156, -64]], door: 1 },
   { from: 'goldmine', to: 'goldlair', r: 2.9, h: 5, via: [[56.5, 174], [50.5, 162]], door: 1 },
@@ -94,7 +115,7 @@ const TUNNELS = [
 ];
 
 const STEP = 0.5;
-const BOX = { x0: -212, x1: 208, z0: -186, z1: 222 };
+const BOX = { x0: -212, x1: 208, z0: -216, z1: 222 };
 const ROOF = 1.2; // least thickness of the ground over a ceiling
 const REACH = 14; // metres around the caves that matter
 const NOWHERE = { d: 99, floor: 0, ceil: 0, roofed: false, inside: 0 };
@@ -224,7 +245,9 @@ export function createCaves(surface) {
     return Math.max(c.d + 0.12 + rough * smooth(0, 1.5, y - c.floor), y - c.ceil + rough * 0.9);
   }
 
-  const lakes = LAKES.map(({ room, x, z, ...lake }) => { const { x: cx, z: cz, y } = roomOf(room); return { ...lake, x: cx + x, z: cz + z, y: y + 0.06 }; });
+  const inRoom = ({ room, x, z, ...rest }, up) => { const { x: cx, z: cz, y } = roomOf(room); return { ...rest, x: cx + x, z: cz + z, y: y + up }; };
+  const ponds = PONDS.map((p) => inRoom(p, 0.16));
+  const lakes = LAKES.map((l) => inRoom(l, 0.06));
   /** Keeps clear of lava: the same point, or one beside the first lake in between, on the shorter way around it. */
   function around(from, to) {
     const vx = to.x - from.x, vz = to.z - from.z, l = Math.hypot(vx, vz) || 1;
@@ -292,21 +315,26 @@ export function createCaves(surface) {
     }
     return { far, after };
   });
+  /** The last node on the way that is in sight in a straight line. */
+  function reach(from, at, after) {
+    while (after[at] !== null && open(from, nodes[after[at]])) at = after[at];
+    return at;
+  }
   /** Metres from one spot below to another. Infinity between caves that are not joined. */
   function far(from, to) {
     const a = closest(from), b = closest(to), way = ways[b].far[a];
     if (way === Infinity) return way;
     const straight = Math.hypot(from.x - to.x, from.z - to.z);
     if (a === b || open(from, to)) return straight;
-    return Math.max(straight, way + Math.hypot(nodes[a].x - from.x, nodes[a].z - from.z) + Math.hypot(nodes[b].x - to.x, nodes[b].z - to.z));
+    // Nobody goes back to the closest node first when a later one is in sight, at either end.
+    const c = reach(from, a, ways[b].after), d = reach(to, b, ways[c].after);
+    return Math.max(straight, ways[d].far[c] + Math.hypot(nodes[c].x - from.x, nodes[c].z - from.z) + Math.hypot(nodes[d].x - to.x, nodes[d].z - to.z));
   }
   /** The next corner on the way from one spot below to another. */
   const next = (from, to) => around(from, corner(from, to));
   function corner(from, to) {
     if (open(from, to)) return to;
-    const start = closest(from), { after } = ways[closest(to)];
-    let at = start;
-    while (after[at] !== null && open(from, nodes[after[at]])) at = after[at];
+    const { after } = ways[closest(to)], at = reach(from, closest(from), after);
     return Math.hypot(nodes[at].x - from.x, nodes[at].z - from.z) < 2 && after[at] !== null ? nodes[after[at]] : nodes[at];
   }
 
@@ -329,7 +357,7 @@ export function createCaves(surface) {
   });
 
   return {
-    mouths, rooms: ROOMS, doors, lakes, roads, lamps, sample, skin, away, next, far, box: BOX,
+    mouths, rooms: ROOMS, doors, lakes, ponds, roads, lamps, sample, skin, away, next, far, box: BOX,
     /** The section of the map that a spot below belongs to. */
     zoneAt: (x, z) => ZONES[zoned[Math.round((z - BOX.z0) / STEP) * nx + Math.round((x - BOX.x0) / STEP)] ?? 0],
     /** The lair that a spot below belongs to: its room, or null. */

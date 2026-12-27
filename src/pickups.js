@@ -121,7 +121,7 @@ Object.assign(MODELS, {
   },
 });
 
-// From the swamp and the canyon
+// From the swamp, its cave and the canyon
 Object.assign(MODELS, {
   frog: () => new Kit()
     .add(ball(20, 14), '#4f9a3c', { at: [0, 0, 0.02], scale: [0.25, 0.19, 0.28], top: '#a8d85c' })
@@ -156,6 +156,23 @@ Object.assign(MODELS, {
     .add(ball(14, 10), '#ffb02c', { at: [0, -0.06, 0], scale: [0.15, 0.2, 0.15], top: '#fff4c4', finish: 'glow' })
     .add(rod(0.015, 0.015, 0.4, 5), '#4a4a54', { at: [0.17, -0.06, 0.05], finish: 'metal', mirror: true }).add(rod(0.015, 0.015, 0.4, 5), '#4a4a54', { at: [0.1, -0.06, -0.16], finish: 'metal', mirror: true })
     .add(ring(0.11, 0.018), '#e8b440', { at: [0, 0.32, 0], finish: 'metal' }),
+  pearl: () => {
+    // Half of a shell, open, with a pearl in it
+    const kit = new Kit(), ribs = (p, n, c) => { c.multiplyScalar(0.82 + 0.25 * Math.abs(Math.sin(Math.atan2(p.x, p.z + 0.35) * 9))); };
+    kit.add(new THREE.SphereGeometry(1, 28, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), '#8a6ab8', { at: [0, -0.06, 0], scale: [0.34, 0.16, 0.3], top: '#f0d8f8', finish: 'gloss', paint: ribs });
+    kit.add(new THREE.SphereGeometry(1, 28, 10, 0, Math.PI * 2, 0, Math.PI / 2), '#8a6ab8', { at: [0, 0.12, 0.26], rot: [1.15, 0, 0], scale: [0.34, 0.16, 0.3], top: '#f0d8f8', finish: 'gloss', paint: ribs });
+    kit.add(rod(0.3, 0.3, 0.03, 26), '#ffe4ee', { at: [0, -0.06, 0], scale: [1, 1, 0.88], finish: 'gloss' });
+    return kit.add(ball(20, 14), '#fff4fa', { at: [0, 0.07, -0.04], scale: 0.14, top: '#ffffff', finish: 'glow' });
+  },
+  shell: () => {
+    // A long shell that winds up to a point
+    const kit = new Kit();
+    for (let i = 0; i < 26; i++) {
+      const t = i / 26, a = i * 0.62, r = 0.17 * (1 - t);
+      kit.add(ball(12, 8), i % 4 < 2 ? '#e87a5a' : '#ffd8b0', { at: [Math.cos(a) * r, -0.2 + t * 0.58, Math.sin(a) * r], scale: [0.17 * (1 - t * 0.85), 0.1 * (1 - t * 0.6), 0.17 * (1 - t * 0.85)], finish: 'gloss' });
+    }
+    return kit.add(limb([[0.12, -0.04, -0.16], [0.1, -0.2, -0.24], [0, -0.34, -0.12]], [0.07, 0.1, 0.03], 10), '#ffb8a8', { top: '#fff0e4', finish: 'gloss' });
+  },
   feather: () => {
     const kit = new Kit().add(limb([[0, -0.36, 0], [0.02, 0, 0], [0.08, 0.4, 0]], [0.022, 0.018, 0.006], 6), '#fbf4e2');
     for (const s of [-1, 1]) for (let i = 0; i < 7; i++) kit.add(ball(8, 6), i > 4 ? '#c4503a' : i % 2 ? '#3a9ab0' : '#4fb8c4', { at: [0.02 + i * 0.008 + s * (0.085 - i * 0.006), -0.12 + i * 0.08, 0], rot: [0, 0, -s * 0.75], scale: [0.045, 0.12, 0.014], top: i > 4 ? '#f0a060' : '#a8eef0' });

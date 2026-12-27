@@ -25,7 +25,7 @@ test('there are things to gather and monsters to beat in each new place, and in 
     if (quest && quest[1] !== 'meadow') assert.ok(open.includes(quest[1]), `${quest[1]} is still closed`);
   }
   const biomes = [...new Set(QUESTS.map((q) => q.biome))].filter((b) => b !== 'meadow');
-  assert.equal(biomes.length, 11);
+  assert.equal(biomes.length, 12);
   for (const biome of biomes) for (const hunt of [false, true]) assert.ok(STORY.some(({ quest }) => quest?.[1] === biome && (quest[2] === null) === hunt), `${biome} ${hunt}`);
   // Everything the adventure asks for is a quest of the valley too, and each chapter leads to the edge of the map.
   for (const [i, { tasks }] of CHAPTERS.entries()) {
@@ -162,6 +162,9 @@ test('an adventure that was begun can be continued, also one from before the map
   assert.ok(isBegun(loadProgress()));
   kept.set('perimeter-campaign', '{"chapter":3,"step":2,"done":false}');
   assert.deepEqual(loadProgress(), { ...firstPage(), chapter: 3, done: false });
+  // The grotto came in between: whoever was past it goes on where they were, and the others go through it.
+  const [frost] = STORY.filter((t) => t.film === 'frost'), old = (step) => { kept.set('perimeter-campaign', `{"version":2,"chapter":1,"step":${step}}`); return loadProgress(); };
+  assert.deepEqual([old(2).step, old(3).step, STORY.filter((t) => t.chapter === 1)[old(3).step]], [2, frost.step, frost]);
   kept.set('perimeter-campaign', 'nonsense');
   assert.ok(!isBegun(loadProgress()));
   delete globalThis.localStorage;

@@ -29,8 +29,11 @@ export const PLACES = {
   magma: { x: -25.7, z: 145.8, name: 'The Molten Deep' },
   goldmine: { x: 77, z: 186, name: 'The Goldvein Diggings' },
   delve: { x: 112, z: 172, name: 'Gloomdelve' }, // the dark gnomes
+  grotto: { x: -84, z: -158, name: 'The Weeping Grotto' },
+  den: { x: -44, z: -188, name: 'Puddlewick' }, // goblins who fish
   // Deeper still, where the bosses sleep once the adventure is over
   shroomlair: { x: -178, z: -95, name: 'The Sporelord\'s Hollow' },
+  grottolair: { x: -135, z: -150, name: 'The Croaking Deep' },
   icelair: { x: 128, z: -150, name: 'The Howling Icepit' },
   crystallair: { x: 172, z: -75, name: 'The Shatterking\'s Vault' },
   goldlair: { x: 40, z: 142, name: 'The Hoard of Goldmaw' },

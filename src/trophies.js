@@ -1,5 +1,5 @@
 // The trophies in the castle: one for finishing the adventure, one for each hero who then went through all of it as the only
-// hero of the first player, one for every quest in the valley, and one for the five bosses who come after the adventure.
+// hero of the first player, one for every quest in the valley, and one for all the bosses who come after the adventure.
 // Kept on this device, for all players together. No drawing: see trophyhall.js.
 import { BOSS_NAMES } from './bosses.js';
 import { QUESTS } from './quests.js';

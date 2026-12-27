@@ -37,7 +37,7 @@ export function createMinimap(element, survey, caves, radius) {
       if (lair !== deep) continue;
       ctx.beginPath();
       ctx.arc(px(x), px(z), wide(r), 0, Math.PI * 2);
-      ctx.fillStyle = { crystal: '#8a5cf0', colony: '#c87a3c', icecave: '#5cc4f0', shrooms: '#e05a9a', magma: '#ff6a2c', goldmine: '#f0b82c' }[kind];
+      ctx.fillStyle = { crystal: '#8a5cf0', colony: '#c87a3c', icecave: '#5cc4f0', shrooms: '#e05a9a', magma: '#ff6a2c', goldmine: '#f0b82c', grotto: '#2fb8a8' }[kind];
       ctx.fill();
       ctx.lineWidth = lair ? 2 : 1;
       ctx.strokeStyle = lair ? '#4a1a2c' : '#fbf4e2cc';
