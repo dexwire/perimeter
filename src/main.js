@@ -690,9 +690,10 @@ function showBoss({ fighter: f, hud, chase }) {
 }
 
 // Everyone gets the full amount in a purse of their own, so nobody has to fight over it, and nobody can spend the gold of another.
+// That goes for all four, also those who are not playing right now: whoever joins later is not behind.
 function earn(gold) {
+  for (let slot = 0; slot < MAX_PLAYERS; slot++) walletOf(slot).gold += gold;
   for (const p of players) {
-    p.wallet.gold += gold;
     p.hud.gold.classList.remove('up');
     void p.hud.gold.offsetWidth; // restarts the bounce
     p.hud.gold.classList.add('up');
