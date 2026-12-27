@@ -234,7 +234,11 @@ function upstairs(hero, goal, land) {
   const tree = land.havens.at(-1);
   const out = Math.hypot(hero.x - tree.x, hero.z - tree.z);
   const last = stairs.findIndex((s) => s.floor && s.y > goal.y - 0.6);
-  if (Math.abs(stairs[last].y - hero.y) < 0.5 && out < stairs[last].floor - 0.7) return null; // there already
+  const angleOf = (p) => Math.atan2(p.z - tree.z, p.x - tree.x);
+  const on = (r, a) => ({ x: tree.x + Math.cos(a) * r, z: tree.z + Math.sin(a) * r });
+  const turnTo = (p) => { const d = angleOf(p) - angleOf(hero); return Math.atan2(Math.sin(d), Math.cos(d)); }; // the short way round
+  // On the same floor already: round the trunk
+  if (Math.abs(stairs[last].y - hero.y) < 0.5 && out < stairs[last].floor - 0.7) return Math.abs(turnTo(goal)) < 0.8 ? goal : on(3.3, angleOf(hero) + Math.sign(turnTo(goal)) * 0.45);
   const far = (s) => Math.hypot(s.x - hero.x, s.z - hero.z);
   let at = far(stairs[0]) < 1.4 ? 0 : -1, best = 1;
   for (let i = 1; i <= last; i++) {
@@ -248,11 +252,9 @@ function upstairs(hero, goal, land) {
   }
 
   // Round the trunk to where the next stairs begin
-  const angleOf = (p) => Math.atan2(p.z - tree.z, p.x - tree.x);
-  const on = (r, a) => ({ x: tree.x + Math.cos(a) * r, z: tree.z + Math.sin(a) * r });
   const foot = floor < 0 ? stairs[0] : stairs[floor + 3];
   const here = angleOf(hero);
-  const left = Math.atan2(Math.sin(angleOf(foot) - here), Math.cos(angleOf(foot) - here)); // the short way
+  const left = turnTo(foot);
   const near = Math.abs(left) < 0.5;
   if (floor >= 0) return near ? (far(foot) < 0.8 ? stairs[floor + 4] : foot) : on(3.3, here + Math.sign(left) * 0.45);
   if (left > 0 && left < 1) return foot; // no steps on this side

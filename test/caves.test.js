@@ -172,7 +172,7 @@ test('the flat mushrooms below the forest throw heroes up, and down they come ag
 
 test('the opening in the trunk of the oak leads down into the mushroom cavern, and out again', () => {
   const door = caves.mouths.findIndex((m) => m.look === 'oak'), mouth = caves.mouths[door];
-  assert.ok(Math.hypot(mouth.x - PLACES.treehouse.x, mouth.z - PLACES.treehouse.z) < OAK_FORT.trunk);
+  assert.ok(Math.hypot(mouth.x - PLACES.treehouse.x, mouth.z - PLACES.treehouse.z) < OAK_FORT.foot.r);
   const road = caves.roads.find((r) => r.from === door).points;
   const hall = caves.rooms.find((r) => r.name === 'shrooms');
   const start = { x: mouth.x - mouth.dx * 9.5, z: mouth.z - mouth.dz * 9.5 };

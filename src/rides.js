@@ -1,6 +1,7 @@
 // The hot spring and the balloon carry heroes up to the owls' islands. Rules only, no drawing.
 // Whoever rides has fighter.ride: { kind: 'spring', t } or { kind: 'balloon', seat }. Nothing can touch them meanwhile.
 import { BALLOON, SPRING, balloonPath, springPath } from './island.js';
+import { edgeOf, topOf } from './sim.js';
 
 const BOARD = 3.2; // metres from which someone can climb into the basket
 const BASKET = 1; // its radius
@@ -76,7 +77,7 @@ export function stepRides(world, dt) {
     Object.assign(b, balloonPath(ends, b.end ? 1 - b.t : b.t));
     if (b.t === 1) {
       Object.assign(b, ends[1 - b.end], { end: 1 - b.end, t: 0, flying: false, wait: 0 });
-      inside.forEach((f, i) => stepOut(f, b, land.ways.exits[b.end], i));
+      for (const f of inside) stepOut(f, b, land, inside);
       inside.length = 0;
       events.push({ type: 'dock', x: b.x, y: b.y, z: b.z });
     }
@@ -103,8 +104,22 @@ export function stepRides(world, dt) {
   }
 }
 
-// exit: the way out of the basket, an angle.
-function stepOut(f, b, exit, i) {
-  const a = exit + (i - 1) * 0.55, r = BASKET + f.stats.radius + 0.35;
-  Object.assign(f, { ride: null, x: b.x + Math.cos(a) * r, z: b.z + Math.sin(a) * r, y: b.y + 0.2, vy: 0, yaw: Math.atan2(-Math.cos(a), -Math.sin(a)) });
+/** The height that someone would stand at here, coming from y. */
+function standing(land, x, y, z) {
+  const tops = land.near(x, z).filter((c) => !c.endless && edgeOf(c, x, z).dist <= 0.05).map((c) => topOf(c, x, z));
+  return Math.max(land.height(x, z), ...tops.filter((top) => top <= y));
+}
+
+// Out of the basket on the side they look at, or the closest one where there is room. They keep looking that way, so the view does not turn.
+function stepOut(f, b, land, others) {
+  const r = BASKET + f.stats.radius + 0.35, ahead = Math.atan2(-Math.cos(f.yaw), -Math.sin(f.yaw));
+  let spot = null;
+  for (let i = 0; i < 24 && !spot; i++) {
+    const a = ahead + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (Math.PI / 12), x = b.x + Math.cos(a) * r, z = b.z + Math.sin(a) * r;
+    const further = standing(land, x + Math.cos(a) * 1.5, b.y + 0.6, z + Math.sin(a) * 1.5); // nor right at an edge
+    if (Math.abs(standing(land, x, b.y + 0.6, z) - b.y) > 0.5 || Math.abs(further - b.y) > 0.8 || land.solid(x, b.y + 1, z, 0.5)) continue;
+    if (others.every((o) => o === f || o.ride || Math.hypot(o.x - x, o.z - z) > 0.9)) spot = { x, z };
+  }
+  spot ??= { x: b.x + Math.cos(ahead) * r, z: b.z + Math.sin(ahead) * r };
+  Object.assign(f, { ride: null, ...spot, y: b.y + 0.2, vy: 0 });
 }
