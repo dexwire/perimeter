@@ -689,13 +689,14 @@ function showBoss({ fighter: f, hud, chase }) {
   hud.boss.lastChild.firstChild.style.width = `${(100 * Math.max(0, boss.hearts)) / most}%`;
 }
 
-// Everyone gets the full amount, so nobody has to fight over it.
+// Everyone gets the full amount in a purse of their own, so nobody has to fight over it, and nobody can spend the gold of another.
 function earn(gold) {
   for (const p of players) {
     p.wallet.gold += gold;
     p.hud.gold.classList.remove('up');
     void p.hud.gold.offsetWidth; // restarts the bounce
     p.hud.gold.classList.add('up');
+    p.shop.refresh(); // someone else may have earned it
   }
   saveWallets();
 }
