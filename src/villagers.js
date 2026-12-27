@@ -113,6 +113,14 @@ const PEOPLE = [
   // Something hatches in the ice below
   { say: '🧊 🥚 🐣 ❤️', folk: OWL, cloth: '#c8d8ec', hair: '#e4e0d8', feathers: SNOWY, size: 0.78, wears: { neck: 'scarf' } },
   { say: '🏔️ 🎈 👋 😄', folk: OWL, cloth: '#7a6ab0', hair: '#f4f2ec', feathers: SNOWY, size: 0.5, wears: { neck: 'bow' } },
+  // The dark gnomes, who dig below the cliffs. The foreman: monsters sit on our gold
+  { say: '⛏️ 🪙 🗿 😡', folk: GNOME, cloth: '#2f2a3c', hair: '#e8e6f0', skin: '#7f7898', holds: 'pick', size: 0.9, wears: { hat: 'miner' } },
+  // Gold makes me happy
+  { say: '🪙 🪙 😍 💰', folk: GNOME, cloth: '#4a3a5a', hair: '#c8c4d8', skin: '#8a82a4', holds: 'pick', size: 0.8, wears: { neck: 'chain' } },
+  // It is dark down here without a lamp
+  { say: '🌑 🏮 👀 😌', folk: GNOME, cloth: '#3a4a52', hair: '#8f8aa8', skin: '#6f6a8c', size: 0.74, wears: { face: 'goggles' } },
+  // Take the cart, it is fast
+  { say: '🛤️ 💨 🤪 ❤️', folk: GNOME, cloth: '#5a3340', hair: '#d8c8e8', skin: '#8a82a4', size: 0.54, wears: { hat: 'miner' } },
 ];
 
 function item(name) {
@@ -121,6 +129,7 @@ function item(name) {
   if (name === 'cane') kit.add(limb([[0, 0, 0.55], [0, 0, -0.25], [0, 0.02, -0.36], [0, -0.06, -0.44]], [0.022, 0.026, 0.028, 0.02], 8), WOOD, { top: '#b88a5a' });
   if (name === 'hammer') kit.add(rod(0.02, 0.022, 0.46), WOOD, { at: [0, 0, -0.12], rot: [Math.PI / 2, 0, 0] }).add(box(), '#7e858f', { at: [0, 0, -0.34], scale: [0.1, 0.22, 0.1], finish: 'metal' });
   if (name === 'bread') kit.add(limb([[0, 0, 0.22], [0, 0.02, -0.05], [0, 0, -0.34]], [0.045, 0.07, 0.04], 10), '#c98a45', { top: '#eab672' });
+  if (name === 'pick') kit.add(rod(0.022, 0.026, 0.7), WOOD, { at: [0, 0, -0.16], rot: [Math.PI / 2, 0, 0] }).add(limb([[0, 0.3, -0.38], [0, 0.03, -0.5], [0, -0.3, -0.38]], [0.008, 0.045, 0.008], 7), '#8a909a', { finish: 'metal' });
   if (name === 'fork') {
     kit.add(rod(0.02, 0.02, 1.15), WOOD, { at: [0, 0, 0.02], rot: [Math.PI / 2, 0, 0] });
     for (const x of [-0.09, 0, 0.09]) kit.add(limb([[x * 0.3, 0, -0.54], [x, 0, -0.62], [x, 0, -0.82]], [0.014, 0.014, 0.006], 5), '#7e858f', { finish: 'metal' });

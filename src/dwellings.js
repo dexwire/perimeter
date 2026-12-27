@@ -144,7 +144,7 @@ function cauldron() {
 function cavemouth({ look }) {
   const rand = random(look.length * 7);
   const kit = new Kit();
-  const [stone, cover, from] = { snow: ['#7f8c9e', SNOW, 0.25], volcano: ['#3f383b', new THREE.Color('#6a4a40'), 0.7], kobold: ['#a8794e', new THREE.Color('#e4c48a'), 0.55], desert: ['#b5794a', new THREE.Color('#ecca8a'), 0.5], forest: ['#7c766a', MOSS, 0.35] }[look];
+  const [stone, cover, from] = { snow: ['#7f8c9e', SNOW, 0.25], volcano: ['#3f383b', new THREE.Color('#6a4a40'), 0.7], kobold: ['#a8794e', new THREE.Color('#e4c48a'), 0.55], desert: ['#b5794a', new THREE.Color('#ecca8a'), 0.5], forest: ['#7c766a', MOSS, 0.35], canyon: ['#a8522e', new THREE.Color('#d8905c'), 0.55], mine: ['#5a4c46', new THREE.Color('#7a6248'), 0.6] }[look];
   const paint = (p, n, c) => { if (n.y > from) c.lerp(cover, 0.85); };
   const rock = (x, y, z, s) => kit.add(boulder(rand() * 90, 2, 0.4), stone, { at: [x, y, z], rot: [rand(), rand() * 6, rand()], scale: [s, s * 0.92, s * 1.05], finish: 'stone', paint });
   for (const [z, out, size, n] of [[0.1, 0.75, 1.1, 13], [-1.2, 1.6, 1.5, 11], [1.1, 1.75, 1.15, 9]]) {
@@ -161,6 +161,21 @@ function cavemouth({ look }) {
     kit.add(rod(0.1 * s, 0.15 * s, 0.9 * s, 8), '#eadfc8', { at: [x, y + 0.4 * s, z] }).add(new THREE.SphereGeometry(1, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2), '#2fae8a', { at: [x, y + 0.8 * s, z], scale: [0.6 * s, 0.42 * s, 0.6 * s], top: '#b8ffe0', finish: 'crystal' });
   }
   if (look === 'desert') for (const s of [-1, 1]) for (let i = 0; i < 2; i++) kit.include(crystals({ seed: i + (s > 0 ? 0 : 2) }), { at: [s * (3.5 + i * 0.9), 0, 1.5 + i * 0.6], scale: 0.7 - i * 0.2 });
+  if (look === 'canyon' || look === 'mine') {
+    // Props, a lantern on each side, and a lump of gold over the way in
+    for (const s of [-1, 1]) {
+      beam(kit, [s * 2.75, -0.3, 1.2], [s * 2.5, 4.7, 1.2], 0.45, TIMBER, { top: TIMBER_LIGHT });
+      beam(kit, [s * 2.55, 3.4, 1.2], [s * 1.4, 4.75, 1.2], 0.25, TIMBER_LIGHT);
+      kit.add(ball(12, 8), WARM, { at: [s * 2.2, 2.9, 1.55], scale: [0.17, 0.24, 0.17], finish: 'glow' }).add(cone(0.24, 0.18, 8), IRON, { at: [s * 2.2, 3.2, 1.55], finish: 'metal' });
+    }
+    beam(kit, [-3.4, 4.8, 1.25], [3.4, 4.95, 1.25], 0.5, TIMBER_LIGHT);
+    kit.add(boulder(4, 1, 0.5), '#d8901c', { at: [0, 5.35, 1.4], scale: [0.62, 0.5, 0.45], top: '#ffcc3c', finish: 'crystal' });
+    for (const s of [-1, 1]) {
+      // Two crossed picks
+      kit.add(rod(0.05, 0.06, 2, 7), TIMBER_LIGHT, { at: [0, 4.9, 1.75], rot: [0, 0, s * 0.85] });
+      kit.add(limb([[-0.5, -0.12, 0], [0, 0.08, 0], [0.5, -0.12, 0]], [0.015, 0.09, 0.015], 7), IRON, { at: [-s * 0.72, 5.55, 1.75], rot: [0, 0, s * 0.85], finish: 'metal' });
+    }
+  }
   if (look === 'kobold') {
     // Props and a lintel, a horned skull and two red flags
     for (const s of [-1, 1]) {

@@ -4,7 +4,7 @@ import { ITEMS } from './cosmetics.js';
 import { BIOME_SIGNS, QUESTS, signOf } from './quests.js';
 
 const KEY = 'perimeter-unlocked';
-const FOLK = { kobold: '🐉', owl: '🦉', goblin: '👺', gnome: '🧙' };
+const FOLK = { kobold: '🐉', owl: '🦉', goblin: '👺', gnome: '🧙', dark: '🧔' };
 
 function load() {
   try {
@@ -41,5 +41,5 @@ export function pictureOf(id) {
 /** Which quest unlocks something, in emoji: who has it, where it leads, and what is wanted there. villagers: see land.js. */
 export function hintOf(id, villagers) {
   const quest = QUESTS.find((q) => q.gives.includes(id));
-  return `${FOLK[villagers[quest.giver].folk]} ${BIOME_SIGNS[quest.biome]} ${signOf(quest)}`;
+  return `${FOLK[villagers[quest.giver].clan ?? villagers[quest.giver].folk]} ${BIOME_SIGNS[quest.biome]} ${signOf(quest)}`;
 }

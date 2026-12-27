@@ -22,6 +22,12 @@ export function caveLights(land) {
     else if (p.kind === 'giantshroom') lights.push({ x: p.x, y: p.y + 3.7 * p.scale, z: p.z, color: new THREE.Color(['#ff7ab0', '#5ce0ff', '#b48aff'][p.seed]), reach: 3.5 + 6 * p.scale, power: 0.6 + p.scale * 0.7 });
     else if (p.kind === 'glowvine') lights.push({ x: p.x, y: p.y - 2 * p.scale, z: p.z, color: new THREE.Color(['#7affc0', '#8ac8ff', '#ff9ad0', '#ffe07a', '#c0a0ff'][p.seed]), reach: 6, power: 1 });
     else if (p.kind === 'bouncecap') lights.push({ x: p.x, y: p.y + 0.9, z: p.z, color: new THREE.Color('#ffc070'), reach: 3.4, power: 0.6 });
+    else if (p.kind === 'goldvein') lights.push({ x: p.x, y: p.y + 1.4 * p.scale, z: p.z, color: new THREE.Color('#ffc23c'), reach: 3 + 3.4 * p.scale, power: 0.5 + p.scale * 0.55 });
+    else if (p.kind === 'minegate') lights.push({ x: p.x, y: p.y + p.tall - 0.7, z: p.z, color: new THREE.Color('#ffb04a'), reach: 8, power: 1.2 });
+    else if (p.kind === 'goldpile') lights.push({ x: p.x, y: p.y + 1.6, z: p.z, color: new THREE.Color('#ffd05a'), reach: 6, power: 0.9 });
+    else if (p.kind === 'smelter') lights.push({ x: p.x, y: p.y + 2.2, z: p.z, color: new THREE.Color('#ff9a2c'), reach: 10, power: 1.8 });
+    else if (p.kind === 'lantern') lights.push({ x: p.x, y: p.y + 1.6, z: p.z, color: new THREE.Color('#ffc46a'), reach: 6, power: 0.9 });
+    else if (p.kind === 'delvehut') lights.push({ x: p.x - Math.sin(p.yaw) * 2, y: p.y + 1.1, z: p.z - Math.cos(p.yaw) * 2, color: new THREE.Color('#ffc85c'), reach: 4, power: 0.9 });
     else if (p.kind === 'burrow') lights.push({ x: p.x - Math.sin(p.yaw) * 2, y: p.y + 1, z: p.z - Math.cos(p.yaw) * 2, color: new THREE.Color('#ffb85c'), reach: 3.4, power: 0.8 });
   }
   for (const l of land.caves.lakes) lights.push({ x: l.x, y: l.y + 0.9, z: l.z, color: new THREE.Color('#ff5a14'), reach: l.r + 8, power: l.fall ? 2 : 1.6 });
@@ -32,6 +38,7 @@ export function caveLights(land) {
 const ROCK = {
   tunnel: [new THREE.Color('#5a5058'), new THREE.Color('#7d7078')], crystal: [new THREE.Color('#453e66'), new THREE.Color('#6d6496')],
   colony: [new THREE.Color('#6a5646'), new THREE.Color('#9c866c')], icecave: [new THREE.Color('#4a86b0'), new THREE.Color('#b8def0')], shrooms: [new THREE.Color('#3f4a4a'), new THREE.Color('#6a7a5c')],
+  goldmine: [new THREE.Color('#4a3a2a'), new THREE.Color('#8f7348')], canyon: new THREE.Color('#b0643c'), mine: new THREE.Color('#5a4a3c'),
   magma: [new THREE.Color('#3a2c2c'), new THREE.Color('#6a4a42')], oak: new THREE.Color('#6a4a30'),
   desert: new THREE.Color('#c4965c'), forest: new THREE.Color('#5a6a3c'), snow: new THREE.Color('#c8d8ea'), volcano: new THREE.Color('#3f2c28'), kobold: new THREE.Color('#a87e50'), dust: new THREE.Color('#8a7466'),
 };

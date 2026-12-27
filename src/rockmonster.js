@@ -1,7 +1,7 @@
 // The rock monster: loose boulders held together by a warm glow that shows in the gaps.
 import * as THREE from '../vendor/three.module.js';
 import { PLAYER_COLORS } from './heroes.js';
-import { FINISH, Kit, ball, boulder, cone, limb, rod } from './kit.js';
+import { FINISH, Kit, ball, boulder, box, cone, limb, rod } from './kit.js';
 import { random } from './noise.js';
 
 // cover: what lies on whatever faces up, from this slope (1 is level) onwards.
@@ -15,12 +15,65 @@ const LOOKS = {
   desert: { stones: ['#b5834f', '#c4915c', '#a5723f'], cover: '#ecd29a', from: 0.55, glow: '#ffd23c', core: '#fffbe0', crystal: ['#b5522c', '#ffb878'], size: 1.08 },
   shrooms: { stones: ['#5f6f6a', '#6a6478', '#566a72'], cover: '#4fae9a', from: 0.6, glow: '#5cf0c0', core: '#eafff6', crystal: ['#a83a7a', '#ff9ad0'], size: 1.03 },
   magma: { stones: ['#2c2628', '#382c2a', '#241f24'], cover: '#7a2c14', from: 0.75, glow: '#ffa01c', core: '#fff6c0', crystal: ['#e0480c', '#ffe05c'], size: 1.18 },
+  goldmine: { stones: ['#4f443c', '#5a4c3e', '#463e3a'], cover: '#c8963c', from: 0.62, glow: '#ffc21c', core: '#fffbd8', crystal: ['#d8941c', '#fff0a0'], size: 1.13 },
   icecave: { stones: ['#5f86b4', '#6f98c4', '#5478a8'], cover: '#d8f2ff', from: 0.45, glow: '#7af0ff', core: '#f4ffff', crystal: ['#2f7ad0', '#c8f4ff'], size: 1.1 },
 };
 
 const tmp = new THREE.Vector3();
 
-export function createRockMonster(index, biome = 'forest') {
+// What a boss is doing, in the terms of a common monster: it gathers strength, and strikes. up: it leaps, to come down with all its weight.
+function showOf({ move, left, total, tired, ram, awake }) {
+  if (ram) return { attackTime: 1.01, windup: 1, active: 1, tired: false, up: 0 };
+  if (!move) return { attackTime: tired > 0.9 && awake ? 1.2 : -1, windup: 1, active: 0, tired: tired > 0 && tired < 1, up: 0 };
+  const until = left - 0.25;
+  return { attackTime: until > 0 ? Math.max(0, 1 - until / total) : 1.01, windup: 1, active: 0.5, tired: false, up: move === 'ring' && until > 0 && until < 0.7 ? Math.sin((until / 0.7) * Math.PI) * 1.6 : 0 };
+}
+
+// What sets each boss apart from the common monsters around it. chest, head: the kits to add to, one at a time.
+function dressBoss(boss, chest, head) {
+  const spikes = (kit, count, wide, at, make) => { for (let i = 0; i < count; i++) { const t = count === 1 ? 0 : (i / (count - 1)) * 2 - 1; make(kit, t, [t * wide, at[1] - Math.abs(t) * 0.12, at[2]], -t * 0.7); } };
+  if (boss === 'shroomlair') {
+    const cap = (kit, [x, y, z], s, low, high) => {
+      kit.add(rod(0.16 * s, 0.22 * s, 0.4 * s, 12), '#eadfc8', { at: [x, y - 0.1 * s, z] }).add(new THREE.SphereGeometry(1, 28, 10, 0, Math.PI * 2, 0, Math.PI / 2), low, { at: [x, y, z], scale: [s, s * 0.62, s], top: high, finish: 'gloss' }).add(rod(0.97 * s, 0.3 * s, 0.12 * s, 28), '#ffe0f0', { at: [x, y - 0.04 * s, z], finish: 'crystal' });
+      for (let i = 0; i < 9; i++) { const a = i * 2.4, up = 0.3 + (i % 3) * 0.38; kit.add(ball(10, 6), '#fff0f6', { at: [x + Math.cos(a) * Math.cos(up) * 0.97 * s, y + Math.sin(up) * 0.6 * s, z + Math.sin(a) * Math.cos(up) * 0.97 * s], scale: (0.08 + (i % 2) * 0.05) * s, finish: 'glow' }); }
+    };
+    if (head) cap(head, [0, 0.42, 0.04], 1.05, '#a8245a', '#ff8ab8');
+    if (chest) for (const [x, y, z, s] of [[0.72, 0.72, 0.2, 0.34], [-0.78, 0.66, 0.16, 0.28], [0.35, 0.72, 0.62, 0.26], [-0.3, 0.7, 0.66, 0.36]]) cap(chest, [x, y, z], s, '#2f7fa8', '#8ae8f8');
+  }
+  if (boss === 'icelair') {
+    if (head) {
+      spikes(head, 7, 0.44, [0, 0.55, 0.05], (kit, t, at, lean) => kit.add(cone(0.1, 0.95 - Math.abs(t) * 0.45, 5), '#4a9ad8', { at, rot: [0, 0, lean], top: '#f0fcff', finish: 'ice' }));
+      spikes(head, 5, 0.3, [0, -0.45, -0.34], (kit, t, at) => kit.add(cone(0.07, 0.55 - Math.abs(t) * 0.2, 5), '#8ad0f4', { at, rot: [Math.PI, 0, 0], top: '#dff6ff', finish: 'ice' }));
+    }
+    if (chest) for (const s of [-1, 1]) for (let i = 0; i < 3; i++) chest.add(cone(0.16, 0.8 - i * 0.16, 5), '#4a9ad8', { at: [s * (0.7 + i * 0.16), 0.75 - i * 0.14, 0.15 + i * 0.1], rot: [0.2, 0, -s * (0.35 + i * 0.35)], top: '#f0fcff', finish: 'ice' });
+  }
+  if (boss === 'crystallair' && chest) for (let i = 0; i < 9; i++) {
+    // A fan of crystal behind the shoulders
+    const t = i / 4 - 1, h = 1.7 - Math.abs(t) * 0.7;
+    chest.include(new Kit().add(rod(0.12, 0.15, h, 6), i % 2 ? '#a81f84' : '#4a1fb8', { at: [0, h / 2, 0], top: i % 2 ? '#ff7ad0' : '#a878ff', finish: 'crystal' }).add(cone(0.12, 0.3, 6), '#e8c8ff', { at: [0, h + 0.15, 0], top: '#ffffff', finish: 'crystal' }), { at: [t * 0.5, 0.45, 0.62], rot: [0.3, 0, -t * 1.15] });
+  }
+  if (boss === 'crystallair' && head) spikes(head, 5, 0.34, [0, 0.5, 0], (kit, t, at, lean) => kit.add(cone(0.1, 0.8 - Math.abs(t) * 0.3, 6), '#ff7ad0', { at, rot: [0, 0, lean], top: '#ffffff', finish: 'crystal' }));
+  if (boss === 'goldlair') {
+    if (head) {
+      head.add(rod(0.47, 0.43, 0.24, 24), '#e8a82c', { at: [0, 0.5, 0], finish: 'metal' });
+      for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; head.add(cone(0.11, 0.42, 5), '#ffcf4a', { at: [Math.sin(a) * 0.45, 0.8, Math.cos(a) * 0.45], finish: 'metal' }).add(ball(8, 6), ['#e83a52', '#3f8fe8', '#4bc36a'][i % 3], { at: [Math.sin(a) * 0.48, 0.52, Math.cos(a) * 0.48], scale: 0.075, finish: 'crystal' }); }
+    }
+    if (chest) for (let i = 0; i < 13; i++) { const a = -1.35 + i * 0.225; chest.add(ball(10, 8), '#ffcf4a', { at: [Math.sin(a) * 0.86, 0.42 - Math.cos(a) * 0.42, -Math.cos(a) * 0.74], scale: i === 6 ? 0.2 : 0.1, finish: 'metal' }); }
+  }
+  if (boss === 'firelair') {
+    if (head) {
+      head.add(limb([[0.3, 0.25, 0], [0.78, 0.4, -0.05], [0.95, 0.9, -0.2], [0.75, 1.35, -0.3]], [0.17, 0.15, 0.09, 0.012], 9), '#1f1a1e', { top: '#ff7a2a', finish: 'stone', mirror: true });
+      spikes(head, 5, 0.26, [0, 0.62, 0.08], (kit, t, at, lean) => kit.add(cone(0.11, 0.7 - Math.abs(t) * 0.25, 6), '#ff5a1c', { at, rot: [0.1, 0, lean], top: '#ffe89a', finish: 'glow' }));
+    }
+    if (chest) {
+      for (let i = 0; i < 9; i++) { const a = -1.3 + i * 0.325; chest.add(ball(8, 6), '#ff7a1c', { at: [Math.sin(a) * 0.9, 0.08 + (i % 2) * 0.28, -Math.cos(a) * 0.68], rot: [0, 0, (i % 3 - 1) * 0.5], scale: [0.05, 0.26, 0.09], finish: 'glow' }); }
+      for (let i = 0; i < 5; i++) chest.add(cone(0.13, 0.75 - Math.abs(i - 2) * 0.12, 6), '#ff5a1c', { at: [(i - 2) * 0.26, 0.8 - Math.abs(i - 2) * 0.06, 0.55], rot: [0.55, 0, -(i - 2) * 0.25], top: '#ffe27a', finish: 'glow' });
+    }
+  }
+}
+
+/** boss: its name in bosses.js, for the five that rule the deepest caverns. */
+export function createRockMonster(index, biome = 'forest', boss = null) {
   const look = LOOKS[biome];
   const stone = look.stones[index % look.stones.length];
   const GLOW = look.glow;
@@ -65,6 +118,10 @@ export function createRockMonster(index, biome = 'forest') {
       ember(chest, [Math.sin(a) * 0.86, 0.12 + (i % 2) * 0.24, -Math.cos(a) * 0.62], [0.05, 0.2, 0.09]);
     }
   }
+  if (biome === 'goldmine') for (let i = 0; i < 9; i++) {
+    const a = i * 0.7;
+    chest.add(boulder(i, 1, 0.5), '#d8901c', { at: [Math.sin(a) * 0.86, 0.1 + (i % 3) * 0.2, -Math.cos(a) * 0.66], scale: 0.1 + (i % 2) * 0.05, top: '#ffcc3c', finish: 'crystal' });
+  }
   // Crystals on the back
   const shiny = biome === 'crystal' || biome === 'icecave';
   const shard = (kit, [x, y, z], h, r, rot, cold) => kit.include(new Kit()
@@ -76,6 +133,7 @@ export function createRockMonster(index, biome = 'forest') {
   } else for (const [x, y, z, h, tilt] of [[0.3, 0.75, 0.42, 0.5, -0.3], [0.08, 0.8, 0.55, 0.7, 0.05], [-0.18, 0.75, 0.48, 0.42, 0.35]]) {
     chest.add(cone(0.12, h, 6), look.crystal[0], { at: [x, y, z], rot: [0.5, 0, tilt], top: look.crystal[1], finish: biome === 'volcano' ? 'glow' : 'gloss' });
   }
+  if (boss) dressBoss(boss, chest, null);
   const chestPart = part(chest, [0, 1.42, 0]);
 
   const head = new Kit();
@@ -102,7 +160,13 @@ export function createRockMonster(index, biome = 'forest') {
   } else head.add(limb([[0.1, 0.42, 0], [0.12, 0.6, 0.02], [0.18, 0.72, 0]], [0.025, 0.02, 0.012], 6), '#5e8f3c');
   if (biome === 'forest' || biome === 'swamp') for (const s of [-1, 1]) head.add(ball(10, 6), '#8cc152', { at: [0.18 + s * 0.11, 0.75, 0], rot: [0, 0, s * 0.5], scale: [0.13, 0.03, 0.07] });
   if (biome === 'swamp') for (let i = -2; i <= 2; i++) head.add(limb([[i * 0.17, 0.3, -0.36], [i * 0.19, 0.05 - Math.abs(i) * 0.1, -0.46], [i * 0.2, -0.3 - Math.abs(i) * 0.12, -0.36]], [0.05, 0.045, 0.01], 5), '#6f8a34', { top: '#a8c050' }); // weed hangs over its face
+  if (biome === 'goldmine') {
+    // Lumps of gold for a crown, and golden teeth
+    for (let i = -2; i <= 2; i++) head.add(boulder(i + 5, 1, 0.5), '#d8901c', { at: [i * 0.17, 0.46 - Math.abs(i) * 0.06, 0], scale: 0.15 - Math.abs(i) * 0.02, top: '#ffcc3c', finish: 'crystal' });
+    for (const x of [0.08, 0.2]) head.add(box(), '#f0c050', { at: [x, -0.14, -0.47], scale: [0.09, 0.1, 0.05], finish: 'metal', mirror: true });
+  }
   if (biome === 'canyon') for (const [x, h] of [[-0.24, 0.45], [0, 0.75], [0.24, 0.5]]) head.add(rod(0.05, 0.13, h, 7), '#a84f2c', { at: [x, 0.36 + h / 2, 0.02], top: '#f0c08a', finish: 'stone' }); // small spires
+  if (boss) dressBoss(boss, null, head);
   const headPart = part(head, [0, 2.2, -0.42]);
 
   const arms = [1, -1].map((side) => {
@@ -145,12 +209,13 @@ export function createRockMonster(index, biome = 'forest') {
   return {
     root,
     pose(f, dt, time) {
+      const show = f.boss ? showOf(f.boss) : { attackTime: f.attackTime, windup: f.stats.windup, active: f.stats.active, tired: false, up: 0 };
       const frozen = f.freeze > 0;
       flash = Math.max(0, flash - dt * 7);
       if (frozen) dt *= 0.04;
       const breathe = f.down > 0 ? 0 : Math.sin(time * 1.6 + index); // a heap of stones lies still
-      const { windup, active, downTime } = f.stats;
-      fullHearts ??= f.hearts;
+      const { downTime } = f.stats, { attackTime, windup, active } = show;
+      fullHearts = f.boss?.most ?? fullHearts ?? f.hearts;
       walk += f.speed * dt * 2.4;
       const step = f.speed ? Math.sin(walk) : 0;
 
@@ -165,7 +230,7 @@ export function createRockMonster(index, biome = 'forest') {
         recoil.vz -= (px * cos - pz * sin) * (2.2 + force * 1.5);
         recoil.vb += 1.6 + force * 1.5;
       }
-      const slammed = f.attackTime >= windup;
+      const slammed = attackTime >= windup;
       if (slammed && !feltSwing) recoil.vs += 4.5;
       feltSwing = slammed;
       const h = Math.min(dt, 0.03);
@@ -183,9 +248,9 @@ export function createRockMonster(index, biome = 'forest') {
       }
 
       let wanted = 0.12;
-      if (f.attackTime >= 0) wanted = f.attackTime < windup ? 3.05 : 0.6;
+      if (attackTime >= 0) wanted = attackTime < windup ? 3.05 : 0.6;
       lift += (wanted - lift) * (1 - Math.exp(-(wanted === 0.75 ? 34 : 6) * dt));
-      const dazed = f.stun > 0 && f.down === 0;
+      const dazed = (f.stun > 0 || show.tired) && f.down === 0;
 
       arms.forEach((arm, i) => {
         const side = i ? -1 : 1;
@@ -194,8 +259,8 @@ export function createRockMonster(index, biome = 'forest') {
       legs.forEach((leg, i) => { leg.rotation.set(step * (i ? -1 : 1) * 0.5, 0, 0); });
       chestPart.rotation.set(0, 0, 0);
       headPart.rotation.set(dazed ? 0.3 : 0, 0, dazed ? Math.sin(time * 9) * 0.25 : 0);
-      const slamming = f.attackTime >= windup && f.attackTime < windup + active + 0.35;
-      body.rotation.set(slamming ? -0.28 : f.attackTime >= 0 ? 0.12 : 0, 0, step * 0.06);
+      const slamming = attackTime >= windup && attackTime < windup + active + 0.35;
+      body.rotation.set(slamming ? -0.28 : attackTime >= 0 ? 0.12 : 0, 0, step * 0.06);
 
       // Falls into a heap, waits, then pulls itself back together.
       const since = downTime - f.down;
@@ -211,16 +276,16 @@ export function createRockMonster(index, biome = 'forest') {
         const gap = Math.max(-0.1, recoil.burst);
         for (const p of parts) if (p.group !== chestPart) p.group.position.add(tmp.copy(p.home).sub(chestPart.position).multiplyScalar(gap * p.out * 1.5));
         // Leans far back to gather strength, then throws its whole weight forward.
-        const charge = f.attackTime >= 0 && f.attackTime < windup ? Math.sin(Math.min(1, f.attackTime / windup) * Math.PI / 2) : 0;
+        const charge = attackTime >= 0 && attackTime < windup ? Math.sin(Math.min(1, attackTime / windup) * Math.PI / 2) : 0;
         body.rotation.x += recoil.x + charge * 0.16;
         body.rotation.z += recoil.z;
         headPart.rotation.x += recoil.x * 1.2;
       }
-      body.position.set(frozen ? Math.sin(time * 170) * 0.035 : 0, -recoil.sink - Math.abs(Math.cos(walk)) * 0.05 * (f.speed ? 1 : 0), 0);
+      body.position.set(frozen ? Math.sin(time * 170) * 0.035 : 0, -recoil.sink - Math.abs(Math.cos(walk)) * 0.05 * (f.speed ? 1 : 0) + show.up, 0);
 
       // The glow flares before a slam, and burns hotter as hearts run out.
       const hurt = 1 - Math.max(0, f.hearts) / fullHearts;
-      const charge = f.attackTime >= 0 && f.attackTime < windup ? 1 + Math.sin(time * 30) * 0.3 : 0;
+      const charge = attackTime >= 0 && attackTime < windup ? 1 + Math.sin(time * 30) * 0.3 : 0;
       const power = f.down > 0 ? 0.15 + (1 - heap) * 0.8 : 0.85 + hurt * 0.7 + charge + flash * 2.5;
       glow.color.setRGB(power, power * (1 - hurt * 0.35), power * (1 - hurt * 0.4));
     },

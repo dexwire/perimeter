@@ -1,5 +1,6 @@
 // Game rules only: no rendering and no browser APIs, so it can run under Node.
 // Yaw 0 faces -Z. Turning left increases yaw.
+import { bossInput, bossStats, createBoss, stepBosses } from './bosses.js';
 import { createBalloon, stepRides } from './rides.js';
 
 export const TUNING = {
@@ -103,7 +104,7 @@ const COYOTE = 0.1; // a jump slightly after leaving a ledge still counts
 const STEEPEST = 1.25; // rise over run that can still be walked up
 
 // Tougher monsters further from home.
-export const ROCK_HEARTS = { forest: 6, shrooms: 7, swamp: 7, snow: 8, desert: 9, icecave: 10, magma: 13, crystal: 10, canyon: 11, volcano: 12 };
+export const ROCK_HEARTS = { forest: 6, shrooms: 7, swamp: 7, snow: 8, desert: 9, icecave: 10, magma: 13, crystal: 10, canyon: 11, goldmine: 12, volcano: 12 };
 
 const NEUTRAL = { x: 0, y: 0, jump: false, attack: false, block: false };
 
@@ -114,9 +115,11 @@ export const forward = (yaw) => ({ x: -Math.sin(yaw), z: -Math.cos(yaw) });
  * build: for a character made in the castle, whose weapon and special can come from another hero, see builds.js. Otherwise null.
  */
 export function createFighter(kind, spawn, hero = 0, build = null) {
+  const boss = spawn.boss ? createBoss(spawn.boss) : null;
   return {
     kind, // 'player', 'rock' or 'villager'
-    stats: STATS[kind],
+    stats: boss ? bossStats(STATS[kind], boss) : STATS[kind],
+    boss, // for the five in the deepest caverns, see bosses.js. Otherwise null.
     spawn,
     hero, // picks the moves of the bottom button
     build,
@@ -128,7 +131,7 @@ export function createFighter(kind, spawn, hero = 0, build = null) {
     x: spawn.x, y: spawn.y ?? 0, z: spawn.z, yaw: spawn.yaw,
     vy: 0, pushX: 0, pushZ: 0,
     grounded: true, blocking: false, speed: 0,
-    hearts: spawn.hearts ?? ROCK_HEARTS[spawn.biome] ?? STATS[kind].hearts,
+    hearts: spawn.hearts ?? boss?.hearts ?? ROCK_HEARTS[spawn.biome] ?? STATS[kind].hearts,
     freeze: 0, // seconds left of standing still after a blow
     seek: null, // the monster a swing turns towards
     combo: 0, // which of the three swings
@@ -162,6 +165,7 @@ export function createWorld(land) {
       ...land.villagers.map((spawn, i) => createFighter('villager', place(spawn), i)),
     ],
     balloon: createBalloon(land),
+    marks: [], // what the bosses are about to do, see bosses.js
     shots: [], // { kind, by, target, hurts, push, x, y, z, vx, vy, vz, age }
     events: [],
   };
@@ -185,11 +189,12 @@ export function changeHero(f, hero, events, build = null) {
 /**
  * inputs: Map of fighter -> { x, y, jump, attack, block }. jump/attack are true on the press only.
  * Things worth showing (jump, airjump, roll, hop, dash, spin, blaze, singe, land, swing, windup, slam, shoot, throw, fizzle, boom,
- * call, storm, charge, nova, bounce, splash, hit, block, taunt, burn, finisher, change, down, return, spring, board, lift, dock) are added to world.events.
+ * roar, tell, crash, ray, rush (all five from bosses), call, storm, charge, nova, bounce, splash, hit, block, taunt, burn, finisher, change, down, return, spring, board, lift, dock) are added to world.events.
  */
 export function step(world, inputs, dt) {
   for (const f of world.fighters) {
-    const input = f.kind === 'rock' ? rockInput(f, world, dt)
+    const input = f.boss ? bossInput(f, world, steer)
+      : f.kind === 'rock' ? rockInput(f, world, dt)
       : f.kind === 'villager' ? villagerInput(f, world, dt)
         : inputs.get(f) ?? NEUTRAL;
     stepFighter(f, input, dt, world);
@@ -205,6 +210,7 @@ export function step(world, inputs, dt) {
     }
   }
   stepShots(world, dt);
+  stepBosses(world, dt, hurt);
 }
 
 const HELD = { a: 'jump', b: 'block' };
@@ -864,7 +870,7 @@ function blastAround(f, y, { blast, hurts, push, daze = 0, chase = 0 }, { fighte
     notice(r, f);
     hurt(r, f, { nx: dx / dist, nz: dz / dist, spot: { x: r.x, y: r.y + 1.6, z: r.z }, hurts, push }, events);
     found.push(r);
-    if (daze === 0) continue;
+    if (daze === 0 || r.boss) continue;
     r.stun = Math.max(r.stun, daze);
     r.attackTime = -1;
   }
@@ -933,6 +939,7 @@ function notice(rock, by) {
 function comeBack(f, land) {
   const { x, y, z, yaw } = f;
   Object.assign(f, createFighter(f.kind, f.spawn, f.hero, f.build), { safe: 2, player: f.player });
+  if (f.boss) return; // in the middle of its lair, with all of its hearts
   if (f.kind === 'rock') {
     Object.assign(f, { x, y, z, yaw });
     return;

@@ -95,6 +95,12 @@ const HATS = {
     for (let i = 0; i < 8; i++) kit.add(ball(16, 12), '#f4efe4', { at: [Math.sin(i * 0.785) * 0.72, 1.05, Math.cos(i * 0.785) * 0.72], scale: [0.55, 0.52, 0.55], top: '#ffffff' });
     kit.add(ball(18, 12), '#ffffff', { at: [0, 1.25, 0], scale: [0.85, 0.5, 0.85] });
   },
+  miner(kit) {
+    kit.add(lathe([[1.32, -0.04], [1.06, 0.03], [1.03, 0.4], [0.82, 0.82], [0.4, 1.06], [0.001, 1.1]], 28), '#e8a02c', { top: '#ffd87a', finish: 'gloss' });
+    kit.add(limb([[0, 0.08, 1.1], [0, 0.8, 0.8], [0, 1.14, 0], [0, 0.8, -0.8], [0, 0.55, -1.0]], [0.12, 0.13, 0.13, 0.13, 0.12], 10), '#c47a1c', { top: '#f0b04a', finish: 'gloss' });
+    // The lamp shines ahead
+    kit.add(rod(0.34, 0.28, 0.28, 18), '#5a5f6a', { at: [0, 0.5, -1.05], rot: [-Math.PI / 2, 0, 0], finish: 'metal' }).add(ball(18, 10), '#fff2b0', { at: [0, 0.5, -1.2], scale: [0.28, 0.28, 0.1], top: '#ffffff', finish: 'glow' });
+  },
   viking(kit) {
     kit.add(lathe([[1.04, -0.05], [1.02, 0.35], [0.78, 0.82], [0.35, 1.08], [0.001, 1.13]], 28), '#8a929c', { top: '#dce4ec', finish: 'metal' });
     kit.add(ring(1.04, 0.09), GOLD, { at: [0, 0.03, 0], rot: tilt, finish: 'metal' });
@@ -195,6 +201,26 @@ function lei({ neck: { y, r, front } }) {
   return kit;
 }
 
+// A heavy chain of gold with a nugget
+function chain({ neck: { y, r, front } }) {
+  const kit = new Kit(), wide = Math.max(r, -front) * 1.06;
+  for (let i = 0; i < 22; i++) {
+    const a = (i / 22) * Math.PI * 2, low = Math.max(0, Math.cos(a)) ** 2;
+    kit.add(ring(0.034, 0.013), GOLD, { at: [Math.sin(a) * r * 1.1, y - 0.01 - low * 0.13, -Math.cos(a) * (Math.cos(a) > 0 ? wide : r * 1.1)], rot: [i % 2 ? 1.2 : 0.2, -a, 0.5], order: 'YXZ', finish: 'metal' });
+  }
+  return kit.add(new THREE.IcosahedronGeometry(1), '#f0b83c', { at: [0, y - 0.21, -wide - 0.01], scale: [0.075, 0.085, 0.05], top: '#fff4b8', finish: 'metal' });
+}
+
+// Round goggles on a strap
+function goggles({ eyes: { x, y, z, size, turn } }) {
+  const out = size * 0.95, r = size * 1.28, at = [x + Math.sin(turn) * out, y, z - Math.cos(turn) * out], rot = [0, -turn, 0];
+  const kit = new Kit().add(ring(r, size * 0.3), '#7a4a2c', { at, rot, finish: 'gloss', mirror: true }).add(ring(r * 0.98, size * 0.12), GOLD, { at: [at[0] + Math.sin(turn) * size * 0.25, y, at[2] - Math.cos(turn) * size * 0.25], rot, finish: 'metal', mirror: true });
+  kit.add(ball(18, 12), '#2f9a8a', { at, rot, scale: [r, r, size * 0.35], top: '#b8fff0', finish: 'gloss', mirror: true });
+  const inner = at[0] - r * Math.cos(turn), front = at[2] - r * Math.sin(turn);
+  kit.add(limb([[-inner, y, front], [0, y + size * 0.1, front - size * 0.3], [inner, y, front]], [size * 0.18, size * 0.2, size * 0.18], 8), '#7a4a2c', { finish: 'gloss' });
+  return kit.add(limb([[at[0] + r * Math.cos(turn), y, at[2] + r * Math.sin(turn)], [x + size * 2, y + 0.02, z + 0.15], [x + size * 1.9, y + 0.02, 0.06]], [size * 0.26, size * 0.28, size * 0.24], 8), '#4a3226', { mirror: true });
+}
+
 function bow({ neck: { y, front } }) {
   const kit = new Kit();
   const at = (x, up = 0) => [x, y + up, front];
@@ -237,6 +263,7 @@ export const ITEMS = [
   { id: 'pumpkin', slot: 'hat', icon: '🎃', price: 50, build: hat('pumpkin') },
   { id: 'pirate', slot: 'hat', icon: '🏴‍☠️', price: 70, build: hat('pirate') },
   { id: 'viking', slot: 'hat', icon: '🪓', price: 80, build: hat('viking') },
+  { id: 'miner', slot: 'hat', icon: '⛑️', price: 65, build: hat('miner') },
   { id: 'wizard', slot: 'hat', icon: '🧙', price: 90, build: hat('wizard') },
   { id: 'glasses', slot: 'face', icon: '👓', price: 20, build: glasses(false) },
   { id: 'shades', slot: 'face', icon: '🕶️', price: 35, build: glasses(true) },
@@ -244,12 +271,14 @@ export const ITEMS = [
   { id: 'monocle', slot: 'face', icon: '🧐', price: 30, build: monocle },
   { id: 'heartglasses', slot: 'face', icon: '😍', price: 45, build: funny(HEART, '#e83a6a', '#ff9ab8', '#ffe0ea') },
   { id: 'starglasses', slot: 'face', icon: '🤩', price: 55, build: funny(STAR, '#e8a41c', '#ffe27a', '#fffbe0') },
+  { id: 'goggles', slot: 'face', icon: '🥽', price: 50, build: goggles },
   { id: 'bow', slot: 'neck', icon: '🎀', price: 15, build: bow },
   { id: 'scarf', slot: 'neck', icon: '🧣', price: 30, build: scarf },
   { id: 'bell', slot: 'neck', icon: '🔔', price: 20, build: bell },
   { id: 'tie', slot: 'neck', icon: '👔', price: 25, build: tie },
   { id: 'lei', slot: 'neck', icon: '🌺', price: 40, build: lei },
   { id: 'medal', slot: 'neck', icon: '🏅', price: 60, build: medal },
+  { id: 'chain', slot: 'neck', icon: '⛓️', price: 75, build: chain },
   { id: 'leaves', slot: 'trail', icon: '🍂', price: 30 },
   { id: 'stars', slot: 'trail', icon: '✨', price: 50 },
   { id: 'hearts', slot: 'trail', icon: '💕', price: 50 },
@@ -259,6 +288,7 @@ export const ITEMS = [
   { id: 'notes', slot: 'trail', icon: '🎵', price: 45 },
   { id: 'flames', slot: 'trail', icon: '🔥', price: 60 },
   { id: 'bolts', slot: 'trail', icon: '⚡', price: 70 },
+  { id: 'coins', slot: 'trail', icon: '🪙', price: 75 },
 ];
 
 // Clothes that only villagers have. Nobody sells them.

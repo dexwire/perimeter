@@ -56,11 +56,12 @@ export const CHAPTERS = [
     ],
   },
   {
-    hero: BLINX, signs: '💎 🏜️', picture: 'blaze', lessons: ['jump', 'sword', 'dash'],
+    hero: BLINX, signs: '💎 🏜️ ⛏️', picture: 'blaze', lessons: ['jump', 'sword', 'dash'],
     tasks: [
       { film: 'dunes', opens: ['desert', 'crystal'], find: BLINX },
       { film: 'blinx', quest: [12, 'crystal', 'ring', 3] }, { quest: [10, 'crystal', null, 2] }, { quest: [12, 'desert', 'blossom', 3] }, { quest: [10, 'desert', null, 2] },
       { film: 'gorge', opens: ['canyon'], quest: [44, 'canyon', 'cactus', 3] }, { quest: [43, 'canyon', null, 2] },
+      { film: 'lode', opens: ['goldmine'], quest: [51, 'goldmine', 'nugget', 3] }, { quest: [50, 'goldmine', null, 2] },
     ],
   },
   {

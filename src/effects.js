@@ -263,6 +263,8 @@ export function createEffects(scene, land) {
   const STORMY = ['#b06cff', '#ffffff', '#7a3cff'];
   const FLAMES = ['#ff7a1c', '#ffd36b', '#ff4a1c', '#ffb02c'];
   const DUST = ['#d8c6a0', '#c9b48a'];
+  // What flies about when a boss strikes, by its cavern
+  const BITS = { shrooms: ['#a8245a', '#ff9ac8', '#7affc0'], icecave: ['#5fb0e0', '#d8f6ff', '#ffffff'], crystal: ['#7a3fe0', '#ff9ae0', '#c8a8ff'], goldmine: ['#d8901c', '#ffd23c', '#fff0a8'], magma: ['#ff4a1c', '#ffb02c', '#ffe89a'] };
   const STONE = ['#8a8378', '#a39a88', '#6e6860'];
   const puff = (at, count, speed, size) => burst(dust, count, at, { speed, up: 0.8, size, life: 0.7, gravity: 0, drag: 3.5, grow: 1.2, colors: DUST });
 
@@ -281,6 +283,7 @@ export function createEffects(scene, land) {
   const notes = bits(new THREE.ShapeGeometry(note, 6), 100);
   const bolt = new THREE.Shape([[0.2, 1], [-0.5, -0.1], [-0.05, -0.1], [-0.25, -1], [0.5, 0.2], [0.08, 0.2]].map(([x, y]) => new THREE.Vector2(x, y)));
   const bolts = bits(new THREE.ShapeGeometry(bolt), 100);
+  const coins = bits(new THREE.CylinderGeometry(1, 1, 0.22, 14).rotateX(Math.PI / 2), 100);
   const TRAILS = {
     daisies: { pool: daisies, size: 0.11, life: 1.4, gravity: 0.8, up: 0.8, colors: ['#ffffff', '#fff0a0', '#ffb0cc', '#c8b0ff'] },
     snow: { pool: dust, size: 0.06, life: 1.5, gravity: 0.5, up: 0.5, colors: ['#ffffff', '#d8f0ff', '#b8e0ff'] },
@@ -288,6 +291,7 @@ export function createEffects(scene, land) {
     flames: { pool: sparks, size: 0.11, life: 0.6, gravity: -2.4, up: 0.8, colors: ['#ff5a1c', '#ffb02c', '#ffe27a'] },
     bolts: { pool: bolts, size: 0.15, life: 0.5, gravity: 0, up: 0.2, colors: ['#ffe83c', '#ffffff', '#a8c8ff'] },
     leaves: { pool: leaves, size: 0.11, life: 1.3, gravity: 1.1, up: 0.9, colors: ['#d8702a', '#e8a83c', '#b8452a', '#8a9a3c'] },
+    coins: { pool: coins, size: 0.1, life: 1.1, gravity: 7, up: 2.4, colors: ['#ffcf3c', '#f0a81c', '#ffe68a'] },
     stars: { pool: sparks, size: 0.075, life: 0.9, gravity: -0.4, up: 0.3, colors: ['#ffd76b', '#fff3cf', '#ffb93c'] },
     hearts: { pool: hearts, size: 0.095, life: 1.1, gravity: -0.7, up: 0.4, colors: ['#ff6b8f', '#ff9ab4', '#e83a62'] },
     rainbow: { pool: dust, size: 0.13, life: 0.9, gravity: 0, up: 0.05, colors: ['#ff4a4a', '#ff9a2c', '#ffe13c', '#4ad65c', '#3c9cff', '#a45cff'] },
@@ -322,6 +326,30 @@ export function createEffects(scene, land) {
         puff({ x: at.x, y: at.y + 0.15, z: at.z }, 22, 6, 0.32);
         burst(chips, 14, { x: at.x, y: at.y + 0.2, floor: at.y, z: at.z }, { speed: 3.5, up: 5, size: 0.1, life: 0.9, gravity: 16, colors: STONE });
       }
+      if (event.type === 'crash') {
+        const colors = BITS[event.biome];
+        pictures.wave(at, event.size * 3, colors[1], 0.4);
+        pictures.star({ x: at.x, y: at.y + 0.5, z: at.z }, event.size * 1.5, colors[1]);
+        burst(sparks, 26, { x: at.x, y: at.y + 0.3, z: at.z }, { speed: 6, up: 6, size: 0.1, life: 0.6, gravity: 11, colors });
+        burst(chips, 9, { x: at.x, y: at.y + 0.2, floor: at.y, z: at.z }, { speed: 3.5, up: 5, size: 0.11, life: 0.9, gravity: 16, colors });
+        puff({ x: at.x, y: at.y + 0.15, z: at.z }, 9, 4.5, 0.26);
+      }
+      if (event.type === 'ray') {
+        // One burst after the other along the way
+        const colors = BITS[event.biome];
+        for (let s = 1.5; s < event.long; s += 1.6) {
+          const spot = { x: at.x + event.dx * s, y: at.y, z: at.z + event.dz * s };
+          burst(sparks, 9, spot, { speed: 1.4, up: 8, size: 0.12, life: 0.5, gravity: 10, stretch: 2, colors });
+          pictures.wave(spot, 3, colors[1], 0.35);
+        }
+      }
+      if (event.type === 'roar') {
+        pictures.wave(at, event.angry ? 16 : 11, event.angry ? '#ff5a3c' : '#ffe0a0', 0.7);
+        pictures.wave(at, event.angry ? 9 : 6, '#ffffff', 0.5);
+        puff({ x: at.x, y: at.y + 0.2, z: at.z }, 26, 8, 0.35);
+        burst(sparks, 40, { x: at.x, y: at.y + 2.6, z: at.z }, { speed: 6, up: 4, size: 0.12, life: 0.7, gravity: 4, stretch: 3, colors: BITS[event.biome] });
+      }
+      if (event.type === 'rush') puff({ x: at.x, y: at.y + 0.2, z: at.z }, 20, 5, 0.4);
       if (event.type === 'change') {
         const color = HEROES[event.fighter.hero].color;
         puff({ x: at.x, y: at.y + 0.8, z: at.z }, 16, 2.6, 0.26);
@@ -491,6 +519,7 @@ export function createEffects(scene, land) {
       hearts.update(dt);
       daisies.update(dt);
       notes.update(dt);
+      coins.update(dt);
       bolts.update(dt);
       pictures.update(dt);
       flashes.update(dt);

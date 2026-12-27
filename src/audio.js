@@ -26,6 +26,8 @@ const TUNES = {
   desert: { notes: [0, 1, 4, 5, 7, 8, 12, 13, 16], bass: [0, 5, 1, 0], beat: 0.38, voice: 'string', rest: [3, 6] },
   icecave: { notes: [7, 9, 14, 16, 21, 23, 26, 28], bass: [4, 0, 9, 7], beat: 0.8, voice: 'bell', rest: [3, 7] },
   shrooms: { notes: [2, 6, 7, 9, 13, 14, 18, 21], bass: [2, 7, 9, 2], beat: 0.44, voice: 'bell', rest: [2, 5] },
+  // A hammering beat
+  goldmine: { notes: [0, 3, 5, 7, 10, 12, 15, 17, 19], bass: [0, 0, 5, 3], beat: 0.32, voice: 'string', rest: [2, 5] },
   magma: { notes: [0, 1, 3, 7, 8, 12, 13, 15], bass: [0, 1, -4, 0], beat: 0.46, voice: 'string', rest: [3, 7] },
   sky: { notes: [4, 7, 9, 12, 14, 16, 19, 21, 24], bass: [5, 0, 9, 7], beat: 0.5, voice: 'bell', rest: [2, 5] },
 };
@@ -175,6 +177,14 @@ export function createAudio(button, land) {
     else if (type === 'bounce') sound('bounce', event);
     else if (type === 'land') sound('land', event, { pitch: kind === 'rock' ? 0.6 : 1 });
     else if (type === 'roll' || type === 'dash' || type === 'throw' || type === 'boom' || type === 'slam' || type === 'burn' || type === 'change' || type === 'call' || type === 'storm' || type === 'blaze' || type === 'singe' || type === 'nova') sound(type, event);
+    else if (type === 'roar') {
+      sound('growl', event, { gain: 2.2, pitch: event.angry ? 0.55 : 0.65, wet: 0.5 });
+      sound('rise', event, { gain: 1.2, pitch: 0.7 });
+    }
+    else if (type === 'tell') sound('growl', event, { gain: 1.3, pitch: 0.7 });
+    else if (type === 'crash') sound('boom', event, { gain: 0.55, pitch: 1.25, spread: 0.15 });
+    else if (type === 'ray') sound('storm', event, { gain: 0.4, pitch: 1.2, spread: 0.1 });
+    else if (type === 'rush') sound('dash', event, { gain: 1.5, pitch: 0.55 });
     else if (type === 'charge') sound('charge', event, { pitch: event.count === 1 ? 1 : 1.26, spread: 0 });
     else if (type === 'splash') sound('splash', event, { gain: event.size });
     else if (type === 'spring') {
@@ -253,7 +263,7 @@ export function createAudio(button, land) {
 
   let bird = 2, bubble = 1, drip = 1, settle = 0;
   function surroundings(dt, here) {
-    const below = here.crystal + here.colony + here.icecave + here.shrooms + here.magma + here.tunnel;
+    const below = here.crystal + here.colony + here.icecave + here.shrooms + here.magma + here.goldmine + here.tunnel;
     settle -= dt;
     if (settle <= 0) {
       settle = 0.25;
@@ -298,7 +308,7 @@ export function createAudio(button, land) {
     tune.heat = Math.max(0, tune.heat - dt / 6);
     tune.wait -= dt;
     if (tune.wait > 0) return;
-    const name = battle ? 'battle' : ['sky', 'snow', 'swamp', 'canyon', 'volcano', 'desert', 'forest', 'crystal', 'colony', 'icecave', 'shrooms', 'magma'].find((b) => here[b] > 0.5) ?? 'village';
+    const name = battle ? 'battle' : ['sky', 'snow', 'swamp', 'canyon', 'volcano', 'desert', 'forest', 'crystal', 'colony', 'icecave', 'shrooms', 'magma', 'goldmine'].find((b) => here[b] > 0.5) ?? 'village';
     const { notes, bass, beat, voice, rest } = TUNES[name];
     const quiet = 1 - 0.65 * Math.min(1, tune.heat);
     if (tune.left === 0) {
@@ -350,7 +360,7 @@ export function createAudio(button, land) {
       listeners = fighters;
       if (ctx.state !== 'running') return;
       walk(world, dt);
-      const here = { forest: 0, snow: 0, desert: 0, volcano: 0, crystal: 0, colony: 0, icecave: 0, shrooms: 0, magma: 0, tunnel: 0, sky: 0, swamp: 0, canyon: 0 }; // shares, 0 to 1
+      const here = { forest: 0, snow: 0, desert: 0, volcano: 0, crystal: 0, colony: 0, icecave: 0, shrooms: 0, magma: 0, goldmine: 0, tunnel: 0, sky: 0, swamp: 0, canyon: 0 }; // shares, 0 to 1
       for (const f of fighters) {
         const b = buried(f) ? land.caves.shares(f.x, f.z) : land.aloft(f.x, f.y, f.z) ? { sky: 1 } : biomes(f.x, f.z);
         if (buried(f)) b.tunnel = Math.max(0, 1 - Object.values(b).reduce((sum, s) => sum + s, 0));

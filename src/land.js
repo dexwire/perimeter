@@ -1,7 +1,7 @@
 // The shape of the world: hills, biomes, paths, lava and everything that can be bumped into.
 // No rendering here. environment.js draws what this file lays out, and sim.js walks on it.
 import { CAMP_FLAT, PLACES, RADIUS, RIM, SIZE, TOWN_FLAT, VILLAGE_FLAT } from './atlas.js';
-import { createCaves } from './caves.js';
+import { MOUTHS, createCaves } from './caves.js';
 import { BALLOON_SPOT, ISLE, ISLES, SPRING, aloft, layIsland, layWays } from './island.js';
 import { edgeOf, topOf } from './sim.js';
 import { layMirror, layTown, layTrophies } from './town.js';
@@ -387,15 +387,20 @@ const DEEP = {
   magma: { monsters: [[-12.3, -9.1], [9.1, -12.3], [12.3, 9.1], [-9.1, 12.3]], camp: [0, 0] },
   furnace: { monsters: [[-0.6, -5.8]] },
   gallery: { monsters: [[-0.6, -6.4]] },
+  goldmine: { monsters: [[-11, 8], [3, 13.5], [12.5, 7], [-1, -12.5], [-13.5, -5]], camp: [9.5, -11.5] },
 };
 const KOBOLDS = [[-3.6, 3.8], [5.2, 4.4], [-5.8, -4.4], [3.6, -5.6]];
 const HOLLOW_FOLK = [[-2.4, 3.6], [3.4, -2.6]]; // gnomes in their cavern
+/** The cap of a giant mushroom: height of its edge, how far out that is, and how much higher the middle is. */
+export const CAP = { up: 4.35, r: 2.35, tall: 1.5 };
 const CAPS = [[62, 9, 1.15], [128, 8.6, 1], [178, 9, 1.2], [318, 8.6, 1.05]]; // and their houses: angle, metres out, size
+const DELVERS = [[-3.4, 3.4], [3.8, 3], [-3.6, -3.4], [3.2, -4]]; // the dark gnomes
+const SLATES = [[20, 9.6, 1.15], [75, 9.8, 1], [125, 9.4, 1.2], [282, 9.4, 1.1], [335, 9.8, 1]]; // and their houses: angle, metres out, size
 const HUTS = [[100, 10.6, 1.7], [182, 11, 1.8], [214, 11.2, 1.5], [280, 10.8, 1.7], [352, 11, 1.6]]; // angle, metres out, size
 
 export function createLand() {
   const { height, caves, pools, ice, pond, bogs, camps, stream } = createHeights();
-  const rand = random(2024);
+  let rand = random(2024);
   const deep = Object.entries(DEEP).map(([name, { monsters, camp }]) => {
     const { x, z, kind } = caves.rooms.find((c) => c.name === name);
     const from = ([dx, dz]) => ({ x: x + dx, z: z + dz });
@@ -491,8 +496,10 @@ export function createLand() {
   }
   for (const room of caves.rooms) if (room.y > -9) taken.push({ x: room.x, z: room.z, r: room.r * 0.55 }); // no tall trees right on top
 
+  let tools; // for the caves, handed on to the gold mine
   buildFort();
   furnishCaves();
+  digGold();
 
   // Camps, monsters' homes, lava and ice stay clear.
   for (const c of camps.slice(1)) {
@@ -602,6 +609,8 @@ export function createLand() {
         made++;
       }
     };
+    // The middle of a lair stays empty: room for the fight.
+    const lair = (name) => { const hall = room(name); kept.push({ x: hall.x, z: hall.z, r: hall.r - 4.2 }); return hall; };
     const ceiling = (hall, count, make) => {
       for (let i = 0; i < count; i++) {
         const a = i * 2.39996, out = Math.sqrt(i / count) * (hall.r - 2.5);
@@ -615,35 +624,45 @@ export function createLand() {
     kept.push({ x: hall.x + 1, z: hall.z - 1, r: 3.7 });
     fill(hall, 22, 44, [0.95, 0.85, 0.28, 0.3], (x, z, scale, big, i) => below({ kind: 'crystals', x, z, scale, seed: i % 5 }, big ? { r: 0.85 * scale } : null));
     ceiling(hall, 40, (i) => ({ kind: i % 3 ? 'stalactite' : 'crystals', scale: 0.7 + rand() * 0.9 }));
+    const vault = lair('crystallair');
+    fill(vault, 16, 24, [0.9, 0.7, 0.28, 0.3], (x, z, scale, big, i) => below({ kind: 'crystals', x, z, scale, seed: i % 5 }, big ? { r: 0.85 * scale } : null));
+    ceiling(vault, 22, (i) => ({ kind: i % 2 ? 'stalactite' : 'crystals', scale: 0.6 + rand() * 0.6 }));
 
     // Ice: frozen pillars from the floor to the ceiling, spikes and icicles
-    for (const cave of [room('icecave'), room('gallery')]) {
+    for (const cave of [room('icecave'), room('gallery'), lair('icelair')]) {
       const wide = cave.r > 15;
-      for (const [x, z] of wide ? [[-6, -3], [7, 1], [-1, 8], [2, -9]] : [[4, 4]]) {
+      for (const [x, z] of wide ? [[-6, -3], [7, 1], [-1, 8], [2, -9]] : cave.lair ? [] : [[4, 4]]) {
         below({ kind: 'icepillar', x: cave.x + x, z: cave.z + z, seed: 0, scale: cave.h / 14 }, { r: 1.5 * (cave.h / 14) });
         kept.push({ x: cave.x + x, z: cave.z + z, r: 2.6 });
       }
-      fill(cave, wide ? 20 : 8, wide ? 34 : 12, [0.8, 0.8, 0.25, 0.3], (x, z, scale, big, i) => below({ kind: 'icespikes', x, z, scale, seed: i % 3 }, big ? { r: 0.8 * scale } : null));
+      fill(cave, wide ? 20 : cave.lair ? 14 : 8, wide ? 34 : 12, [0.8, 0.8, 0.25, 0.3], (x, z, scale, big, i) => below({ kind: 'icespikes', x, z, scale, seed: i % 3 }, big ? { r: 0.8 * scale } : null));
       ceiling(cave, wide ? 52 : 18, (i) => ({ kind: 'icicle', scale: 0.7 + rand() * 1.1, seed: i % 3 }));
     }
 
     // Mushrooms as big as trees, and flat ones that throw heroes into the air
-    for (const cave of [room('shrooms'), room('grove')]) {
+    for (const cave of [room('shrooms'), room('grove'), lair('shroomlair')]) {
       if (cave.name === 'grove') buildHollow(cave);
       const wide = cave.r > 15;
       for (const [x, z, scale] of wide ? [[1, 0, 1.5], [-9, -3, 1.15], [7, 9, 1.1], [5, -7, 0.95], [-4, 9, 1]] : []) {
-        below({ kind: 'giantshroom', x: cave.x + x, z: cave.z + z, scale, seed: Math.abs(x) % 3 }, { r: 0.62 * scale });
+        plantShroom(cave.x + x, cave.z + z, scale, Math.abs(x) % 3);
         kept.push({ x: cave.x + x, z: cave.z + z, r: 2 * scale });
       }
-      for (const [x, z] of wide ? [[-4, 3.5], [10, 1], [-10, -10], [0, 14]] : [[4.5, 5.5]]) {
-        addDrum({ x: cave.x + x, z: cave.z + z }, (px, pz) => caves.sample(px, pz).floor, 14, 'bouncecap', false, true);
+      for (const [x, z] of wide ? [[-4, 3.5], [10, 1], [-10, -10], [0, 14]] : cave.lair ? [] : [[4.5, 5.5]]) {
+        addDrum({ x: cave.x + x, z: cave.z + z }, (px, pz) => caves.sample(px, pz).floor, wide ? 18.5 : 14, 'bouncecap', false, true);
         kept.push({ x: cave.x + x, z: cave.z + z, r: 1.6 });
       }
-      fill(cave, wide ? 20 : 8, wide ? 60 : 22, [1.2, 0.9, 0.4, 0.5], (x, z, scale, big, i) => {
-        if (big) below({ kind: 'giantshroom', x, z, scale: scale * 0.42, seed: i % 3 }, { r: 0.26 * scale });
+      fill(cave, wide ? 20 : cave.lair ? 12 : 8, wide ? 60 : 22, [1.2, 0.9, 0.4, 0.5], (x, z, scale, big, i) => {
+        if (big) plantShroom(x, z, scale * 0.42, i % 3);
         else below({ kind: i % 4 ? 'glowshroom' : 'mushroom', x, z, scale: scale * 1.3, seed: i % 2 });
       });
       ceiling(cave, wide ? 22 : 8, (i) => ({ kind: i % 2 ? 'stalactite' : 'glowvine', scale: 0.6 + rand() * 0.6 }));
+    }
+
+    // A stem in the way, and a round cap on it to walk on. The springy ones throw heroes up there.
+    function plantShroom(x, z, scale, seed) {
+      const { floor } = caves.sample(x, z), cap = CAP.up * scale;
+      below({ kind: 'giantshroom', x, z, scale, seed }, { r: 0.62 * scale, tall: cap });
+      colliders.push({ x, z, r: CAP.r * scale, bottom: floor + cap - 0.3 * scale, top: floor + cap, peak: floor + (CAP.up + CAP.tall) * scale, under: true, thin: true });
     }
 
     // The small tribe of gnomes: houses in red caps around a fire
@@ -663,7 +682,7 @@ export function createLand() {
       kept.push({ x: lake.x, z: lake.z, r: lake.r + 1.4 });
       if (lake.fall) colliders.push({ x: lake.x, z: lake.z, r: 1, under: true, top: Infinity });
     }
-    for (const cave of [room('magma'), room('furnace')]) {
+    for (const cave of [room('magma'), room('furnace'), lair('firelair')]) {
       const wide = cave.r > 15;
       fill(cave, wide ? 22 : 8, wide ? 30 : 10, [0.8, 0.8, 0.25, 0.3], (x, z, scale, big, i) => {
         const tall = 0.9 + rand() * 1.6;
@@ -675,9 +694,9 @@ export function createLand() {
 
     // Light for the way through the tunnels
     for (const t of caves.lamps) {
-      const zone = caves.zoneAt(t.x, t.z), kobold = zone === 'crystal' && t.r < 2.5;
-      const kind = kobold ? 'torch' : { crystal: 'crystals', icecave: 'icespikes', shrooms: 'glowshroom', magma: 'crystals' }[zone];
-      below({ kind, x: t.x, z: t.z, scale: kobold ? 1 : zone === 'shrooms' ? 0.9 : 0.45, seed: zone === 'magma' ? 5 : Math.floor(rand() * { crystals: 5, icespikes: 3, glowshroom: 2, torch: 1 }[kind]) });
+      const lit = caves.zoneAt(t.x, t.z), zone = caves.rooms.find((c) => c.zone === lit).kind, kobold = zone === 'crystal' && t.r < 2.5;
+      const kind = kobold ? 'torch' : { crystal: 'crystals', icecave: 'icespikes', shrooms: 'glowshroom', magma: 'crystals', goldmine: 'goldvein' }[zone];
+      below({ kind, x: t.x, z: t.z, scale: kobold ? 1 : zone === 'shrooms' ? 0.9 : 0.45, seed: zone === 'magma' ? 5 : Math.floor(rand() * { crystals: 5, icespikes: 3, glowshroom: 2, torch: 1, goldvein: 3 }[kind]) });
     }
 
     // The colony: round huts around a fire, a forge, and lights
@@ -707,6 +726,77 @@ export function createLand() {
     }
     for (const [x, z] of [[8, -2], [-5, 6.6], [-6, -5], [6, 7]]) below({ kind: 'torch', x: mine.x + x, z: mine.z + z }, { r: 0.15 });
     fill(mine, 5, 10, [0.6, 0.3, 0.25, 0.2], (x, z, scale, big, i) => below({ kind: 'crystals', x, z, scale, seed: i % 5 }, big ? { r: 0.85 * scale } : null));
+    tools = { below, fill, ceiling, room, kept, lair };
+  }
+
+  // The gold mine, and the dark gnomes who dig there. Their rails run from the volcano through the great hall and down to their home.
+  function digGold() {
+    const { below, fill, ceiling, room, kept, lair } = tools;
+    const hall = room('goldmine'), home = room('delve'), hoard = lair('goldlair');
+    const [way, , down] = [MOUTHS.length - 1, 0, 'delve'].map((end) => caves.roads.find((t) => t.from === end || t.to === end));
+    const line = [...way.points.slice(1), { x: hall.x - 2, z: hall.z + 1 }, ...down.points];
+    let left = 0;
+    for (let k = 1; k < line.length; k++) {
+      const a = line[k - 1], b = line[k], l = Math.hypot(b.x - a.x, b.z - a.z), dx = (b.x - a.x) / l, dz = (b.z - a.z) / l;
+      let s = left;
+      for (; s < l; s += 2) {
+        const x = a.x + dx * s, z = a.z + dz * s, rise = caves.sample(x + dx, z + dz).floor - caves.sample(x - dx, z - dz).floor;
+        below({ kind: 'rails', x, z, yaw: Math.atan2(-dx, -dz), tilt: Math.atan(rise / 2) });
+      }
+      left = s - l;
+    }
+    const cart = (x, z, yaw) => {
+      below({ kind: 'goldcart', x, z, yaw }, { w: 1.2, d: 1.8, yaw, tall: 1.1 });
+      kept.push({ x, z, r: 1.9 });
+    };
+
+    // Timber holds up the tunnels.
+    for (const t of caves.roads) {
+      if (caves.rooms.find((c) => c.name === t.to).kind !== 'goldmine' && t.to !== 'delve') continue;
+      let far = 5;
+      for (let k = 1; k < t.points.length; k++) {
+        const a = t.points[k - 1], b = t.points[k], l = Math.hypot(b.x - a.x, b.z - a.z);
+        for (; far < l; far += 7) {
+          const x = mix(a.x, b.x, far / l), z = mix(a.z, b.z, far / l), c = caves.sample(x, z);
+          if (c.roofed && c.inside > 3) below({ kind: 'minegate', x, z, yaw: Math.atan2(b.x - a.x, b.z - a.z), wide: t.r, tall: t.h - 0.9 });
+        }
+        far -= l;
+      }
+    }
+
+    // The great hall: platforms against the rock, carts beside the rails, and gold everywhere
+    for (const [degrees, out] of [[75, 17], [130, 17.2], [283, 17], [322, 17.2]]) {
+      const a = (degrees * Math.PI) / 180, x = hall.x + Math.cos(a) * out, z = hall.z + Math.sin(a) * out, yaw = Math.atan2(Math.cos(a), Math.sin(a));
+      below({ kind: 'scaffold', x, z, yaw }, { w: 3.1, d: 1.8, yaw, tall: 1.81 });
+      kept.push({ x, z, r: 2.6 });
+    }
+    for (const [x, z, yaw] of [[-7, 4.4, 1.3], [5, -5.6, 1.9], [7.5, 2.5, 0.5]]) cart(hall.x + x, hall.z + z, yaw);
+    below({ kind: 'goldvein', x: hall.x + 1, z: hall.z + 6, scale: 2.3, seed: 0 }, { r: 2.2 });
+    kept.push({ x: hall.x + 1, z: hall.z + 6, r: 3.4 });
+    for (const [x, z] of [[-5, -2.4], [4, -2], [12, 0.6], [-11, 1.8]]) {
+      below({ kind: 'lantern', x: hall.x + x, z: hall.z + z, yaw: 0 }, { r: 0.18 });
+      kept.push({ x: hall.x + x, z: hall.z + z, r: 0.8 });
+    }
+    fill(hall, 16, 26, [0.8, 0.6, 0.3, 0.25], (x, z, scale, big, i) => below({ kind: 'goldvein', x, z, scale, seed: i % 3 }, big ? { r: 0.85 * scale } : null));
+    ceiling(hall, 34, (i) => ({ kind: i % 4 ? 'stalactite' : 'goldvein', scale: 0.7 + rand() * 0.8, seed: i % (i % 4 ? 5 : 3) }));
+
+    // Gloomdelve: houses hewn from slate around a fire, and the melting pot
+    below({ kind: 'campfire', x: home.x, z: home.z, scale: 1.2 }, { r: 0.8, tall: 0.5 });
+    kept.push({ x: home.x, z: home.z, r: 6.5 });
+    SLATES.forEach(([degrees, out, scale], i) => {
+      const a = (degrees * Math.PI) / 180, x = home.x + Math.cos(a) * out, z = home.z + Math.sin(a) * out;
+      below({ kind: 'delvehut', x, z, yaw: Math.atan2(x - home.x, z - home.z), scale, seed: i }, { r: 1.35 * scale, tall: 3 * scale });
+      kept.push({ x, z, r: 2.1 * scale });
+    });
+    below({ kind: 'smelter', x: home.x + 0.5, z: home.z - 9.4, yaw: Math.PI }, { r: 1.25, tall: 1.8 });
+    kept.push({ x: home.x + 0.5, z: home.z - 9.4, r: 2.8 });
+    for (const [x, z] of [[-5.6, -5.4], [5.6, -5], [6, 5.4], [-5, 6]]) below({ kind: 'lantern', x: home.x + x, z: home.z + z, yaw: 0 }, { r: 0.18 });
+    fill(home, 4, 9, [0.5, 0.3, 0.25, 0.2], (x, z, scale, big, i) => below({ kind: 'goldvein', x, z, scale, seed: i % 3 }, big ? { r: 0.85 * scale } : null));
+    ceiling(home, 14, () => ({ kind: 'stalactite', scale: 0.35 + rand() * 0.25 }));
+
+    // The hoard that the last of them sits on
+    fill(hoard, 12, 16, [0.85, 0.35, 0.3, 0.25], (x, z, scale, big, i) => below(big ? { kind: 'goldpile', x, z, scale, seed: i % 3 } : { kind: 'goldvein', x, z, scale, seed: i % 3 }, big ? { r: 1.2 * scale, tall: 0.8 * scale } : null));
+    ceiling(hoard, 22, (i) => ({ kind: i % 3 ? 'stalactite' : 'goldvein', scale: 0.6 + rand() * 0.5, seed: i % 3 }));
   }
 
   /** roof: it stands beside a house, to get onto its pointed roof. */
@@ -722,7 +812,7 @@ export function createLand() {
   function onWay(x, z, size) {
     return caves.rooms.some((hall) => {
       const spots = [hall, ...caves.roads.flatMap((t) => [...(t.from === hall.name ? t.points.slice(0, 2) : []), ...(t.to === hall.name ? t.points.slice(-2) : [])])];
-      return spots.some((a, i) => spots.slice(i + 1).some((b) => toSegment(x, z, a.x, a.z, b.x, b.z).d < size + 0.75));
+      return spots.some((a, i) => spots.slice(i + 1).some((b) => toSegment(x, z, a.x, a.z, b.x, b.z).d < size + 1.4));
     });
   }
   function onRoad(x, z) { return caves.roads.some((t) => t.points.some((p, i) => i && toSegment(x, z, t.points[i - 1].x, t.points[i - 1].z, p.x, p.z).d < t.r + 0.6)); }
@@ -858,17 +948,18 @@ export function createLand() {
 
   const mirror = layMirror(put, colliders), trophies = layTrophies(put);
   const colony = caves.rooms.filter((c) => c.kind === 'colony').map((c) => ({ x: c.x, z: c.z, r: c.r + 4, under: true }));
-  const [home] = colony, hollow = caves.rooms.find((c) => c.name === 'grove');
+  const [home] = colony, hollow = caves.rooms.find((c) => c.name === 'grove'), delve = caves.rooms.find((c) => c.name === 'delve');
   const deck = height(TREE.x, TREE.z) + OAK_FORT.decks[0].up;
   const castle = { x: 0, z: 0, r: TOWN_FLAT + 1 };
   const land = Object.assign(new Land({
     radius: RADIUS, height, lava, colliders, caves, village: castle, drums, waters,
-    havens: [castle, { x: VILLAGE.x, z: VILLAGE.z, r: VILLAGE_FLAT + 1 }, { x: FARM.x, z: FARM.z, r: VILLAGE_FLAT + 1 }, { x: SNOWCAMP.x, z: SNOWCAMP.z, r: CAMP_FLAT + 3 }, { x: REDCAMP.x, z: REDCAMP.z, r: CAMP_FLAT + 3 }, ...colony, { x: hollow.x, z: hollow.z, r: hollow.r + 4, under: true }, { x: TREE.x, z: TREE.z, r: 11 }],
+    havens: [castle, { x: VILLAGE.x, z: VILLAGE.z, r: VILLAGE_FLAT + 1 }, { x: FARM.x, z: FARM.z, r: VILLAGE_FLAT + 1 }, { x: SNOWCAMP.x, z: SNOWCAMP.z, r: CAMP_FLAT + 3 }, { x: REDCAMP.x, z: REDCAMP.z, r: CAMP_FLAT + 3 }, ...colony, { x: hollow.x, z: hollow.z, r: hollow.r + 4, under: true }, { x: delve.x, z: delve.z, r: delve.r + 3, under: true }, { x: TREE.x, z: TREE.z, r: 11 }],
     // The town's camp is in front of the well.
-    camps: [...camps.map((c, i) => (i ? c : { ...c, z: 7 })), { ...home, r: 0 }, { x: hollow.x, z: hollow.z, r: 4, under: true }, ...deep.filter((d) => d.camp).map((d) => ({ ...d.camp, r: 4, under: true }))],
+    camps: [...camps.map((c, i) => (i ? c : { ...c, z: 7 })), { ...home, r: 0 }, { x: hollow.x, z: hollow.z, r: 4, under: true }, { x: delve.x, z: delve.z, r: 4, under: true }, ...deep.filter((d) => d.camp).map((d) => ({ ...d.camp, r: 4, under: true }))],
     monsters: [
       ...MONSTERS.map(([biome, x, z]) => ({ biome, x, z, yaw: Math.atan2(x, z) })),
       ...deep.flatMap((d) => d.monsters.map(({ x, z }) => ({ biome: d.kind, x, z, yaw: Math.atan2(x - d.x, z - d.z), under: true }))),
+      ...caves.rooms.filter((c) => c.lair).map(({ name, kind, x, z, r }) => ({ biome: kind, x, z, r, yaw: 0, under: true, boss: name })),
     ],
     // Their numbers matter: see createQuests and PEOPLE.
     villagers: [
@@ -885,6 +976,7 @@ export function createLand() {
       ...[[-4.4, 4], [4.2, -3.4]].map(([x, z], i) => ({ x: REDCAMP.x + x, z: REDCAMP.z + z, yaw: i * 2, folk: 'kobold', roam: 2.5 })),
       ...HOLLOW_FOLK.map(([x, z], i) => ({ x: hollow.x + x, z: hollow.z + z, yaw: i * 2, folk: 'gnome', under: true, roam: 1.8 })),
       ...isles[1].owls,
+      ...DELVERS.map(([x, z], i) => ({ x: delve.x + x, z: delve.z + z, yaw: i * 1.7, folk: 'gnome', clan: 'dark', under: true, roam: 2 })),
     ],
     spawns: [-3.3, -1.1, 1.1, 3.3].map((x) => ({ x, y: 0, z: 10, yaw: 0 })),
   }), { props, pools, ice, pond, bogs, stream, stairs: oakStairs(TREE, height(TREE.x, TREE.z)), streamWidth: STREAM_WIDTH, size: SIZE, aloft, ways, mirror, trophies });
@@ -895,6 +987,9 @@ export function createLand() {
 /** The name of the place a point belongs to, or null in the meadows between. */
 export function placeAt(x, z, caves = null) {
   if (caves && Math.hypot(x - PLACES.hollow.x, z - PLACES.hollow.z) < 13) return 'hollow';
+  if (caves && Math.hypot(x - PLACES.delve.x, z - PLACES.delve.z) < 13) return 'delve';
+  const lair = caves?.lairAt(x, z);
+  if (lair) return lair.name;
   if (caves) return Object.entries(caves.shares(x, z)).find(([, share]) => share > 0.6)?.[0] ?? null;
   if (Math.hypot(x - TREE.x, z - TREE.z) < 12) return 'treehouse';
   if (Math.hypot(x, z) < TOWN_FLAT) return 'town';
