@@ -2,7 +2,7 @@
 import { biomes } from './land.js';
 import { MUSIC_PITCH, RATE, SOUNDS, makeEcho, makeSound } from './sounds.js';
 
-const KEY = 'bonk-buddies-muted';
+const KEY = 'perimeter-muted';
 const FAR = 34; // metres. Nothing is heard beyond this.
 const MOST = 36; // sounds at once
 const STRIDE = { player: 1.65, villager: 1.1, rock: 2.1 };

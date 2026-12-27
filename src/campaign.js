@@ -3,7 +3,7 @@
 import { createTask } from './quests.js';
 import { NOVA } from './sim.js';
 
-const KEY = 'adventure-valley-campaign';
+const KEY = 'perimeter-campaign';
 
 const [BLINX, SLEDGE, RANG, MUDDLETOP] = [0, 1, 2, 3];
 

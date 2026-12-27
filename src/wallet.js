@@ -1,5 +1,5 @@
 // Gold and clothes of each player. They stay on this device between games.
-const KEY = 'bonk-buddies-wallets'; // the game's old name, so that nobody loses their gold
+const KEY = 'perimeter-wallets'; // not the key of p2p-games, which shares this storage on dexwire.github.io
 
 function load() {
   try {

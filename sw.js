@@ -1,8 +1,7 @@
 // Network first, so a new version shows up on the next load. The cache is only for playing offline.
-// Bump the number when FILES changes. The prefix keeps this apart from other sites on the same origin.
-const PREFIX = 'adventure-valley-';
-const OLD = 'bonk-buddies-'; // what the game was called before
-const CACHE = `${PREFIX}6`;
+// Bump the number when FILES changes. The prefix keeps this apart from other sites on the same origin, p2p-games above all.
+const PREFIX = 'perimeter-';
+const CACHE = `${PREFIX}1`;
 const FILES = [
   './', './index.html', './style.css', './manifest.webmanifest',
   './src/main.js', './src/sim.js', './src/input.js', './src/scene.js', './src/layout.js',
@@ -22,7 +21,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     for (const key of await caches.keys()) {
-      if ((key.startsWith(PREFIX) || key.startsWith(OLD)) && key !== CACHE) await caches.delete(key);
+      if (key.startsWith(PREFIX) && key !== CACHE) await caches.delete(key);
     }
     await self.clients.claim();
   })());
