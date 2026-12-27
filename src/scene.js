@@ -34,6 +34,7 @@ export function createFighterView(fighter, index, scene, land) {
   const model = fighter.kind === 'rock' ? createRockMonster(index, fighter.biome)
     : fighter.kind === 'villager' ? createVillager(fighter.hero)
       : fighter.build ? createOwn(fighter.build) : createHero(fighter.hero);
+  if (fighter.spawn?.giant) model.root.scale.multiplyScalar(1.5);
   scene.add(model.root);
   // A ring in the player's colour, to tell apart two players with the same hero.
   const ring = fighter.player === undefined ? null : new THREE.Mesh(new THREE.RingGeometry(0.5 * model.size, 0.6 * model.size, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: PLAYER_COLORS[fighter.player], transparent: true, opacity: 0.75, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
@@ -77,8 +78,8 @@ export function createFighterView(fighter, index, scene, land) {
       const f = fighter;
       if (f.kind === 'villager' && close > REACH.villager) return;
       model.root.position.set(f.x, f.y, f.z);
-      // The whirlwind spins heroes round, but not their view.
-      model.root.rotation.y = f.yaw + (f.ride?.kind === 'whirl' ? Math.sin(Math.min(1, f.ride.t / 0.85) * Math.PI / 2) * Math.PI * 8 : 0);
+      // The hot spring turns heroes round in the air, but not their view.
+      model.root.rotation.y = f.yaw + (f.ride?.kind === 'spring' ? Math.sin(Math.min(1, f.ride.t / 0.85) * Math.PI / 2) * Math.PI * 4 : 0);
       // Heroes blink while briefly safe after a hit or a return.
       shown = model.root.visible = f.kind !== 'player' || f.down > 0 || f.safe === 0 || Math.floor(f.safe * 12) % 2 === 0;
       model.pose(f, dt, time);

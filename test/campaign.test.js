@@ -1,38 +1,48 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createLand } from '../src/land.js';
-import { createFighter, createWorld, step } from '../src/sim.js';
+import { PLACES } from '../src/atlas.js';
+import { biomes, createLand } from '../src/land.js';
+import { ROCK_HEARTS, createFighter, createWorld, step } from '../src/sim.js';
 import { board } from '../src/rides.js';
-import { createTask, gather, goalOf, stepQuests, talkTo } from '../src/quests.js';
-import { CHAPTERS, advance, createLessons, learn, lessonOf, openIn, taskOf } from '../src/campaign.js';
+import { QUESTS, WAVES, createQuests, createSiege, createTask, gather, goalOf, isFound, settle, stepQuests, talkTo } from '../src/quests.js';
+import { CHAPTERS, FRIENDS, advance, createLessons, firstPage, friendsIn, isBegun, learn, lessonOf, loadProgress, openIn, saveProgress, taskOf } from '../src/campaign.js';
+import { GATES, WALL } from '../src/town.js';
 import { ZONES } from '../src/zones.js';
 
 const land = createLand();
+const biomeAt = (x, z) => Object.entries(biomes(x, z)).sort((a, b) => b[1] - a[1])[0][0];
 const hero = (x, z, index = 0, y = land.height(x, z)) => createFighter('player', { x, y, z, yaw: 0 }, index);
 
-test('every chapter opens something new, has things to gather and monsters to beat in each new place, and in the end all is open', () => {
-  const played = CHAPTERS.map((c) => c.hero);
-  assert.deepEqual(played, [3, 2, 0, 1, null]);
-  assert.deepEqual(CHAPTERS.flatMap((c) => [...c.opens, ...(c.turn?.opens ?? [])]).sort(), [...ZONES].sort());
-  for (const { opens, turn, tasks } of CHAPTERS.slice(0, -1)) {
-    const biomes = [...opens, ...turn.opens].filter((zone) => !['town', 'hills'].includes(zone));
-    for (const biome of biomes) for (const hunt of [false, true]) assert.ok(tasks.some(([, b, thing]) => b === biome && (thing === null) === hunt), `${biome} ${hunt}`);
-    tasks.forEach(([, biome], i) => assert.equal(turn.opens.includes(biome), i >= turn.at));
+const STORY = CHAPTERS.flatMap(({ tasks }, chapter) => tasks.map((task, step) => ({ ...task, chapter, step })));
+const alone = (f, foes = []) => ({ fighters: [f, ...foes], events: [], shots: [], balloon: createWorld(land).balloon, land });
+
+test('there are things to gather and monsters to beat in each new place, and in the end all is open', () => {
+  assert.deepEqual(CHAPTERS.map((c) => c.hero), [3, 2, 0, 1, null]);
+  assert.deepEqual(openIn(CHAPTERS.length - 1).sort(), [...ZONES].sort());
+  const open = [];
+  for (const { opens = [], quest } of STORY) {
+    open.push(...opens);
+    if (quest && quest[1] !== 'meadow') assert.ok(open.includes(quest[1]), `${quest[1]} is still closed`);
   }
+  const biomes = [...new Set(QUESTS.map((q) => q.biome))].filter((b) => b !== 'meadow');
+  assert.equal(biomes.length, 10);
+  for (const biome of biomes) for (const hunt of [false, true]) assert.ok(STORY.some(({ quest }) => quest?.[1] === biome && (quest[2] === null) === hunt), `${biome} ${hunt}`);
   // Everything the adventure asks for is a quest of the valley too, and each chapter leads to the edge of the map.
-  for (const [i, { tasks }] of CHAPTERS.entries()) assert.ok(tasks.map((t) => createTask(...t)).every((q) => q.gives.length > 0) && (tasks.some((t) => createTask(...t).edge)), i);
-  assert.equal(openIn(CHAPTERS.length - 1), null);
+  for (const [i, { tasks }] of CHAPTERS.entries()) {
+    const wanted = tasks.filter((t) => t.quest).map((t) => createTask(...t.quest));
+    assert.ok(wanted.every((q) => q.gives.length > 0) && wanted.some((q) => q.edge), i);
+  }
 });
 
 test('nobody gets into a closed section, whatever they do', () => {
   let seed = 11;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let chapter = 0; chapter < CHAPTERS.length - 1; chapter++) {
-    land.gates.set(openIn(chapter));
-    const { start } = CHAPTERS[chapter];
+  // From where the players are when each chapter begins
+  const starts = [CHAPTERS[0].start, PLACES.hollow, FRIENDS[2], FRIENDS[0]];
+  starts.forEach(({ x, z, under = x === PLACES.hollow.x }, chapter) => {
+    land.gates.set(openIn(chapter, 0));
     for (let i = 0; i < 24; i++) {
-      const f = hero(start.x, start.z, i % 4, land.height(start.x, start.z, start.under) + 0.1);
-      const world = { fighters: [f], events: [], shots: [], balloon: createWorld(land).balloon, land };
+      const f = hero(x + 1, z + 2.4, i % 4, land.height(x + 1, z + 2.4, under) + 0.1), world = alone(f);
       f.yaw = random() * 7;
       for (let t = 0; t < 60 * 60; t++) {
         f.hearts = 3;
@@ -41,32 +51,37 @@ test('nobody gets into a closed section, whatever they do', () => {
         assert.ok(land.gates.isOpen(f.x, f.y, f.z), `chapter ${chapter}: got to ${f.x.toFixed()} ${f.y.toFixed()} ${f.z.toFixed()}`);
       }
     }
-  }
+  });
   land.gates.set(null);
 });
 
-test('the whole adventure can be played by following the arrow', () => {
-  const progress = { chapter: 0, step: 0 };
+test('the whole adventure can be walked by following the arrow, without ever being carried on', () => {
+  const progress = firstPage();
   const world = createWorld(land);
   const villagers = world.fighters.filter((f) => f.kind === 'villager');
-  const f = hero(0, 0);
+  const { start } = CHAPTERS[0];
+  const f = hero(start.x, start.z, 3);
   for (let next = ''; next !== 'end';) {
-    const { hero: index, start } = CHAPTERS[progress.chapter];
     land.gates.set(openIn(progress.chapter, progress.step));
-    if (progress.step === 0 && start) Object.assign(f, createFighter('player', { ...start, y: land.height(start.x, start.z, start.under) }, index));
-    const quest = taskOf(progress);
-    const alone = { fighters: [f], events: [], shots: [], balloon: createWorld(land).balloon, land };
+    const quest = taskOf(progress), small = alone(f);
+    if (quest.battle) quest.foes = WAVES.flatMap((_, wave) => createSiege(wave, land)).map((spawn) => createFighter('rock', spawn));
     const name = `chapter ${progress.chapter + 1}, quest ${progress.step + 1}`;
-    let before = null, aside = 0, turn = 1.2;
-    for (let t = 0; t < 300 * 60 && quest.state !== 'done'; t++) {
-      gather([quest], [f], land);
+    let before = null, aside = 0, turn = 1.2, over = false;
+    for (let t = 0; t < 400 * 60 && !over; t++) {
+      if (quest.items || quest.thing) gather([quest], [f], land);
       f.hearts = 3;
       const goal = goalOf([quest], f, world.fighters, land);
       if (!goal) break;
-      if (goal.dist < 2.5) {
+      if (quest.find !== undefined) over = isFound(quest, [f], land);
+      else if (goal.dist < 2.5) {
         const giver = villagers[quest.giver];
-        if (quest.state !== 'active' && Math.abs(giver.y - f.y) < 2) talkTo(quest);
-        else if (!quest.thing) {
+        if (quest.battle) {
+          quest.foes.find((r) => r.down === 0 && r.x === goal.x && r.z === goal.z).down = 60;
+          over = quest.foes.every((r) => r.down > 0);
+        } else if (quest.state !== 'active' && Math.abs(giver.y - f.y) < 2) {
+          talkTo(quest);
+          over = quest.state === 'done';
+        } else if (!quest.thing) {
           const rock = world.fighters.find((r) => r.kind === 'rock' && r.x === goal.x && r.z === goal.z);
           if (!rock) world.fighters.forEach((r) => { if (r.kind === 'rock') r.down = 0; }); // all of them are heaps, and this is the campfire
           else {
@@ -84,22 +99,78 @@ test('the whole adventure can be played by following the arrow', () => {
         before = { x: f.x, z: f.z };
       }
       f.yaw = Math.atan2(f.x - goal.via.x, f.z - goal.via.z) + (aside-- > 0 ? turn : 0);
-      if (land.gates.has('sky') && goal.y > 30 && f.y < 30) board(alone, f);
-      step(alone, new Map([[f, { x: 0, y: -1 }]]), 1 / 60);
+      if (goal.y > 30 && !land.aloft(f.x, f.y, f.z)) board(small, f);
+      step(small, new Map([[f, { x: 0, y: -1 }]]), 1 / 60);
     }
-    assert.equal(quest.state, 'done', `${name}: ${quest.state} ${quest.done}/${quest.need}, stuck at ${f.x.toFixed()} ${f.y.toFixed()} ${f.z.toFixed()}`);
+    assert.ok(over, `${name}: ${quest.state} ${quest.done}/${quest.need}, stuck at ${f.x.toFixed()} ${f.y.toFixed()} ${f.z.toFixed()}`);
     next = advance(progress);
   }
-  assert.ok(land.aloft(f.x, f.y, f.z), 'it ends with the owls');
+  assert.ok(Math.hypot(f.x, f.z) < 45, 'it ends at the castle');
   land.gates.set(null);
 });
 
-test('nothing goes up to the island while it is closed', () => {
-  land.gates.set(openIn(1));
-  const [whirl] = land.ways.whirl, [balloon] = land.ways.balloon;
-  for (const [x, z] of [[whirl.x, whirl.z], [balloon.x + 1.5, balloon.z]]) {
-    const f = hero(x, z);
-    const world = { fighters: [f], events: [], shots: [], balloon: createWorld(land).balloon, land };
+test('the last battle has one monster from every biome: the ones from above at their own gates, the others inside', () => {
+  const foes = WAVES.map((_, wave) => createSiege(wave, land));
+  assert.deepEqual(foes.flat().map((s) => s.biome).sort(), Object.keys(ROCK_HEARTS).filter((b) => b !== 'meadow').sort());
+  const at = ({ x, z }) => (Math.atan2(z, x) * 180) / Math.PI;
+  foes[0].forEach((s) => {
+    assert.ok(Math.hypot(s.x, s.z) > WALL.r && GATES.some((g) => Math.abs(((at(s) - g + 540) % 360) - 180) < 1));
+    assert.equal(biomeAt(s.x * 2.2, s.z * 2.2), s.biome);
+  });
+  for (const s of foes.slice(1).flat()) assert.ok(Math.hypot(s.x, s.z) < WALL.r - 5);
+  for (const s of foes.flat()) assert.ok(!land.solid(s.x, land.height(s.x, s.z) + 1, s.z, 0.8), s.biome);
+  assert.equal(foes.flat().filter((s) => s.giant).length, 1);
+  // They come into the town, where other monsters never go.
+  const f = hero(26, 0), [spawn] = foes[0], rock = createFighter('rock', spawn), world = alone(f, [rock]);
+  for (let t = 0; t < 12 * 60; t++) { f.hearts = 3; step(world, new Map(), 1 / 60); }
+  assert.ok(Math.hypot(rock.x - f.x, rock.z - f.z) < 6, `at ${rock.x.toFixed()} ${rock.z.toFixed()}`);
+});
+
+test('the quests on the side only come from open places, and only lead to open places', () => {
+  for (const { chapter, step: at } of STORY) {
+    land.gates.set(openIn(chapter, at));
+    const isOpen = (biome) => land.gates.has(biome === 'meadow' ? 'hills' : biome);
+    for (const quest of createQuests()) {
+      const offered = settle(quest, isOpen);
+      assert.equal(offered, quest.turns.some((q) => isOpen(q.biome)));
+      if (offered) assert.ok(isOpen(quest.biome));
+    }
+  }
+  land.gates.set(null);
+});
+
+test('with another hero in the lead, that one and Muddletop change places', () => {
+  for (let lead = 0; lead < 4; lead++) {
+    const progress = firstPage(lead, true), found = [];
+    for (let next = ''; next !== 'end'; next = advance(progress)) {
+      const { find } = taskOf(progress);
+      if (find !== undefined) found.push(find);
+    }
+    assert.deepEqual([lead, ...found].sort(), [0, 1, 2, 3]);
+    assert.deepEqual(friendsIn({ chapter: 4, step: 0, lead }), [lead, ...found]);
+  }
+});
+
+test('an adventure that was begun can be continued, also one from before the map grew', () => {
+  const kept = new Map();
+  globalThis.localStorage = { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value) };
+  assert.ok(!isBegun(loadProgress()));
+  const spot = { x: 1, y: 2, z: 3, yaw: 0 };
+  saveProgress({ ...firstPage(1, true), chapter: 2, step: 3, spot, done: true });
+  assert.deepEqual(loadProgress(), { chapter: 2, step: 3, spot, lead: 1, again: true, done: true });
+  assert.ok(isBegun(loadProgress()));
+  kept.set('perimeter-campaign', '{"chapter":3,"step":2,"done":false}');
+  assert.deepEqual(loadProgress(), { ...firstPage(), chapter: 3, done: false });
+  kept.set('perimeter-campaign', 'nonsense');
+  assert.ok(!isBegun(loadProgress()));
+  delete globalThis.localStorage;
+});
+
+test('nothing goes up to the islands while they are closed', () => {
+  land.gates.set(openIn(1, 1));
+  const [spring] = land.ways.spring, [balloon] = land.ways.balloon;
+  for (const [x, z] of [[spring.x, spring.z], [balloon.x + 1.5, balloon.z]]) {
+    const f = hero(x, z), world = alone(f);
     assert.equal(board(world, f), false);
     for (let t = 0; t < 120; t++) step(world, new Map(), 1 / 60);
     assert.equal(f.ride, null);

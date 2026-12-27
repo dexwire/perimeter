@@ -6,23 +6,24 @@ import { mix, noise, smooth } from './noise.js';
 // r: half the width. h: height in the middle. y: the floor. kind: how it looks. zone: the section of the map, see zones.js.
 export const ROOMS = [
   // Below the desert: the kobolds and their neighbours
-  { name: 'crystal', kind: 'crystal', zone: 'crystal', x: 98, z: -44, r: 22, y: -12, h: 13 },
-  { name: 'colony', kind: 'colony', zone: 'crystal', x: 128, z: 6, r: 15, y: -7, h: 8 },
-  { name: 'mine', kind: 'colony', zone: 'crystal', x: 150, z: -34, r: 11, y: -9, h: 7 },
+  { name: 'crystal', kind: 'crystal', zone: 'crystal', x: 129.3, z: -35.7, r: 22, y: -12, h: 13 },
+  { name: 'colony', kind: 'colony', zone: 'crystal', x: 155.1, z: 16.6, r: 15, y: -7, h: 8 },
+  { name: 'mine', kind: 'colony', zone: 'crystal', x: 180.3, z: -21.4, r: 11, y: -9, h: 7 },
   // Below Frostpeak
-  { name: 'icecave', kind: 'icecave', zone: 'icecave', x: 16, z: -116, r: 22, y: -2, h: 14 },
-  { name: 'gallery', kind: 'icecave', zone: 'icecave', x: -30, z: -144, r: 13, y: 2, h: 9 },
+  { name: 'icecave', kind: 'icecave', zone: 'icecave', x: 91.8, z: -112.1, r: 22, y: -2, h: 14 },
+  { name: 'gallery', kind: 'icecave', zone: 'icecave', x: 68.5, z: -160.6, r: 13, y: 2, h: 9 },
   // Below the forest
-  { name: 'shrooms', kind: 'shrooms', zone: 'shrooms', x: -112, z: -62, r: 22, y: -10, h: 12 },
-  { name: 'grove', kind: 'shrooms', zone: 'shrooms', x: -152, z: -34, r: 12, y: -8, h: 8 },
+  { name: 'shrooms', kind: 'shrooms', zone: 'shrooms', x: -146.7, z: -53.2, r: 22, y: -10, h: 12 },
+  // Home of a small tribe of gnomes
+  { name: 'grove', kind: 'shrooms', zone: 'shrooms', x: -181.9, z: -19.3, r: 13, y: -8, h: 9 },
   // Below the crater of Cinder Mountain
-  { name: 'magma', kind: 'magma', zone: 'magma', x: 31, z: 116, r: 22, y: 0, h: 14 },
-  { name: 'furnace', kind: 'magma', zone: 'magma', x: 64, z: 130, r: 11, y: -6, h: 7 },
+  { name: 'magma', kind: 'magma', zone: 'magma', x: -25.7, z: 145.8, r: 22, y: 0, h: 14 },
+  { name: 'furnace', kind: 'magma', zone: 'magma', x: -1.7, z: 172.4, r: 11, y: -6, h: 7 },
 ];
 // Lava on the floor of a cavern, measured from its middle. fall: more of it pours down from the ceiling.
 const LAKES = [
-  { room: 'magma', x: -10.5, z: 5, r: 4.6, fall: true }, { room: 'magma', x: 9, z: -9.5, r: 3.8 }, { room: 'magma', x: 8, z: 12, r: 3.4, fall: true }, { room: 'magma', x: -9, z: -9.5, r: 2.8 },
-  { room: 'furnace', x: 1, z: 5, r: 2.6, fall: true },
+  { room: 'magma', x: -11.6, z: 0.1, r: 4.6, fall: true }, { room: 'magma', x: 12.2, z: -4.8, r: 3.8 }, { room: 'magma', x: 2.2, z: 14.3, r: 3.4, fall: true }, { room: 'magma', x: -4.2, z: -12.4, r: 2.8 },
+  { room: 'furnace', x: -1.2, z: 5, r: 2.6, fall: true },
 ];
 // The gnomes have a tunnel of their own, from an opening in the trunk of their oak.
 const { treehouse: TREE } = PLACES;
@@ -33,45 +34,45 @@ const ZONES = [...new Set(ROOMS.map((r) => r.zone))];
 // x, z: the middle of the opening. dx, dz: the way in.
 const opening = (x, z, tx, tz, r) => { const l = Math.hypot(tx - x, tz - z); return { x, z, dx: (tx - x) / l, dz: (tz - z) / l, r }; };
 export const MOUTHS = [
-  { ...opening(22, -76, 19, -87, 2.9), look: 'snow', zone: 'icecave' },
-  { ...opening(84, 8, 86, -4, 2.9), look: 'desert', zone: 'crystal' },
-  { ...opening(104, 32, 111, 23, 1.75), look: 'kobold', zone: 'crystal' },
-  { ...opening(154, 28, 147, 19, 1.75), look: 'kobold', zone: 'crystal' },
-  { ...opening(-54, -122, -45, -128, 2.9), look: 'snow', zone: 'icecave' },
-  { ...opening(-68, -42, -80, -43, 2.9), look: 'forest', zone: 'shrooms' },
-  { ...opening(-138, -6, -145, -16, 2.9), look: 'forest', zone: 'shrooms' },
-  { ...opening(24, 70, 28, 92, 2.9), look: 'volcano', zone: 'magma' },
-  { ...opening(30, 168, 31, 150, 2.9), look: 'volcano', zone: 'magma' },
-  { ...opening(80, 118, 70, 122, 2.2), look: 'volcano', zone: 'magma' },
+  { ...opening(75.1, -75.2, 78.6, -86.1, 2.9), look: 'snow', zone: 'icecave' },
+  { ...opening(111, 14.9, 114, 3.2, 2.9), look: 'desert', zone: 'crystal' },
+  { ...opening(129, 40.5, 136.7, 32.1, 1.75), look: 'kobold', zone: 'crystal' },
+  { ...opening(179.1, 40.7, 172.9, 31.1, 1.75), look: 'kobold', zone: 'crystal' },
+  { ...opening(36.4, -155.2, 47.2, -155.3, 2.9), look: 'snow', zone: 'icecave' },
+  { ...opening(-100.1, -40.2, -112.1, -39.3, 2.9), look: 'forest', zone: 'shrooms' },
+  { ...opening(-163.8, 6.2, -172.2, -2.6, 2.9), look: 'forest', zone: 'shrooms' },
+  { ...opening(-12.6, 101.2, -18.3, 122.8, 2.9), look: 'volcano', zone: 'magma' },
+  { ...opening(-48.6, 192.5, -40.1, 176.6, 2.9), look: 'volcano', zone: 'magma' },
+  { ...opening(17.9, 168.3, 7.1, 167.7, 2.2), look: 'volcano', zone: 'magma' },
   { ...opening(...inTrunk(TRUNK_DOOR.out), TREE.x, TREE.z, TRUNK_DOOR.r), look: 'oak', zone: 'shrooms' },
 ];
 // from and to: number of a mouth, or the name of a room. Heights in between are spread evenly.
 // dip: how far down it is at the first corner already.
 const TUNNELS = [
-  { from: 0, to: 'icecave', r: 2.9, h: 5.2, via: [[19, -87]] },
-  { from: 1, to: 'crystal', r: 2.9, h: 5.2, via: [[86, -4], [79, -17]] },
-  { from: 2, to: 'colony', r: 1.75, h: 3.1, via: [[111, 23]] },
-  { from: 3, to: 'colony', r: 1.75, h: 3.1, via: [[147, 19]] },
-  { from: 4, to: 'gallery', r: 2.9, h: 5.2, via: [[-45, -128]] },
-  { from: 5, to: 'shrooms', r: 2.9, h: 5.2, via: [[-80, -43], [-90, -50]] },
-  { from: 6, to: 'grove', r: 2.9, h: 5.2, via: [[-145, -16]] },
-  { from: 'colony', to: 'crystal', r: 2.1, h: 3.8, via: [[120, -14], [115, -26]] },
-  { from: 'colony', to: 'mine', r: 2.1, h: 3.8, via: [[141, -9], [148, -19]] },
-  { from: 'mine', to: 'crystal', r: 2.1, h: 3.8, via: [[134, -42], [124, -40]] },
-  { from: 'gallery', to: 'icecave', r: 2.9, h: 5, via: [[-14, -138], [-4, -130]] },
-  { from: 'grove', to: 'shrooms', r: 2.9, h: 5, via: [[-140, -46]] },
-  { from: 7, to: 'magma', r: 2.9, h: 5.2, via: [[27, 85]] },
-  { from: 8, to: 'magma', r: 2.9, h: 5.2, via: [[31, 152]] },
-  { from: 9, to: 'furnace', r: 2.2, h: 4, via: [[74, 122]] },
-  { from: 'furnace', to: 'magma', r: 2.9, h: 5, via: [[53, 124]] },
+  { from: 0, to: 'icecave', r: 2.9, h: 5.2, via: [[78.6, -86.1]] },
+  { from: 1, to: 'crystal', r: 2.9, h: 5.2, via: [[114, 3.2], [108.1, -10.4]] },
+  { from: 2, to: 'colony', r: 1.75, h: 3.1, via: [[136.7, 32.1]] },
+  { from: 3, to: 'colony', r: 1.75, h: 3.1, via: [[172.9, 31.1]] },
+  { from: 4, to: 'gallery', r: 2.9, h: 5.2, via: [[47.2, -155.3]] },
+  { from: 5, to: 'shrooms', r: 2.9, h: 5.2, via: [[-112.1, -39.3], [-123.1, -44.7]] },
+  { from: 6, to: 'grove', r: 2.9, h: 5.2, via: [[-172.2, -2.6]] },
+  { from: 'colony', to: 'crystal', r: 2.1, h: 3.8, via: [[148.7, -4], [144.8, -16.4]] },
+  { from: 'colony', to: 'mine', r: 2.1, h: 3.8, via: [[169.3, 2.7], [177.1, -6.6]] },
+  { from: 'mine', to: 'crystal', r: 2.1, h: 3.8, via: [[165, -30.7], [154.9, -29.6]] },
+  { from: 'gallery', to: 'icecave', r: 2.9, h: 5, via: [[78.7, -146.8], [82.7, -134.7]] },
+  { from: 'grove', to: 'shrooms', r: 2.9, h: 5, via: [[-171.9, -33]] },
+  { from: 7, to: 'magma', r: 2.9, h: 5.2, via: [[-16.3, 116]] },
+  { from: 8, to: 'magma', r: 2.9, h: 5.2, via: [[-40.9, 178.5]] },
+  { from: 9, to: 'furnace', r: 2.2, h: 4, via: [[10.7, 169.4]] },
+  { from: 'furnace', to: 'magma', r: 2.9, h: 5, via: [[-9.1, 162.4]] },
   // Down through the trunk, below the roots
-  { from: 10, to: 'shrooms', r: TRUNK_DOOR.r, h: 3, dip: 5, via: [inTrunk(-3.7), [-105, -97], [-112, -89]] },
+  { from: 10, to: 'shrooms', r: TRUNK_DOOR.r, h: 3, dip: 5, via: [inTrunk(-3.7), [-145.1, -88.8], [-150.8, -79.8]] },
   // The long way from the ice to the crystals
-  { from: 'icecave', to: 'crystal', r: 2.9, h: 5, via: [[42, -106], [66, -90], [80, -68]], door: 1 },
+  { from: 'icecave', to: 'crystal', r: 2.9, h: 5, via: [[108, -92], [118, -68]], door: 1 },
 ];
 
 const STEP = 0.5;
-const BOX = { x0: -186, x1: 186, z0: -176, z1: 190 };
+const BOX = { x0: -212, x1: 208, z0: -186, z1: 208 };
 const ROOF = 1.2; // least thickness of the ground over a ceiling
 const REACH = 14; // metres around the caves that matter
 const NOWHERE = { d: 99, floor: 0, ceil: 0, roofed: false, inside: 0 };

@@ -1,8 +1,8 @@
-// The castle town in the middle of the valley: the wall with its five gates, the castle, the houses, and who lives there.
+// The castle town in the middle of the valley: the wall with its seven gates, the castle, the houses, and who lives there.
 // Only where things are. No drawing: masonry.js has the models.
 
-/** Angles of the gates, in degrees from east over south: desert, volcano, hills, forest, snow. */
-const GATES = [-5, 90, 140, 208, 302];
+/** Angles of the gates, in degrees from east over south: desert, canyon, volcano, hills, forest, swamp, snow. */
+export const GATES = [0, 51, 100, 149, 199, 250, 303];
 /** r: metres from the well. top: height of the walk. gate: half the width of a gate. */
 export const WALL = { r: 37, deep: 2.2, top: 4.6, gate: 3.4, arch: 3.9, tower: 2, step: 0.28, tread: 0.55, wide: 1.5 };
 /** The castle: its hall is open to the south. */
@@ -11,9 +11,13 @@ export const KEEP = { x: 0, z: -25, w: 17, d: 12, thick: 1.2, arch: 2.7, bottom:
 export const MIRROR = { x: 5.4, z: -23.2, yaw: Math.PI / 2, r: 1, up: 0.18, glass: 1.35 };
 
 const RAD = Math.PI / 180;
-const HOUSES = [-31, 22, 45, 67, 114, 164, 185, 233];
+const HOUSES = [-31, 17, 34, 68, 83, 124, 174, 225];
 
 /** People of the town, numbered after everyone else in land.js. See PEOPLE in villagers.js and the quests. */
+/** The trophies stand along the walls of the hall: one for each hero, and the one for all quests across from the mirror. See trophies.js. */
+const TROPHIES = [[-6.3, -26.1], [6.3, -26.1], [-6.3, -28.6], [6.3, -28.6], [-6.1, -23.4]];
+export const PLINTH = { r: 0.46, up: 0.9 };
+
 const PEOPLE = [
   { x: 0, z: -27.6, y: 0.56, yaw: Math.PI, folk: 'gnome', stays: true }, // the king
   { x: 6.2, z: -3.4, folk: 'goblin', roam: 1.5 }, // captain of the guard
@@ -21,8 +25,8 @@ const PEOPLE = [
   { x: -18.5, z: 5.5, folk: 'owl', roam: 2 }, // the scholar
   { x: 10.6, z: -7, folk: 'gnome', roam: 1.5 }, // the cook
   { x: -4, z: 17, folk: 'goblin', roam: 3 },
-  { x: 5.2, z: 31, yaw: Math.PI, folk: 'kobold', stays: true }, // guards at the south gate
-  { x: -5.2, z: 31, yaw: Math.PI, folk: 'goblin', stays: true },
+  { x: -0.3, z: 31.4, yaw: Math.PI, folk: 'kobold', stays: true }, // guards at the south gate
+  { x: -10.5, z: 29.6, yaw: Math.PI, folk: 'goblin', stays: true },
   { x: 24, z: -6.4, folk: 'gnome', roam: 4 },
   { x: -23, z: -4, folk: 'kobold', roam: 5 },
   { x: 20.5, z: 10, folk: 'owl', roam: 2 },
@@ -33,6 +37,13 @@ const PEOPLE = [
   { x: -10.3, z: 8.9, yaw: -2.2, folk: 'gnome', stays: true, shop: ['face', 'neck'] },
   { x: 12.7, z: 14.3, yaw: 2.4, folk: 'owl', stays: true, shop: ['trail'] },
 ];
+
+/** Puts up what the trophies stand on. Returns the spots, on the floor. */
+export const layTrophies = (put) => TROPHIES.map(([x, z], i) => {
+  const yaw = x < 0 ? -Math.PI / 2 : Math.PI / 2; // they look into the hall
+  const y = put({ kind: 'plinth', x, z, yaw, seed: i }, { r: PLINTH.r, tall: PLINTH.up + 1.2 });
+  return { x, y, z, yaw };
+});
 
 /** Puts the mirror into the hall. Comes after everything else, so that nothing else in the valley moves. */
 export function layMirror(put, colliders) {
@@ -106,10 +117,10 @@ export function layTown(put, colliders) {
 
   // The market. The first three stalls are shops: hats, things for the face and neck, and trails.
   for (const [sx, sz, yaw, seed] of [[-8.5, -8, 0.8, 0], [-12.5, 9, 2.19, 4], [13, 16.5, -2.47, 5], [8.5, -9.5, -0.7, 1], [15.5, 7, -2.1, 2], [-16.5, 3.5, 1.7, 3]]) put({ kind: 'stall', x: sx, z: sz, yaw, seed }, { w: 3, d: 1.5, yaw, tall: 1.05 });
-  for (const [bx, bz, s] of [[13.2, 9.8, 1], [14, 10.8, 0.8], [-17.8, 6.2, 0.9], [-11.5, -10.4, 0.9], [20.6, -9.6, 1], [21.5, -8.9, 0.75], [-28.6, 9, 0.9]]) put({ kind: 'barrel', x: bx, z: bz, scale: s }, { r: 0.45 * s, tall: s });
+  for (const [bx, bz, s] of [[13.2, 9.8, 1], [14, 10.8, 0.8], [-17.8, 6.2, 0.9], [-11.5, -10.4, 0.9], [20.6, -9.6, 1], [21.5, -8.9, 0.75], [-29.5, -2, 0.9]]) put({ kind: 'barrel', x: bx, z: bz, scale: s }, { r: 0.45 * s, tall: s });
   for (const [lx, lz] of [[-6, 6], [6, 6], [-6, -4.5], [4.5, -9], [-19, 8], [19.5, 2], [-4.4, 21], [4.4, 21], [-20, -14], [16, -19]]) put({ kind: 'lantern', x: lx, z: lz, yaw: 0 }, { r: 0.18 });
   for (const s of [-1, 1]) for (const bz of [-12.5, -16.5]) put({ kind: 'banner', x: s * 4.2, z: bz, yaw: 0, seed: bz < -15 ? 1 : 0 }, { r: 0.18 });
-  for (const [tx, tz, s] of [[-10.5, -17.5, 0.7], [12.5, -17, 0.72], [-22, 13, 0.75], [10.5, 26, 0.72], [-11, 28.5, 0.7], [29.8, 2.6, 0.7]]) put({ kind: 'tree', x: tx, z: tz, scale: s, seed: Math.abs(Math.round(tx)) % 4 }, { r: 0.35 * s });
+  for (const [tx, tz, s] of [[-17.5, -20, 0.7], [12.5, -17, 0.72], [-27, 9.5, 0.75], [28.5, 13.5, 0.72], [-13, 28.5, 0.7], [30, -8, 0.7]]) put({ kind: 'tree', x: tx, z: tz, scale: s, seed: Math.abs(Math.round(tx)) % 4 }, { r: 0.35 * s });
 
   return { houses, drum: { x: 12.6, z: -23.5, speed: 19.5 }, people: PEOPLE.map((p, i) => ({ yaw: i * 1.9, ...p })) };
 }

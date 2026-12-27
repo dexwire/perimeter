@@ -56,7 +56,7 @@ export function createMinimap(element, survey, caves, radius) {
         for (let i = 0; i < size; i += step) if (!gates.isOpenOutside(at(i), at(j))) ctx.fillRect(i, j, step, step);
       }
     },
-    /** marks: [{ x, z, sign }], emoji for quests and the shop. */
+    /** marks: [{ x, z, sign, main }], emoji for quests and the shop. main: belongs to the adventure. */
     update(players, wanted) {
       for (let i = 0; i < Math.max(wanted.length, marks.length); i++) {
         if (!marks[i]) {
@@ -67,6 +67,7 @@ export function createMinimap(element, survey, caves, radius) {
         marks[i].hidden = !mark;
         if (!mark) continue;
         if (marks[i].textContent !== mark.sign) marks[i].textContent = mark.sign;
+        marks[i].className = mark.main ? 'main' : '';
         marks[i].style.left = at(mark.x);
         marks[i].style.top = at(mark.z);
       }

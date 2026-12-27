@@ -7,6 +7,7 @@ import { ITEMS } from '../src/cosmetics.js';
 import { createLand } from '../src/land.js';
 import { QUESTS, createQuests, createTask, stepQuests, talkTo } from '../src/quests.js';
 import { hintOf, isUnlocked, pictureOf, unlock } from '../src/unlocks.js';
+import { GRAND, award, isWon, questsDone, wordsFor } from '../src/trophies.js';
 import { buy, choose } from '../src/wallet.js';
 
 const { villagers } = createLand();
@@ -27,7 +28,7 @@ test('creatures are unlocked by their own people, the smallest size by a gnome, 
 });
 
 test('the adventure alone unlocks every creature, weapon but the hammer, special move and size', () => {
-  const won = new Set(CHAPTERS.flatMap((c) => c.tasks).flatMap((t) => createTask(...t).gives));
+  const won = new Set(CHAPTERS.flatMap((c) => c.tasks).filter((t) => t.quest).flatMap((t) => createTask(...t.quest).gives));
   for (const { id } of EXTRAS) if (!id.startsWith('color') && id !== 'weapon:1') assert.ok(won.has(id), id);
 });
 
@@ -67,4 +68,15 @@ test('a villager with several quests has them one after the other', () => {
     assert.equal(quest.state, 'open');
   }
   assert.ok(seen[0] !== seen[1] && seen[0] === seen.at(-1));
+});
+
+test('there is a trophy for each hero who made it through the adventure, and one for doing every quest', () => {
+  assert.ok([0, 1, 2, 3, GRAND].every((i) => !isWon(i)));
+  award(2);
+  assert.deepEqual([0, 1, 2, 3].map(isWon), [false, false, true, false]);
+  QUESTS.slice(1).forEach(unlock);
+  assert.ok(!isWon(GRAND) && questsDone() === QUESTS.length - 1);
+  assert.equal(wordsFor(GRAND), `📜 ${QUESTS.length - 1} / ${QUESTS.length}`);
+  unlock(QUESTS[0]);
+  assert.ok(isWon(GRAND));
 });

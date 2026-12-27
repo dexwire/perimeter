@@ -70,8 +70,8 @@ export function createTheater(element, { land, scene, effects, shots, audio, her
     get playing() { return play !== null; },
     /** What the picture is about, for light and shadow. cut: right after a cut, when the light changes at once. */
     focus: { x: 0, y: 0, z: 0, cut: true },
-    /** begin: opens the new part of the map, always called once. done: what comes after. */
-    show(name, begin, done) {
+    /** lead: the hero the story is about. begin: opens the new part of the map, always called once. done: what comes after. */
+    show(name, begin, done, lead) {
       const act = {
         open,
         shake: (power) => { shake = Math.max(shake, power); },
@@ -79,7 +79,7 @@ export function createTheater(element, { land, scene, effects, shots, audio, her
         gold: (at) => effects.pay(at),
         boom: (at) => play.scene.world.events.push({ type: 'boom', ...at }),
       };
-      const film = createScene(name, land, { actors: heroes.map((h) => h.fighter), act });
+      const film = createScene(name, land, { actors: heroes.map((h) => h.fighter), act, lead });
       const giants = Object.values(film.cast).filter((a) => a.fighter.kind === 'rock').map((actor) => ({ actor, view: createFighterView(actor.fighter, 1, scene, land) }));
       play = { scene: film, begin, done, giants, opened: false, ready: new Set(), held: new Map() };
       cut = -1;

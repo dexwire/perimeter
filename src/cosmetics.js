@@ -24,6 +24,11 @@ const HATS = {
       kit.add(ball(8, 6), i % 4 === 2 ? '#c4703c' : GOLD, { at: [x * 1.22, 0.08, z * 1.22], scale: 0.1 });
     }
   },
+  furhat(kit) {
+    kit.add(lathe([[1.0, -0.1], [1.02, 0.35], [0.8, 0.8], [0.001, 0.95]], 24), '#7a4a34', { finish: 'cloth', top: '#a8704a' });
+    for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; kit.add(ball(9, 7), '#f6f0e4', { at: [Math.sin(a) * 1.02, 0.06, Math.cos(a) * 1.02], scale: 0.27, finish: 'cloth', top: '#ffffff' }); }
+    kit.add(ball(12, 8), '#f6f0e4', { at: [0, 1.05, 0], scale: 0.26, finish: 'cloth' });
+  },
   cowboy(kit) {
     const felt = '#a06a3c';
     kit.add(lathe([[0.9, 0], [1.3, -0.03], [1.62, 0.06], [1.85, 0.3]], 32), felt, { scale: [1, 1, 0.86], finish: 'cloth', top: '#c48c58' });
@@ -207,6 +212,18 @@ function scarf({ neck: { y, r, front } }) {
   return kit;
 }
 
+// What the goblins in the snow wear: a warm coat that hangs from a thick collar of fur, open in front
+function coat({ neck: { y, r, front } }) {
+  const kit = new Kit(), wide = Math.max(r, -front * 0.95), low = y * 0.36, gap = 0.55;
+  const skirt = (more) => new THREE.LatheGeometry([[wide * 2.05 + more, low], [wide * 1.95 + more, y * 0.6], [wide * 1.75 + more, y * 0.82], [wide * 1.1 + more, y + 0.01]].map(([a, b]) => new THREE.Vector2(a, b)), 22, Math.PI + gap / 2, Math.PI * 2 - gap);
+  kit.add(skirt(0.012), '#7a4a34', { top: '#a8704a', finish: 'cloth' }).add(skirt(-0.012), '#e8dcc8', { finish: 'cloth' });
+  const fur = (x, up, z, s) => kit.add(ball(9, 7), '#f6f0e4', { at: [x, up, z], scale: [s, s * 0.9, s], finish: 'cloth', top: '#ffffff' });
+  for (let i = 0; i < 15; i++) { const a = (i / 15) * Math.PI * 2; fur(Math.sin(a) * wide * 1.12, y + 0.015, -Math.cos(a) * wide * 1.12, 0.066); }
+  for (let i = 0; i <= 24; i++) { const a = Math.PI + gap / 2 + (i / 24) * (Math.PI * 2 - gap); fur(Math.sin(a) * wide * 2.08, low, Math.cos(a) * wide * 2.08, 0.05); }
+  for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { const t = i / 6, a = Math.PI + (s * gap) / 2, k = wide * (2.05 - 0.9 * t ** 2); fur(Math.sin(a) * k, low + (y - low) * t, Math.cos(a) * k, 0.042); }
+  return kit;
+}
+
 // slot: hat, face, neck or trail. One of each can be worn. Trails are drawn by effects.js.
 export const ITEMS = [
   { id: 'party', slot: 'hat', icon: '🎉', price: 20, build: hat('party') },
@@ -244,7 +261,10 @@ export const ITEMS = [
   { id: 'bolts', slot: 'trail', icon: '⚡', price: 70 },
 ];
 
-export const itemById = (id) => ITEMS.find((item) => item.id === id);
+// Clothes that only villagers have. Nobody sells them.
+const CLOTHES = [{ id: 'coat', slot: 'neck', build: coat }, { id: 'furhat', slot: 'hat', build: hat('furhat') }];
+
+export const itemById = (id) => [...ITEMS, ...CLOTHES].find((item) => item.id === id);
 /** For the goods on the shop's stall. */
 export const hatKit = (name) => {
   const kit = new Kit();

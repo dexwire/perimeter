@@ -121,6 +121,38 @@ Object.assign(MODELS, {
   },
 });
 
+// From the swamp and the canyon
+Object.assign(MODELS, {
+  frog: () => new Kit()
+    .add(ball(20, 14), '#4f9a3c', { at: [0, 0, 0.02], scale: [0.25, 0.19, 0.28], top: '#a8d85c' })
+    .add(ball(16, 12), '#5fae44', { at: [0, 0.1, -0.2], scale: [0.21, 0.14, 0.17], top: '#b8e468' })
+    .add(ball(12, 8), '#fbf4e2', { at: [0.11, 0.24, -0.22], scale: 0.075, mirror: true }).add(ball(10, 8), '#22301c', { at: [0.12, 0.25, -0.285], scale: 0.036, mirror: true })
+    .add(limb([[-0.14, 0.06, -0.34], [0, 0.03, -0.38], [0.14, 0.06, -0.34]], [0.012, 0.016, 0.012], 5), '#2f5a24')
+    .add(limb([[0.18, -0.02, 0.16], [0.36, 0.06, 0.02], [0.26, -0.17, -0.02], [0.4, -0.18, -0.16]], [0.09, 0.07, 0.04, 0.05], 8), '#4f9a3c', { top: '#a8d85c', mirror: true })
+    .add(limb([[0.15, -0.04, -0.18], [0.21, -0.17, -0.26]], [0.05, 0.05], 7), '#4f9a3c', { mirror: true }),
+  lily: () => {
+    const kit = new Kit().add(rod(0.36, 0.34, 0.04, 26), '#4f8a3f', { at: [0, -0.16, 0], top: '#8fbf58' });
+    for (let row = 0; row < 3; row++) for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + row * 0.4, out = 0.22 - row * 0.07;
+      kit.add(ball(10, 8), ['#f08ab8', '#f8b8d4', '#fff0f6'][row], { at: [Math.cos(a) * out, -0.06 + row * 0.06, Math.sin(a) * out], rot: [0, -a, 0.6 + row * 0.35], order: 'YXZ', scale: [0.16, 0.03, 0.08] });
+    }
+    return kit.add(ball(12, 8), '#ffd04a', { at: [0, 0.07, 0], scale: 0.07, finish: 'glow' });
+  },
+  cactus: () => {
+    const ribs = (p, n, c) => { c.multiplyScalar(0.84 + 0.22 * Math.sin(Math.atan2(n.z, n.x) * 9)); };
+    return new Kit()
+      .add(limb([[0, -0.2, 0], [0, 0.1, 0], [0, 0.36, 0]], [0.13, 0.15, 0.1], 14), '#3f8a48', { top: '#9ad070', paint: ribs })
+      .add(limb([[0.1, 0.02, 0], [0.27, 0.05, 0], [0.28, 0.24, 0]], [0.06, 0.07, 0.05], 10), '#3f8a48', { top: '#9ad070', mirror: true })
+      .add(ball(10, 8), '#ff5a8a', { at: [0, 0.46, 0], scale: [0.1, 0.07, 0.1] }).add(ball(10, 8), '#ffd04a', { at: [0, 0.51, 0], scale: 0.04 })
+      .add(rod(0.2, 0.15, 0.2, 14), '#b85c34', { at: [0, -0.24, 0], top: '#dc9a5e' });
+  },
+  feather: () => {
+    const kit = new Kit().add(limb([[0, -0.36, 0], [0.02, 0, 0], [0.08, 0.4, 0]], [0.022, 0.018, 0.006], 6), '#fbf4e2');
+    for (const s of [-1, 1]) for (let i = 0; i < 7; i++) kit.add(ball(8, 6), i > 4 ? '#c4503a' : i % 2 ? '#3a9ab0' : '#4fb8c4', { at: [0.02 + i * 0.008 + s * (0.085 - i * 0.006), -0.12 + i * 0.08, 0], rot: [0, 0, -s * 0.75], scale: [0.045, 0.12, 0.014], top: i > 4 ? '#f0a060' : '#a8eef0' });
+    return kit;
+  },
+});
+
 export function createPickups(scene, land) {
   const halo = new THREE.MeshBasicMaterial({ color: '#ffd760', transparent: true, opacity: 0.6, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
   const disc = new THREE.RingGeometry(0.42, 0.55, 32).rotateX(-Math.PI / 2);

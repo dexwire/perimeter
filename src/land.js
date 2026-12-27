@@ -1,17 +1,17 @@
 // The shape of the world: hills, biomes, paths, lava and everything that can be bumped into.
 // No rendering here. environment.js draws what this file lays out, and sim.js walks on it.
-import { PLACES, RADIUS, RIM, SIZE, TOWN_FLAT, VILLAGE_FLAT } from './atlas.js';
+import { CAMP_FLAT, PLACES, RADIUS, RIM, SIZE, TOWN_FLAT, VILLAGE_FLAT } from './atlas.js';
 import { createCaves } from './caves.js';
-import { BALLOON_SPOT, ISLE, WHIRL, aloft, layIsland, layWays } from './island.js';
+import { BALLOON_SPOT, ISLE, ISLES, SPRING, aloft, layIsland, layWays } from './island.js';
 import { edgeOf, topOf } from './sim.js';
-import { layMirror, layTown } from './town.js';
+import { layMirror, layTown, layTrophies } from './town.js';
 import { createGates } from './zones.js';
 import { mix, noise, random, smooth } from './noise.js';
 
 export { PLACES };
 const HALF = SIZE / 2;
 const CELL = 8;
-const { town: TOWN, village: VILLAGE, forest: GROVE, snow: PEAK, desert: DUNES, volcano: VOLCANO, hills: DOWNS, treehouse: TREE } = PLACES;
+const { town: TOWN, village: VILLAGE, farm: FARM, snowcamp: SNOWCAMP, redcamp: REDCAMP, forest: GROVE, swamp: MIRE, snow: PEAK, desert: DUNES, canyon: CANYON, volcano: VOLCANO, hills: DOWNS, treehouse: TREE } = PLACES;
 
 /** Anything the game can be played on. The defaults make a small flat field, which the tests use. */
 export class Land {
@@ -45,8 +45,8 @@ export class Land {
   /** True for a point in a cave. */
   under(x, y, z) { return this.caves?.holds(x, y, z) ?? false; }
 
-  /** True up on the owls' island, or in the air around it. */
-  aloft() { return false; }
+  /** The name of the owls' island that a point is on, or in the air around. Otherwise null. */
+  aloft() { return null; }
 
   /** The floor below a point, wherever it is. */
   floorAt(x, y, z) { return this.height(x, z, this.under(x, y, z)); }
@@ -78,11 +78,11 @@ export class Land {
   }
 }
 
-const BIOMES = [['forest', GROVE], ['snow', PEAK], ['desert', DUNES], ['volcano', VOLCANO], ['meadow', DOWNS]];
+const BIOMES = [['forest', GROVE], ['swamp', MIRE], ['snow', PEAK], ['desert', DUNES], ['canyon', CANYON], ['volcano', VOLCANO], ['meadow', DOWNS]];
 
-/** How much of each biome a point belongs to, from 0 to 1. The meadow covers the goblins' hills and the land around the town. */
+/** How much of each biome a point belongs to, from 0 to 1. The meadow covers the hills and the land around the town. */
 export function biomes(x, z) {
-  const share = { forest: 0, snow: 0, desert: 0, volcano: 0, meadow: 0 };
+  const share = { forest: 0, swamp: 0, snow: 0, desert: 0, canyon: 0, volcano: 0, meadow: 0 };
   const wild = smooth(52, 64, Math.hypot(x, z) + (noise(x * 0.06 + 20, z * 0.06 + 50) - 0.5) * 12);
   // Each point goes to the closest middle, with ragged edges.
   const far = BIOMES.map(([, p]) => Math.hypot(x - p.x, z - p.z));
@@ -99,26 +99,40 @@ export function biomes(x, z) {
   return share;
 }
 
-// Waypoints. They leave the town through its five gates and end in the middle of each biome.
+// Waypoints. They leave the town through its seven gates and end in the middle of each biome.
 export const PATHS = [
-  [[-8, -4], [-20, -10.6], [-32.7, -17.4], [-54, -27], [-76, -28], [-98, -42], [-88, -70], [-78, -90], [-80, -104], [-92, -106]],
-  [[6, -7], [13, -21], [19.6, -31.4], [30, -50], [44, -60], [60, -76], [54, -98], [36, -112], [18, -132], [2, -122]],
-  [[9, -1], [22, -2], [37, -3.2], [56, -4], [68, -28], [84, -66], [112, -72], [146, -60]],
-  [[0, 5], [0, 37], [6, 58], [5, 76], [3, 96], [0, 118], [14, 140], [36, 152]],
-  [[-8, 6], [-28.3, 23.8], [-44, 36], [-60, 50]],
-  // On through the goblin village to the open field below the island
-  [[-72, 57], [-93, 63], [-106, 74], [-117, 82]],
-  // To the openings of the caves
-  [[30, -50], [26, -62], [23, -72]],
-  [[30, -50], [10, -62], [-20, -68], [-50, -76], [-62, -98], [-58, -119]],
-  [[56, -4], [70, 6], [77, 15], [83.4, 12.6]],
-  [[77, 15], [90, 30], [101, 36], [122, 44], [142, 44], [156.8, 31.8]],
-  [[-54, -27], [-58, -38], [-63.5, -41.7]],
-  [[5.5, 66], [17, 64], [22.7, 65]],
-  [[36, 152], [39, 163], [35, 172], [30, 174]],
-  [[39, 163], [56, 160], [76, 150], [90, 134], [90, 118], [85, 116]],
-  [[-78, -90], [-83, -94]],
-  [[-76, -28], [-104, -12], [-124, 0], [-135, -2]],
+  // Forest, and to the caves below it
+  [[-9, -3], [-22, -8], [-35, -12], [-60, -20], [-84, -27.5], [-105.9, -25.1], [-129.8, -35.5], [-124.2, -64.7], [-117.4, -86], [-121.5, -99.6], [-133.7, -99.7]],
+  [[-84, -27.5], [-89.6, -37.7], [-95.6, -40.6]],
+  [[-117.4, -86], [-122.9, -89.2]],
+  [[-105.9, -25.1], [-131.1, -5], [-149, 10], [-160.2, 9.7]],
+  // Swamp, with the goblins, and from there to the forest and to the snow
+  [[-5, -6], [-11, -17], [-12.7, -34.8], [-20, -56], [-34, -76], [-41, -98], [-50.5, -110], [-48, -128], [-56, -150], [-62, -168], [-50, -190], [-28, -194]],
+  [[-34, -76], [-62, -92], [-92, -92], [-117.4, -86]],
+  [[-43, -101], [-20, -114], [4, -110], [14.7, -114.5]],
+  // Snow
+  [[7, -6], [14, -19], [20.2, -31], [34, -50], [52, -60], [84.8, -49.8], [107, -54.5], [113.9, -76.3], [106.4, -97.8], [102.2, -124.4], [83.4, -124.7]],
+  [[52, -60], [61, -62], [64, -70.5], [73.8, -71.3]],
+  [[34, -50], [45, -68], [50, -82], [35.5, -91.4], [14.7, -114.5], [16.6, -139.4], [31.4, -154.9]],
+  // Desert
+  [[9, 0], [22, 0], [37, 0], [60, 0], [84.1, 0.7], [98.1, -22.3], [117.2, -58.8], [145.6, -62.5], [178.5, -47.7]],
+  [[84.1, 0.7], [97.3, 11.8], [103.5, 21.3], [110.1, 19.5]],
+  [[103.5, 21.3], [115.2, 37.4], [125.7, 44.3], [145.9, 54], [165.9, 55.6], [181.6, 44.7]],
+  // Canyon, with ways out to the desert and to the volcano
+  [[5, 5], [7, 15.5], [14, 21.5], [23.3, 28.8], [38, 47], [52, 66], [61, 73], [66, 84], [80, 96], [94, 116], [92, 140], [104, 160], [112, 176]],
+  [[80, 96], [104, 90], [112, 72], [120, 58], [125.7, 44.3]],
+  [[104, 90], [126, 98], [146, 108]],
+  [[94, 116], [118, 126]],
+  [[92, 140], [66, 146], [44, 152], [26.9, 172.5]],
+  // Volcano, and to the hot spring
+  [[0, 5], [-4, 22], [-6.4, 36.4], [-11, 62], [-20, 80], [-32.4, 98.6], [-42.7, 115.9], [-54.7, 134.6], [-51.3, 160.4], [-36.4, 180.6], [-38.3, 191.8], [-45.7, 198.3], [-51.1, 198]],
+  [[-20, 80], [-15, 90], [-11.7, 96.1]],
+  [[-38.3, 191.8], [-21.6, 196.3], [0.7, 195.6], [20.2, 187], [26.9, 172.5], [23.2, 168.6]],
+  [[-42.7, 115.9], [-60, 115], [-73, 114]],
+  // Hills: the farm, and on to the open field below the island
+  [[-8, 5], [-31.7, 19], [-52, 31], [-73.1, 43.2], [-91, 54.5]],
+  [[-104, 59.6], [-125.7, 62.2], [-140.2, 71.1], [-152.3, 77.3]],
+  [[-104, 62], [-100, 86], [-86, 106], [-80, 111]],
 ];
 
 function toSegment(x, z, ax, az, bx, bz) {
@@ -148,12 +162,15 @@ export function pathDistance(x, z) {
 
 // ---------------------------------------------------------------- Heights
 
+// Wide places in the canyon, for monsters and camps
+const HOLLOWS = [[56, 78, 8], [98, 149, 8], [84, 104, 9], [126, 98, 10], [66, 146, 9], [110, 170, 9], [118, 126, 17], [40, 50, 10], [148, 108, 9]].map(([x, z, r]) => ({ x, z, r }));
+
 function rawHeight(x, z) {
-  const r = Math.hypot(x, z), toVillage = Math.hypot(x - VILLAGE.x, z - VILLAGE.z);
-  const calm = smooth(TOWN_FLAT, 72, r) * smooth(VILLAGE_FLAT, 58, toVillage);
+  const r = Math.hypot(x, z);
+  const calm = smooth(TOWN_FLAT, 72, r) * smooth(VILLAGE_FLAT, 58, Math.hypot(x - VILLAGE.x, z - VILLAGE.z)) * smooth(VILLAGE_FLAT, 58, Math.hypot(x - FARM.x, z - FARM.z));
   const b = biomes(x, z);
-  let h = (noise(x * 0.028 + 30, z * 0.028 + 30) - 0.42) * 7 * (1 - b.desert * 0.7) + (noise(x * 0.09 + 60, z * 0.09 + 60) - 0.5) * 1.6 * (1 - b.desert);
-  // Round hills, one behind the other, where the goblins live
+  let h = (noise(x * 0.028 + 30, z * 0.028 + 30) - 0.42) * 7 * (1 - b.desert * 0.7 - b.swamp * 0.8 - b.canyon * 0.6) + (noise(x * 0.09 + 60, z * 0.09 + 60) - 0.5) * 1.6 * (1 - b.desert);
+  // Round hills, one behind the other
   h += b.meadow * Math.max(0, noise(x * 0.034 + 12, z * 0.034 + 71) - 0.2) * 17;
   if (b.desert > 0) {
     // Long dunes with a steep side, and tables of red rock between them. Those keep off the paths.
@@ -161,6 +178,14 @@ function rawHeight(x, z) {
     h += b.desert * (1.7 + 1.5 * Math.sin(wave + 0.5 * Math.sin(wave)));
     const table = smooth(0.66, 0.72, noise(x * 0.04 + 133, z * 0.04 + 17));
     if (table > 0) h += b.desert * table * 8 * smooth(8, 13, pathDistance(x, z)) * smooth(13, 20, Math.hypot(x - POND.x, z - POND.z));
+  }
+  // The swamp lies low.
+  h -= b.swamp * 1.2;
+  if (b.canyon > 0) {
+    // Tables of red clay in two steps, with a winding canyon between them. The paths run along its floor.
+    const spot = Math.min(...HOLLOWS.map((c) => Math.hypot(x - c.x, z - c.z) - c.r));
+    const wall = Math.min(pathDistance(x, z), spot + 7) + (noise(x * 0.07 + 31, z * 0.07 + 88) - 0.5) * 7;
+    h += b.canyon * (smooth(8, 10.5, wall) * 6 + smooth(14.5, 17, wall) * 6);
   }
   h *= calm;
 
@@ -182,27 +207,32 @@ function rawHeight(x, z) {
 // Flat places cut into the slopes: lava pools, the crater lake, a frozen lake, an oasis and the camps.
 const POOLS = [
   { x: VOLCANO.x, z: VOLCANO.z, r: 9 },
-  { x: 58, z: 84, r: 4.6 },
-  { x: 38, z: 66, r: 3.6 },
-  { x: 66, z: 140, r: 5 },
-  { x: -14, z: 136, r: 3.6 },
+  { x: 12.3, z: 128.2, r: 4.6 },
+  { x: 1.7, z: 103.4, r: 3.6 },
+  { x: -4.1, z: 182.4, r: 5 },
+  { x: -74.9, z: 145, r: 3.6 },
 ];
-const ICE = { x: -34, z: -88, r: 12 };
-const POND = { x: 156, z: -4, r: 8 };
+const ICE = { x: 34.7, z: -115.8, r: 12 };
+const POND = { x: 183.8, z: 9, r: 8 };
+// Murky pools in the swamp. Heroes can wade through them.
+const BOGS = [[-14, -92, 7.5], [-82, -110, 8.5], [-26, -160, 8], [-88, -172, 9], [-98, -136, 6.5], [-38, -208, 7], [4, -136, 6], [-56, -72, 5], [-8, -182, 6.5], [-68, -194, 6]].map(([x, z, r]) => ({ x, z, r }));
 const CAMPS = [
-  { ...TOWN, r: 0 }, { ...VILLAGE, r: 0 },
-  { x: -66, z: -20, r: 4 }, { x: -126, z: -104, r: 4 }, // forest
-  { x: 42, z: -68, r: 4 }, { x: -50, z: -106, r: 4 }, // snow
-  { x: 68, z: -12, r: 4 }, { x: 132, z: 52, r: 4 }, // desert
-  { x: 20, z: 62, r: 4 }, { x: 24, z: 160, r: 4 }, // volcano
-  { x: -107, z: 87, r: 0 }, // hills, on the lawn
+  { ...TOWN, r: 0 }, { ...VILLAGE, r: 0 }, { ...SNOWCAMP, r: 0 }, { ...REDCAMP, r: 0 },
+  { x: -94.8, z: -18.7, r: 4 }, { x: -167, z: -92.5, r: 4 }, // forest
+  { x: -30, z: -84, r: 4 }, { x: -70, z: -160, r: 4 }, // swamp
+  { x: 87.5, z: -57.6, r: 4 }, { x: 31, z: -139.6, r: 4 }, // snow
+  { x: 96.8, z: -6.3, r: 4 }, { x: 155.2, z: 62.8, r: 4 }, // desert
+  { x: 56, z: 78, r: 4 }, { x: 98, z: 149, r: 4 }, // canyon
+  { x: -12.9, z: 90, r: 4 }, { x: -50.6, z: 182.8, r: 4 }, // volcano
+  { x: -143.2, z: 83.8, r: 0 }, // hills, on the lawn
 ];
-const LAWNS = [{ x: TREE.x, z: TREE.z, r: 9.5 }, { x: -116, z: 80, r: 13, soft: 20, y: 5 }]; // level ground for the gnomes, and to practise on
+// Level ground: for the gnomes, to practise on, for the two small tribes and around the hot spring.
+const LAWNS = [{ x: TREE.x, z: TREE.z, r: 9.5 }, { x: -151, z: 75.4, r: 13, soft: 20, y: 5 }, { x: SNOWCAMP.x, z: SNOWCAMP.z, r: CAMP_FLAT, soft: 24 }, { x: REDCAMP.x, z: REDCAMP.z, r: CAMP_FLAT, soft: 16 }, { x: SPRING.x, z: SPRING.z, r: 5, soft: 14 }];
 
 // A stream from below the rim down to the second pool.
 const STREAM = Array.from({ length: 18 }, (_, i) => {
   const t = i / 17;
-  return [mix(41, 56, t) + Math.sin(t * 7) * 1.6, mix(105, 87, t) + Math.sin(t * 5 + 1) * 0.8];
+  return [mix(-12, 9.2, t) + Math.sin(t * 7) * 0.8, mix(140.1, 130.1, t) + Math.sin(t * 5 + 1) * 1.6];
 });
 const STREAM_WIDTH = 1.15;
 
@@ -215,7 +245,7 @@ function toStream(x, z) {
   return best;
 }
 
-const nearStream = (x, z) => x > 34 && x < 64 && z > 80 && z < 112;
+const nearStream = (x, z) => x > -20 && x < 18 && z > 122 && z < 148;
 
 function createHeights() {
   const pools = POOLS.map((p) => ({ ...p, y: rawHeight(p.x, p.z) }));
@@ -223,7 +253,8 @@ function createHeights() {
   const camps = CAMPS.map((c) => ({ ...c, y: rawHeight(c.x, c.z) }));
   const lawns = LAWNS.map((c) => ({ y: rawHeight(c.x, c.z), ...c }));
   const pond = { ...POND, y: rawHeight(POND.x, POND.z) };
-  const flats = [...lawns, ...camps, ice, { ...pond, r: pond.r + 2 }];
+  const bogs = BOGS.map((p) => ({ ...p, y: rawHeight(p.x, p.z) }));
+  const flats = [...lawns, ...camps, ice, { ...pond, r: pond.r + 2 }, ...bogs.map((p) => ({ ...p, r: p.r + 1, soft: 7 }))];
   const n = SIZE + 1;
   const map = new Float32Array(n * n);
   for (let j = 0; j < n; j++) {
@@ -231,11 +262,12 @@ function createHeights() {
       const x = i - HALF, z = j - HALF;
       let h = rawHeight(x, z);
       for (const c of flats) {
-        const edge = c.r + (c.soft ?? 9);
+        const edge = c.soft ? Math.max(c.soft, c.r + 6) : c.r + 9;
         if (!c.r || Math.abs(x - c.x) > edge || Math.abs(z - c.z) > edge) continue;
         h = mix(c.y, h, smooth(c.r, edge, Math.hypot(x - c.x, z - c.z)));
       }
       h -= smooth(pond.r, pond.r - 4, Math.hypot(x - pond.x, z - pond.z));
+      for (const p of bogs) if (Math.abs(x - p.x) < 12 && Math.abs(z - p.z) < 12) h -= 0.8 * smooth(p.r, p.r - 3, Math.hypot(x - p.x, z - p.z));
       const s = nearStream(x, z) ? toStream(x, z) : { d: Infinity };
       if (s.d < 3) h -= 0.6 * smooth(2.4, 0.9, s.d);
       for (const p of pools) {
@@ -267,19 +299,27 @@ function createHeights() {
   };
   // Where the stream's surface lies at each of its points.
   const stream = STREAM.map(([x, z], i) => ({ x, z, y: height(x, z) + (i === STREAM.length - 1 ? 0.1 : 0.3) }));
-  return { height, caves, pools, ice, pond, camps, stream };
+  return { height, caves, pools, ice, pond, bogs, camps, stream };
 }
 
 // ---------------------------------------------------------------- Things in the world
 
 /** Around the goblins' fire. */
 const near = (x, z) => ({ x: VILLAGE.x + x, z: VILLAGE.z + z });
-const HOUSES = [[-62, 17.5], [-24, 18.5], [42, 18], [125, 18], [186, 19.5], [228, 17.5]].map(([degrees, r], i) => {
+const onFarm = (x, z) => ({ x: FARM.x + x, z: FARM.z + z });
+const HOUSES = [[-62, 17.5], [-24, 18.5], [36, 18], [76, 19], [138, 18], [180, 19.5], [222, 17.5]].map(([degrees, r], i) => {
   const a = (degrees * Math.PI) / 180;
   const x = Math.cos(a) * r, z = Math.sin(a) * r;
   // The door faces the fire.
-  return { kind: 'house', ...near(x, z), yaw: Math.atan2(x, z), scale: 1.05 + (i % 3) * 0.1, seed: i };
+  return { kind: 'house', ...near(x, z), yaw: Math.atan2(x, z), scale: 1.05 + (i % 3) * 0.1, seed: i % 6 };
 });
+/** Houses of a small tribe in a ring around its fire. list: [angle, metres out, size] */
+const ringOf = (kind, middle, list, look) => list.map(([degrees, out, scale], i) => {
+  const a = (degrees * Math.PI) / 180, x = Math.cos(a) * out, z = Math.sin(a) * out;
+  return { kind, x: middle.x + x, z: middle.z + z, yaw: Math.atan2(x, z), scale, seed: i, look };
+});
+const SNOW_HOUSES = ringOf('house', SNOWCAMP, [[-60, 10.5, 1], [10, 11, 0.95], [75, 10.5, 1.05]], 'snow');
+const CLAY_HOUSES = ringOf('burrow', REDCAMP, [[-20, 11, 1.25], [50, 11, 1.1], [120, 10.8, 1.3]]);
 
 // What stands on the great oak of the gnomes: two round floors, each with stairs around the trunk.
 // up: height of the floor. r: its size. stairs: how far out they run, where they start (an angle) and their width.
@@ -310,10 +350,12 @@ function oakStairs({ x, z }, y) {
 }
 
 const MONSTERS = Object.entries({
-  forest: [[-88, -20], [-118, -36], [-72, -66], [-126, -82], [-104, -118], [-154, -60], [-146, -96]],
-  snow: [[58, -90], [-14, -88], [28, -140], [-22, -112], [70, -110], [-10, -164], [-58, -140]],
-  desert: [[62, 22], [96, -10], [108, -58], [142, -80], [172, -26], [116, 30], [152, -54]],
-  volcano: [[2, 78], [40, 84], [-8, 102], [60, 116], [12, 152], [48, 162], [72, 98]],
+  forest: [[-116.5, -15.3], [-148.6, -26.5], [-107.8, -63.3], [-163.6, -70.8], [-147.4, -109.7], [-187.9, -44.7], [-185.5, -81.5]],
+  swamp: [[-22, -72], [-58, -84], [-10, -113], [-88, -152], [-58, -186], [-18, -196], [-8, -152]],
+  snow: [[112.9, -67.4], [51.4, -106], [115, -125.6], [57.8, -129.4], [133.9, -77.6], [96.2, -166.5], [42.9, -172.5]],
+  desert: [[88, 27.1], [134, -10], [146, -48], [176.2, -67.9], [201.6, -11.6], [141.1, 39.5], [184, -41.2]],
+  canyon: [[42, 52], [84, 104], [126, 98], [148, 108], [68, 146], [110, 170], [112, 74]],
+  volcano: [[-36, 99.1], [-4, 120.6], [-55.2, 116.7], [0.6, 158.1], [-58.1, 170.4], [-29.7, 194.7], [19.1, 146.8]],
 }).flatMap(([biome, spots]) => spots.map(([x, z]) => [biome, x, z]));
 
 /** The pyramid: its lowest step is this wide, and each one further in. */
@@ -325,24 +367,27 @@ const HIGH_DRUM = 23.5; // the one at the windmill: about 11 m
 /** Heights in the well above the ground, and the steps up to its rim. */
 export const WELL = { floor: 0.2, water: 0.62, rim: 0.86, wide: 1.1, steps: [{ z: 2.31, top: 0.28 }, { z: 1.93, top: 0.57 }, { z: 1.55, top: 0.86 }] };
 
+// One of them stands at the foot of the volcano and warns everyone.
+const LOOKOUT = { x: -19, z: 87, roam: 1.5 };
 const VILLAGERS = [[-5, -5], [6, -4], [9, 9], [-9, 9], [-12, -1], [13, -1], [17, -3], [-3, 21], [2.4, 4]];
 // Stays by the stall with the hats, in the town.
 const SHOPKEEPER = { x: -9.8, z: -5.6 };
 // Below the ground, measured from the middle of a room: what lives and stands in the caverns
 const DEEP = {
   crystal: { monsters: [[-9, 14], [14, 9], [14, -9], [-3, -16], [-17, -2]], camp: [2, 19] },
-  icecave: { monsters: [[-12, 9], [13, 8], [6, -15], [-15, -7]], camp: [1, 15.5] },
+  icecave: { monsters: [[-15, 1], [6.5, 13.8], [13.2, -9.3], [-8.8, -14]], camp: [-7.6, 13.5] },
   shrooms: { monsters: [[-13, 9], [10, -13], [-6, -16], [16, 0]], camp: [15, 13] },
-  magma: { monsters: [[-15, -3], [3, -15], [15, 3], [-3, 15]], camp: [0, 0] },
-  furnace: { monsters: [[-3, -5]] },
-  gallery: { monsters: [[-4, -5]] },
-  grove: { monsters: [[-4, -3]] },
+  magma: { monsters: [[-12.3, -9.1], [9.1, -12.3], [12.3, 9.1], [-9.1, 12.3]], camp: [0, 0] },
+  furnace: { monsters: [[-0.6, -5.8]] },
+  gallery: { monsters: [[-0.6, -6.4]] },
 };
 const KOBOLDS = [[-3.6, 3.8], [5.2, 4.4], [-5.8, -4.4], [3.6, -5.6]];
+const HOLLOW_FOLK = [[-2.4, 3.6], [3.4, -2.6]]; // gnomes in their cavern
+const CAPS = [[62, 9, 1.15], [128, 8.6, 1], [178, 9, 1.2], [318, 8.6, 1.05]]; // and their houses: angle, metres out, size
 const HUTS = [[100, 10.6, 1.7], [182, 11, 1.8], [214, 11.2, 1.5], [280, 10.8, 1.7], [352, 11, 1.6]]; // angle, metres out, size
 
 export function createLand() {
-  const { height, caves, pools, ice, pond, camps, stream } = createHeights();
+  const { height, caves, pools, ice, pond, bogs, camps, stream } = createHeights();
   const rand = random(2024);
   const deep = Object.entries(DEEP).map(([name, { monsters, camp }]) => {
     const { x, z, kind } = caves.rooms.find((c) => c.name === name);
@@ -369,9 +414,9 @@ export function createLand() {
   };
 
   // Town. The water in the well comes up to the waist. Three steps lead over the rim.
-  taken.push({ ...TOWN, r: TOWN_FLAT + 3 }, { ...VILLAGE, r: VILLAGE_FLAT });
+  taken.push({ ...TOWN, r: TOWN_FLAT + 3 }, { ...VILLAGE, r: VILLAGE_FLAT }, { ...FARM, r: VILLAGE_FLAT }, { ...SNOWCAMP, r: CAMP_FLAT + 4 }, { ...REDCAMP, r: CAMP_FLAT + 4 });
   const spring = put({ kind: 'well', x: 0, z: 0, yaw: 0 }, { r: 1, tall: WELL.floor });
-  const waters = [{ x: 0, z: 0, r: 1.05, y: spring + WELL.water }, { x: pond.x, z: pond.z, r: pond.r - 1, y: pond.y - 0.2 }];
+  const waters = [{ x: 0, z: 0, r: 1.05, y: spring + WELL.water }, { x: pond.x, z: pond.z, r: pond.r - 1, y: pond.y - 0.2 }, ...bogs.map((p) => ({ x: p.x, z: p.z, r: p.r - 0.6, y: p.y - 0.18 }))];
   for (let i = 0; i < 12; i++) {
     const yaw = (i * Math.PI) / 6;
     colliders.push({ x: Math.sin(yaw) * 1.2, z: Math.cos(yaw) * 1.2, w: 0.74, d: 0.3, yaw, top: spring + WELL.rim, thin: true });
@@ -380,38 +425,54 @@ export function createLand() {
   colliders.push({ x: 0, z: 0, w: 3.1, d: 2, bottom: spring + 2.75, top: spring + 3.3, thin: true });
   const town = layTown(put, colliders);
 
-  // The goblin village in the hills
+  // The goblin village in the swamp
   for (const h of HOUSES) put(h, { r: 2.6 * h.scale, roof: [2.5 * h.scale, 5.2 * h.scale] });
-  const mill = near(11, 23.5);
-  const foot = put({ kind: 'windmill', ...mill, yaw: Math.atan2(11, 23.5) }, { r: 2.5, tall: 1.95 });
-  colliders.push({ ...mill, r: 1.95, top: foot + 8.3, peak: foot + 10.4 });
   for (const [x, z, s] of [[-13, 6.5, 1], [12.5, 5.5, 0.8], [13.2, 6.6, 0.7], [-6.5, -12.5, 0.9]]) put({ kind: 'barrel', ...near(x, z), scale: s }, { r: 0.45 * s, tall: 1 * s });
   for (const [x, z] of [[-6, 6], [6, 6], [-6, -4.5], [6.5, -5.5], [-19, 7], [18, 4], [-1.5, -17], [3, 21]]) put({ kind: 'lantern', ...near(x, z), yaw: 0 }, { r: 0.18 });
   for (const [x, z, yaw] of [[-7.4, 14.2, 2.9], [7.4, 14.6, 3.4], [-15, 2, 1.5]]) put({ kind: 'totem', ...near(x, z), yaw, seed: x > 0 ? 1 : 0 }, { r: 0.4 });
   put({ kind: 'cauldron', ...near(6.8, 3.2), yaw: 0.5 }, { r: 0.75, tall: 1.1 });
-  // Garden fences behind the windmill
+
+  // The small tribes: goblins in the snow, and kobolds in the canyon
+  for (const h of SNOW_HOUSES) put(h, { r: 2.6 * h.scale, roof: [2.5 * h.scale, 5.2 * h.scale] });
+  for (const h of CLAY_HOUSES) put(h, { r: 1.7 * h.scale, roof: [1.45 * h.scale, 2.35 * h.scale] });
+  for (const [kind, camp, spots] of [['totem', SNOWCAMP, [[-5, -8.6]]], ['lantern', SNOWCAMP, [[-4, -4], [4.6, 4]]], ['barrel', SNOWCAMP, [[7, -4.4], [-1.5, -9.6]]], ['torch', REDCAMP, [[-5, -5], [5, -5], [0.5, 6]]], ['barrel', REDCAMP, [[5.8, 4.4], [-8.6, 3]]]]) {
+    for (const [x, z] of spots) put({ kind, x: camp.x + x, z: camp.z + z, yaw: 2.6, scale: kind === 'barrel' ? 0.85 : 1, seed: 1 }, { r: kind === 'barrel' ? 0.38 : 0.2, ...(kind === 'barrel' && { tall: 0.85 }) });
+  }
+
+  // The farm in the hills: a windmill, two houses of the owls who work there, and a garden with fences
+  const mill = onFarm(11, 23.5);
+  const foot = put({ kind: 'windmill', ...mill, yaw: Math.atan2(11, 23.5) }, { r: 2.5, tall: 1.95 });
+  colliders.push({ ...mill, r: 1.95, top: foot + 8.3, peak: foot + 10.4 });
+  const barns = [[-13, 11, 1.25, 2], [17, 6, 1.1, 0]].map(([x, z, scale, seed]) => ({ kind: 'roost', ...onFarm(x, z), yaw: Math.atan2(x, z), scale, seed }));
+  for (const h of barns) put(h, { r: 1.75 * h.scale, roof: [3.3 * h.scale, 4.55 * h.scale] });
+  for (const [x, z, s] of [[14, 11, 1], [15, 12, 0.8], [-9, 14.5, 0.9]]) put({ kind: 'barrel', ...onFarm(x, z), scale: s }, { r: 0.45 * s, tall: s });
+  for (const [x, z] of [[-6, 6], [8, 9]]) put({ kind: 'lantern', ...onFarm(x, z), yaw: 0 }, { r: 0.18 });
   for (let i = 0; i < 6; i++) {
     for (const [x, z, yaw] of [[-16 + i * 2, 25, 0], [-17, 26 + i * 2, Math.PI / 2], [-5, 28 + i * 2, Math.PI / 2]]) {
-      put({ kind: 'fence', ...near(x, z), yaw }, { w: 2, d: 0.2, yaw, tall: 0.95 });
+      put({ kind: 'fence', ...onFarm(x, z), yaw }, { w: 2, d: 0.2, yaw, tall: 0.95 });
     }
   }
   // A drum by each house, on whichever side has room
-  for (const [homes, middle] of [[HOUSES, VILLAGE], [[{ ...mill, r: 2.7, speed: HIGH_DRUM }], VILLAGE], [town.houses, TOWN]]) for (const h of homes) {
+  for (const [homes, middle] of [[HOUSES, VILLAGE], [SNOW_HOUSES, SNOWCAMP], [[{ ...mill, r: 2.7, speed: HIGH_DRUM }], FARM], [town.houses, TOWN]]) for (const h of homes) {
     const r = (h.r ?? 2.6 * h.scale) + 1.9, home = Math.atan2(middle.z - h.z, middle.x - h.x);
     const spots = [0.85, -0.85, 1.3, -1.3, 1.8, -1.8].map((a) => ({ x: h.x + Math.cos(home + a) * r, z: h.z + Math.sin(home + a) * r }));
     const busy = [...colliders, ...drums, { ...BALLOON_SPOT, r: 2.6 }];
     addDrum(spots.find((s) => busy.every((c) => edgeOf(c, s.x, s.z).dist > 1.7)), height, h.speed ?? DRUM);
   }
   addDrum(town.drum, height, town.drum.speed, 'drum', false);
-  taken.push({ ...near(-11, 31), r: 9 });
-  taken.push({ x: WHIRL.x, z: WHIRL.z, r: 9 }); // an open field for the whirlwind
+  taken.push({ ...onFarm(-11, 31), r: 9 });
+  taken.push({ x: SPRING.x, z: SPRING.z, r: 8 }, { x: SPRING.x - 7, z: SPRING.z - 2, r: 5 }); // room to fly off
+  props.push({ kind: 'hotspring', x: SPRING.x, y: height(SPRING.x, SPRING.z), z: SPRING.z, yaw: 0, scale: 1 });
   taken.push({ ...LAWNS[1], r: LAWNS[1].r - 2 });
-  const isle = layIsland();
-  props.push(...isle.props);
-  for (const s of isle.drums) addDrum(s, () => ISLE.top, DRUM);
+  const isles = ISLES.map((isle) => {
+    const laid = layIsland(isle);
+    props.push(...laid.props);
+    for (const spot of laid.drums) addDrum(spot, () => isle.top, DRUM);
+    colliders.push(...laid.colliders);
+    return laid;
+  });
   const ways = layWays(height);
   for (const end of ways.balloon) props.push({ kind: 'landing', ...end, yaw: 0.5, scale: 1 });
-  colliders.push(...isle.colliders);
 
   // Rocks frame every opening of the caves.
   for (const m of caves.mouths) {
@@ -434,6 +495,7 @@ export function createLand() {
   }
   for (const [, x, z] of MONSTERS) taken.push({ x, z, r: 3 });
   for (const p of [...pools, ice]) taken.push({ x: p.x, z: p.z, r: p.r + 1.5 });
+  for (const p of bogs) taken.push({ x: p.x, z: p.z, r: p.r + 0.2 });
   for (const s of stream) taken.push({ x: s.x, z: s.z, r: 2.6 });
 
   // Ruins in the forest, with steps to jump on
@@ -442,7 +504,7 @@ export function createLand() {
     colliders.push({ x, z, w, d, yaw: 0, top: y + tall });
     props.push({ kind, x, y, z, yaw: 0, scale: 1, w, d, tall });
   };
-  for (const [x, z] of [[-160, -80], [-92, -4]]) {
+  for (const [x, z] of [[-196.9, -63.6], [-122, 3]]) {
     taken.push({ x, z, r: 8 });
     ruin(x, z, 6, 6, 1);
     ruin(x, z, 3, 3, 2.1);
@@ -450,7 +512,7 @@ export function createLand() {
     ruin(x - 5.5, z - 3, 2, 2.6, 1.6);
   }
   // An old pyramid in the desert. Every step can be climbed with one jump.
-  const tomb = { x: 122, z: -98, y: height(122, -98) };
+  const tomb = { x: 160, z: -78, y: height(160, -78) };
   taken.push({ ...tomb, r: 13 });
   props.push({ kind: 'pyramid', ...tomb, yaw: 0, scale: 1 });
   for (let i = 0; i < PYRAMID.steps; i++) {
@@ -527,7 +589,7 @@ export function createLand() {
         const { d, roofed } = caves.sample(x, z);
         const large = made < big;
         const scale = large ? sizes[0] + rand() * sizes[1] : sizes[2] + rand() * sizes[3];
-        if (!roofed || d > (large ? -0.5 : -0.4) || (large && d < -3.4) || !clear(x, z, scale) || (large && onRoad(x, z))) continue;
+        if (!roofed || d > (large ? -0.5 : -0.4) || (large && d < -3.4) || !clear(x, z, scale) || (large && (onRoad(x, z) || onWay(x, z, scale)))) continue;
         make(x, z, scale, large, made);
         kept.push({ x, z, r: scale * 1.1 });
         made++;
@@ -560,12 +622,13 @@ export function createLand() {
 
     // Mushrooms as big as trees, and flat ones that throw heroes into the air
     for (const cave of [room('shrooms'), room('grove')]) {
+      if (cave.name === 'grove') buildHollow(cave);
       const wide = cave.r > 15;
-      for (const [x, z, scale] of wide ? [[1, 0, 1.5], [-9, -3, 1.15], [7, 9, 1.1], [5, -7, 0.95], [-4, 9, 1]] : [[3, 3, 0.85]]) {
+      for (const [x, z, scale] of wide ? [[1, 0, 1.5], [-9, -3, 1.15], [7, 9, 1.1], [5, -7, 0.95], [-4, 9, 1]] : []) {
         below({ kind: 'giantshroom', x: cave.x + x, z: cave.z + z, scale, seed: Math.abs(x) % 3 }, { r: 0.62 * scale });
         kept.push({ x: cave.x + x, z: cave.z + z, r: 2 * scale });
       }
-      for (const [x, z] of wide ? [[-4, 3.5], [10, 1], [-10, -10], [0, 14]] : [[-4, 4]]) {
+      for (const [x, z] of wide ? [[-4, 3.5], [10, 1], [-10, -10], [0, 14]] : [[4.5, 5.5]]) {
         addDrum({ x: cave.x + x, z: cave.z + z }, (px, pz) => caves.sample(px, pz).floor, 14, 'bouncecap', false, true);
         kept.push({ x: cave.x + x, z: cave.z + z, r: 1.6 });
       }
@@ -574,6 +637,18 @@ export function createLand() {
         else below({ kind: i % 4 ? 'glowshroom' : 'mushroom', x, z, scale: scale * 1.3, seed: i % 2 });
       });
       ceiling(cave, wide ? 22 : 8, (i) => ({ kind: i % 2 ? 'stalactite' : 'glowvine', scale: 0.6 + rand() * 0.6 }));
+    }
+
+    // The small tribe of gnomes: houses in red caps around a fire
+    function buildHollow(cave) {
+      below({ kind: 'campfire', x: cave.x, z: cave.z }, { r: 0.6, tall: 0.4 });
+      kept.push({ x: cave.x, z: cave.z, r: 3.4 });
+      CAPS.forEach(([degrees, out, scale]) => {
+        const a = (degrees * Math.PI) / 180, x = cave.x + Math.cos(a) * out, z = cave.z + Math.sin(a) * out;
+        below({ kind: 'gnomehut', x, z, yaw: Math.atan2(x - cave.x, z - cave.z), scale }, { r: 1.25 * scale, tall: 2.6 * scale });
+        kept.push({ x, z, r: 2 * scale });
+      });
+      for (const [x, z] of [[-3.4, -3], [3.2, 2.4]]) below({ kind: 'lantern', x: cave.x + x, z: cave.z + z, yaw: 0 }, { r: 0.18 });
     }
 
     // Fire: lakes of lava, some with more pouring in, black columns and crystals that glow like embers
@@ -636,6 +711,13 @@ export function createLand() {
   }
 
   // In the way of someone who walks through a cavern from one tunnel to another
+  /** On a straight line through a room, between its middle and the ends of the tunnels, or from one tunnel into another. The arrow leads along there. */
+  function onWay(x, z, size) {
+    return caves.rooms.some((hall) => {
+      const spots = [hall, ...caves.roads.flatMap((t) => [...(t.from === hall.name ? t.points.slice(0, 2) : []), ...(t.to === hall.name ? t.points.slice(-2) : [])])];
+      return spots.some((a, i) => spots.slice(i + 1).some((b) => toSegment(x, z, a.x, a.z, b.x, b.z).d < size + 0.75));
+    });
+  }
   function onRoad(x, z) { return caves.roads.some((t) => t.points.some((p, i) => i && toSegment(x, z, t.points[i - 1].x, t.points[i - 1].z, p.x, p.z).d < t.r + 0.6)); }
 
   const slope = (x, z) => Math.hypot(height(x + 1, z) - height(x - 1, z), height(x, z + 1) - height(x, z - 1)) / 2;
@@ -657,11 +739,11 @@ export function createLand() {
     const scale = 0.85 + rand() * 0.45;
     put({ kind: 'oak', x, z, scale, seed: Math.floor(rand() * 4) }, { r: 1.1 * scale });
   });
-  scatter('pine', 300, 1.9, (b) => (b.snow > 0.4 ? 0.9 : b.forest * 0.1), (x, z, b) => {
+  scatter('pine', 340, 1.9, (b) => (b.snow > 0.4 ? 0.9 : b.forest * 0.1), (x, z, b) => {
     const scale = 0.7 + rand() * 0.7;
     put({ kind: b.snow > 0.4 ? 'snowpine' : 'pine', x, z, scale, seed: Math.floor(rand() * 3) }, { r: 0.35 * scale });
   });
-  scatter('tree', 170, 2.4, (b) => b.meadow * 0.6 + b.forest * 0.35, (x, z) => {
+  scatter('tree', 200, 2.4, (b) => b.meadow * 0.6 + b.forest * 0.35, (x, z) => {
     const scale = 0.75 + rand() * 0.5;
     put({ kind: 'tree', x, z, scale, seed: Math.floor(rand() * 4) }, { r: 0.35 * scale });
   });
@@ -680,9 +762,9 @@ export function createLand() {
     const yaw = rand() * Math.PI;
     put({ kind: 'log', x, z, yaw }, { w: 4.4, d: 1, yaw, tall: 0.9 });
   });
-  scatter('boulder', 300, 1.6, () => 0.7, (x, z, b) => {
+  scatter('boulder', 360, 1.6, (b) => 0.7 - b.swamp * 0.5, (x, z, b) => {
     const scale = 0.4 + rand() ** 2 * 1.3;
-    put({ kind: 'boulder', x, z, scale, seed: Math.floor(rand() * 4), look: b.snow > 0.5 ? 'snow' : b.volcano > 0.5 ? 'volcano' : b.desert > 0.5 ? 'desert' : 'moss' }, { r: scale * 0.85, tall: scale * 0.72 });
+    put({ kind: 'boulder', x, z, scale, seed: Math.floor(rand() * 4), look: b.snow > 0.5 ? 'snow' : b.volcano > 0.5 ? 'volcano' : b.desert > 0.5 ? 'desert' : b.canyon > 0.5 ? 'canyon' : 'moss' }, { r: scale * 0.85, tall: scale * 0.72 });
   });
   scatter('mushroom', 140, 0.8, (b) => (b.forest > 0.5 ? 1 : 0.03 * b.meadow), (x, z) => {
     put({ kind: 'mushroom', x, z, scale: 0.6 + rand() * 0.9, seed: Math.floor(rand() * 2) });
@@ -705,13 +787,48 @@ export function createLand() {
     put({ kind: 'drybush', x, z, scale: 0.6 + rand() * 0.6 });
   });
 
+  // Swamp: trees with long beards on stilts of roots, dead stumps, reeds around the pools and leaves on them
+  scatter('mangrove', 62, 3.4, (b) => (b.swamp > 0.7 ? 1 : 0), (x, z) => {
+    const scale = 0.8 + rand() * 0.45;
+    put({ kind: 'mangrove', x, z, scale, seed: Math.floor(rand() * 3) }, { r: 0.75 * scale });
+  });
+  scatter('stump', 26, 1.6, (b) => (b.swamp > 0.7 ? 1 : 0), (x, z) => {
+    const scale = 0.7 + rand() * 0.6;
+    put({ kind: 'stump', x, z, scale, seed: Math.floor(rand() * 2) }, { r: 0.55 * scale, tall: 0.75 * scale });
+  });
+  scatter('reeds', 90, 0.9, (b) => (b.swamp > 0.6 ? 1 : 0), (x, z) => {
+    put({ kind: 'reeds', x, z, scale: 0.7 + rand() * 0.6, seed: Math.floor(rand() * 2) });
+  });
+  for (const p of bogs) {
+    props.push({ kind: 'bog', x: p.x, y: p.y - 0.18, z: p.z, yaw: 0, scale: p.r + 0.6 });
+    const count = Math.round(p.r * 2);
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2 + rand() * 0.3, out = p.r + 0.2 + rand() * 0.8;
+      if (i % 3) put({ kind: 'reeds', x: p.x + Math.cos(a) * out, z: p.z + Math.sin(a) * out, scale: 0.8 + rand() * 0.6, seed: i % 2 });
+      else props.push({ kind: 'lilypads', x: p.x + Math.cos(a) * out * 0.6, y: p.y - 0.16, z: p.z + Math.sin(a) * out * 0.6, yaw: a, scale: 0.8 + rand() * 0.5, seed: i % 2 });
+    }
+  }
+
+  // Canyon: spires of red rock, arches of the same stone, and dry bushes
+  scatter('spire', 58, 3, (b) => (b.canyon > 0.7 ? 1 : 0), (x, z) => {
+    const scale = 0.7 + rand() * 0.75;
+    put({ kind: 'spire', x, z, scale, seed: Math.floor(rand() * 4) }, { r: 1.35 * scale, tall: 11 * scale });
+  });
+  scatter('clay', 40, 1.8, (b) => (b.canyon > 0.6 ? 1 : 0), (x, z) => {
+    const scale = 0.7 + rand() * 0.6;
+    put({ kind: 'clay', x, z, scale, seed: Math.floor(rand() * 3) }, { r: 1.15 * scale, tall: 0.95 * scale });
+  });
+  scatter('drybush', 60, 1, (b) => (b.canyon > 0.6 ? 1 : 0), (x, z) => {
+    put({ kind: 'drybush', x, z, scale: 0.6 + rand() * 0.5 });
+  });
+
   // Trees on top of the cliffs. Nobody gets up there, so they have no colliders.
   for (let i = 0; i < 170; i++) {
     const a = i * 2.39996, r = RADIUS + 3 + rand() * 8;
     const x = Math.cos(a) * r, z = Math.sin(a) * r;
     const b = biomes(x, z);
-    if (b.desert > 0.4) continue;
-    put({ kind: b.volcano > 0.4 ? 'deadtree' : b.snow > 0.4 ? 'snowpine' : 'pine', x, z, scale: 0.9 + rand() * 0.6, seed: i % 2 });
+    if (b.desert > 0.4 || b.canyon > 0.4) continue;
+    put({ kind: b.volcano > 0.4 ? 'deadtree' : b.swamp > 0.4 ? 'mangrove' : b.snow > 0.4 ? 'snowpine' : 'pine', x, z, scale: 0.9 + rand() * 0.6, seed: i % 2 });
   }
 
   const lava = (x, y, z) => {
@@ -732,44 +849,50 @@ export function createLand() {
     return { x: dx / d, z: dz / d };
   };
 
-  const mirror = layMirror(put, colliders);
+  const mirror = layMirror(put, colliders), trophies = layTrophies(put);
   const colony = caves.rooms.filter((c) => c.kind === 'colony').map((c) => ({ x: c.x, z: c.z, r: c.r + 4, under: true }));
-  const [home] = colony;
+  const [home] = colony, hollow = caves.rooms.find((c) => c.name === 'grove');
   const deck = height(TREE.x, TREE.z) + OAK_FORT.decks[0].up;
   const castle = { x: 0, z: 0, r: TOWN_FLAT + 1 };
   const land = Object.assign(new Land({
     radius: RADIUS, height, lava, colliders, caves, village: castle, drums, waters,
-    havens: [castle, { x: VILLAGE.x, z: VILLAGE.z, r: VILLAGE_FLAT + 1 }, ...colony, { x: TREE.x, z: TREE.z, r: 11 }],
+    havens: [castle, { x: VILLAGE.x, z: VILLAGE.z, r: VILLAGE_FLAT + 1 }, { x: FARM.x, z: FARM.z, r: VILLAGE_FLAT + 1 }, { x: SNOWCAMP.x, z: SNOWCAMP.z, r: CAMP_FLAT + 3 }, { x: REDCAMP.x, z: REDCAMP.z, r: CAMP_FLAT + 3 }, ...colony, { x: hollow.x, z: hollow.z, r: hollow.r + 4, under: true }, { x: TREE.x, z: TREE.z, r: 11 }],
     // The town's camp is in front of the well.
-    camps: [...camps.map((c, i) => (i ? c : { ...c, z: 7 })), { ...home, r: 0 }, ...deep.filter((d) => d.camp).map((d) => ({ ...d.camp, r: 4, under: true }))],
+    camps: [...camps.map((c, i) => (i ? c : { ...c, z: 7 })), { ...home, r: 0 }, { x: hollow.x, z: hollow.z, r: 4, under: true }, ...deep.filter((d) => d.camp).map((d) => ({ ...d.camp, r: 4, under: true }))],
     monsters: [
       ...MONSTERS.map(([biome, x, z]) => ({ biome, x, z, yaw: Math.atan2(x, z) })),
       ...deep.flatMap((d) => d.monsters.map(({ x, z }) => ({ biome: d.kind, x, z, yaw: Math.atan2(x - d.x, z - d.z), under: true }))),
     ],
     // Their numbers matter: see createQuests and PEOPLE.
     villagers: [
-      ...VILLAGERS.map(([x, z], i) => ({ ...near(x, z), yaw: i * 2.1, folk: 'goblin' })),
+      ...VILLAGERS.map(([x, z], i) => ({ ...near(x, z), yaw: i * 2.1, folk: 'goblin', ...(i === 5 && LOOKOUT) })),
       { ...SHOPKEEPER, yaw: Math.atan2(SHOPKEEPER.x, SHOPKEEPER.z), stays: true, shop: ['hat'], folk: 'goblin' },
       ...KOBOLDS.map(([x, z], i) => ({ x: home.x + x, z: home.z + z, yaw: i * 1.7, folk: 'kobold', under: true, roam: 2.5 })),
       { x: TREE.x - 3, z: TREE.z - 9.6, yaw: 0.3, folk: 'gnome', roam: 2 },
       { x: TREE.x + 0.3, z: TREE.z - 4.4, y: deck, yaw: 0, folk: 'gnome', roam: 1 },
       { x: TREE.x + 0.6, z: TREE.z + 3.4, y: deck + OAK_FORT.decks[1].up - OAK_FORT.decks[0].up, yaw: 3, folk: 'gnome', roam: 0.5 },
-      ...isle.owls,
+      ...isles[0].owls,
       ...town.people,
+      ...[[-4, 4], [6, 13]].map(([x, z], i) => ({ ...onFarm(x, z), yaw: i * 2, folk: 'owl' })),
+      ...[[-4.6, 4.2], [4.4, -4.6], [5.2, 2.2]].map(([x, z], i) => ({ x: SNOWCAMP.x + x, z: SNOWCAMP.z + z, yaw: i * 2, folk: 'goblin', roam: 2.5 })),
+      ...[[-4.4, 4], [4.2, -3.4]].map(([x, z], i) => ({ x: REDCAMP.x + x, z: REDCAMP.z + z, yaw: i * 2, folk: 'kobold', roam: 2.5 })),
+      ...HOLLOW_FOLK.map(([x, z], i) => ({ x: hollow.x + x, z: hollow.z + z, yaw: i * 2, folk: 'gnome', under: true, roam: 1.8 })),
+      ...isles[1].owls,
     ],
     spawns: [-3.3, -1.1, 1.1, 3.3].map((x) => ({ x, y: 0, z: 10, yaw: 0 })),
-  }), { props, pools, ice, pond, stream, stairs: oakStairs(TREE, height(TREE.x, TREE.z)), streamWidth: STREAM_WIDTH, size: SIZE, aloft, ways, mirror });
+  }), { props, pools, ice, pond, bogs, stream, stairs: oakStairs(TREE, height(TREE.x, TREE.z)), streamWidth: STREAM_WIDTH, size: SIZE, aloft, ways, mirror, trophies });
   land.gates = createGates(land); // which sections of the map are open
   return land;
 }
 
 /** The name of the place a point belongs to, or null in the meadows between. */
 export function placeAt(x, z, caves = null) {
+  if (caves && Math.hypot(x - PLACES.hollow.x, z - PLACES.hollow.z) < 13) return 'hollow';
   if (caves) return Object.entries(caves.shares(x, z)).find(([, share]) => share > 0.6)?.[0] ?? null;
   if (Math.hypot(x - TREE.x, z - TREE.z) < 12) return 'treehouse';
   if (Math.hypot(x, z) < TOWN_FLAT) return 'town';
-  if (Math.hypot(x - VILLAGE.x, z - VILLAGE.z) < VILLAGE_FLAT) return 'village';
+  for (const [name, r] of [['village', VILLAGE_FLAT], ['farm', VILLAGE_FLAT], ['snowcamp', CAMP_FLAT], ['redcamp', CAMP_FLAT]]) if (Math.hypot(x - PLACES[name].x, z - PLACES[name].z) < r) return name;
   const b = biomes(x, z);
-  const wild = ['forest', 'snow', 'desert', 'volcano'].find((k) => b[k] > 0.6);
+  const wild = ['forest', 'swamp', 'snow', 'desert', 'canyon', 'volcano'].find((k) => b[k] > 0.6);
   return wild ?? (b.meadow > 0.6 && Math.hypot(x - DOWNS.x, z - DOWNS.z) < 90 && Math.hypot(x, z) > 62 ? 'hills' : null);
 }

@@ -1,28 +1,37 @@
 // Where the big places of the map are. Everything else is laid out around them. No drawing.
 
-export const SIZE = 448; // the height map covers this many metres, one sample per metre
-export const RADIUS = 200; // how far out heroes can go
-export const RIM = 192; // where the cliffs around the valley begin
+export const SIZE = 512; // the height map covers this many metres, one sample per metre
+export const RADIUS = 232; // how far out heroes can go
+export const RIM = 224; // where the cliffs around the valley begin
 export const TOWN_FLAT = 42; // level ground for the castle town in the middle
-export const VILLAGE_FLAT = 27; // and for the goblins in the hills
+export const VILLAGE_FLAT = 27; // for the goblins in the swamp, and for the farm in the hills
+export const CAMP_FLAT = 12; // and for the small tribes in the snow and in the canyon
 
 export const PLACES = {
   town: { x: 0, z: 0, name: 'Kingshearth' },
-  village: { x: -67, z: 56, name: 'Grubble Green' },
-  hills: { x: -92, z: 77, name: 'The Tumbledown Hills' },
-  forest: { x: -106, z: -56, name: 'The Old Oakwood' },
-  snow: { x: 0, z: -120, name: 'Frostpeak' },
-  desert: { x: 120, z: -10, name: 'The Sunscorch Desert' },
-  volcano: { x: 31, z: 116, name: 'Cinder Mountain' },
+  farm: { x: -99, z: 59, name: 'Windmill Farm' },
+  hills: { x: -127, z: 76, name: 'The Tumbledown Hills' },
+  forest: { x: -140, z: -48, name: 'The Old Oakwood' },
+  swamp: { x: -51, z: -141, name: 'The Murkmire' },
+  village: { x: -48, z: -128, name: 'Grubble Green' }, // the goblins
+  snow: { x: 80.6, z: -124.1, name: 'Frostpeak' },
+  snowcamp: { x: 50, z: -82, name: 'Shiverwick' }, // goblins with warm coats
+  desert: { x: 148.4, z: 0, name: 'The Sunscorch Desert' },
+  canyon: { x: 94, z: 117, name: 'Redspire Canyon' },
+  redcamp: { x: 118, z: 126, name: 'Dusthorn' }, // kobolds
+  volcano: { x: -25.7, z: 145.8, name: 'Cinder Mountain' },
   // Below the ground
-  crystal: { x: 98, z: -44, name: 'The Crystal Hollow' },
-  colony: { x: 128, z: 6, name: 'Emberden' },
-  shrooms: { x: -112, z: -62, name: 'The Glowcap Caverns' },
-  icecave: { x: 16, z: -116, name: 'The Frozen Halls' },
-  magma: { x: 31, z: 116, name: 'The Molten Deep' },
-  treehouse: { x: -92, z: -96, name: 'Acorn Keep' }, // the gnomes' oak
-  sky: { x: -111, z: 100, name: 'Moonfeather Isle' },
+  crystal: { x: 129.3, z: -35.7, name: 'The Crystal Hollow' },
+  colony: { x: 155.1, z: 16.6, name: 'Emberden' },
+  shrooms: { x: -146.7, z: -53.2, name: 'The Glowcap Caverns' },
+  hollow: { x: -181.9, z: -19.3, name: 'Buttoncap' }, // gnomes
+  icecave: { x: 91.8, z: -112.1, name: 'The Frozen Halls' },
+  magma: { x: -25.7, z: 145.8, name: 'The Molten Deep' },
+  treehouse: { x: -132, z: -90, name: 'Acorn Keep' }, // the gnomes' oak
+  // In the air
+  sky: { x: -149, z: 96, name: 'Moonfeather Isle' },
+  snowsky: { x: 80, z: -122, name: 'Snowfeather Isle' },
 };
 
 /** Around the town, the land is cut like a cake: [name, from, to], in degrees from east over south. */
-export const SLICES = [['desert', -48, 35], ['volcano', 35, 107], ['hills', 107, 174], ['forest', 174, 239], ['snow', 239, 312]];
+export const SLICES = [['desert', -28, 28], ['canyon', 28, 74], ['volcano', 74, 126], ['hills', 126, 172], ['forest', 172, 226], ['swamp', 226, 274], ['snow', 274, 332]];

@@ -5,7 +5,7 @@ import { KEEP } from './town.js';
 import { biomes, pathDistance } from './land.js';
 import { FINISH, ball, Kit, plume, rod, softEdge } from './kit.js';
 import { mix, noise, random, smooth } from './noise.js';
-import { ISLE, reachOf } from './island.js';
+import { ISLE, ISLES, reachOf } from './island.js';
 import { PROPS, windmillSails } from './props.js';
 import { createSkyRides } from './skyride.js';
 import { caveLights, createCaveRock } from './underground.js';
@@ -17,6 +17,9 @@ const MOODS = {
   meadow: { fog: '#d9cfae', near: 40, far: 150, top: '#3f7fae', middle: '#9cc4c4', low: '#f3d9a4', sun: '#ffdca6', power: 3.4, fill: 0.6 },
   forest: { fog: '#b5c08c', near: 20, far: 105, top: '#5a98a8', middle: '#a9c9a4', low: '#e9e0a0', sun: '#ffe2a0', power: 3.9, fill: 1.0 },
   snow: { fog: '#cfdcec', near: 26, far: 135, top: '#4478b8', middle: '#a4c6e6', low: '#eef2f6', sun: '#fff0dc', power: 2.7, fill: 0.7 },
+  // A slight fog lies over the swamp.
+  swamp: { fog: '#93a183', near: 7, far: 78, top: '#5f8a86', middle: '#9db39a', low: '#d0cf9c', sun: '#f4e2a8', power: 2.5, fill: 0.95 },
+  canyon: { fog: '#dba67c', near: 38, far: 155, top: '#3f7fb4', middle: '#a4c4c8', low: '#f8c896', sun: '#ffd09a', power: 3.7, fill: 0.65 },
   volcano: { fog: '#96604e', near: 24, far: 120, top: '#4a3c50', middle: '#a0604e', low: '#f0a05c', sun: '#ffae78', power: 2.8, fill: 0.7 },
   desert: { fog: '#ecc890', near: 45, far: 165, top: '#3f86b8', middle: '#9cc8cc', low: '#fbdc9c', sun: '#ffd890', power: 3.7, fill: 0.65 },
   // Up on the owls' island, with a view over the whole valley
@@ -29,6 +32,7 @@ const MOODS = {
   magma: { fog: '#5c2416', near: 8, far: 66, top: '#3a1610', middle: '#5c2416', low: '#a0482c', sun: '#ffb084', power: 1.2, fill: 0.7, shine: 0.35 },
   shrooms: { fog: '#1f4a50', near: 8, far: 64, top: '#1a3a48', middle: '#1f4a50', low: '#3a7a70', sun: '#a8ffdc', power: 1.1, fill: 0.7, shine: 0.4 },
 };
+MOODS.snowsky = { ...MOODS.sky, fog: '#d3e2f2', low: '#f4f0ec', power: 3 };
 const ALOFT = { shine: 0.6 }; // how much light comes from the sky itself, unless a mood says otherwise
 for (const [name, mood] of Object.entries(MOODS)) MOODS[name] = { ...ALOFT, ...mood };
 for (const mood of Object.values(MOODS)) for (const key of ['fog', 'top', 'middle', 'low', 'sun']) mood[key] = new THREE.Color(mood[key]);
@@ -63,7 +67,7 @@ function createSky() {
 const tone = (hex) => new THREE.Color(hex);
 const GROUND = {
   meadow: [tone('#6d8f3d'), tone('#93ac50')], forest: [tone('#4e6a2e'), tone('#7a6a3a')], snow: [tone('#d3dfee'), tone('#f6faff')], volcano: [tone('#3b3335'), tone('#5e4d49')],
-  desert: [tone('#cb9a58'), tone('#e9c88c')], redRock: tone('#b0693f'), trodden: tone('#b08048'),
+  desert: [tone('#cb9a58'), tone('#e9c88c')], redRock: tone('#b0693f'), swamp: [tone('#4a5230'), tone('#74763e')], canyon: [tone('#b06238'), tone('#d08f5c')], clay: ['#8f3f28', '#c9703c', '#a84f2c', '#dc9a5e', '#b85c34'].map(tone), mud: tone('#5f4f38'), redPath: tone('#d8a878'), trodden: tone('#b08048'),
   earth: [tone('#96774f'), tone('#b3936a')], packedSnow: tone('#b4c3d4'), cinder: tone('#85695c'), cobble: [tone('#8d8474'), tone('#aca28c')],
   rock: tone('#857d70'), coldRock: tone('#74808e'), ember: tone('#ff6a1c'), shore: tone('#b8d8e8'),
 };
@@ -71,30 +75,32 @@ const GROUND = {
 /** Works out the colour of the ground and what grows there, once for every metre. */
 function surveyGround(land) {
   const { size } = land;
-  const half = size / 2, n = size + 1, goblins = PLACES.village;
+  const half = size / 2, n = size + 1, fires = [[PLACES.village, 8], [PLACES.farm, 7], [PLACES.snowcamp, 7], [PLACES.redcamp, 7]];
   const colors = new Float32Array(n * n * 3);
   const cover = { grass: new Float32Array(n * n), fern: new Float32Array(n * n), flower: new Float32Array(n * n) };
   const c = new THREE.Color(), d = new THREE.Color();
   for (let j = 0; j < n; j++) {
     for (let i = 0; i < n; i++) {
       const x = i - half, z = j - half, k = j * n + i;
-      const { forest, snow, desert, volcano, meadow } = biomes(x, z);
+      const { forest, swamp, snow, desert, canyon, volcano, meadow } = biomes(x, z);
       const patch = noise(x * 0.17 + 40, z * 0.17 + 40), fine = noise(x * 0.6 + 90, z * 0.6 + 90);
       const high = land.height(x, z);
       const slope = Math.hypot(land.height(x + 1, z) - land.height(x - 1, z), land.height(x, z + 1) - land.height(x, z - 1)) / 2;
       c.setRGB(0, 0, 0);
-      for (const [w, [a, b], v] of [[meadow, GROUND.meadow, patch], [forest, GROUND.forest, patch * 0.6 + fine * 0.5], [snow, GROUND.snow, patch * 0.5 + 0.4], [volcano, GROUND.volcano, fine], [desert, GROUND.desert, 0.35 + patch * 0.4 + 0.22 * Math.sin((x * 0.7 + z * 1.6) + patch * 9)]]) {
+      for (const [w, [a, b], v] of [[meadow, GROUND.meadow, patch], [forest, GROUND.forest, patch * 0.6 + fine * 0.5], [swamp, GROUND.swamp, patch * 0.7 + fine * 0.4], [canyon, GROUND.canyon, patch * 0.6 + fine * 0.35], [snow, GROUND.snow, patch * 0.5 + 0.4], [volcano, GROUND.volcano, fine], [desert, GROUND.desert, 0.35 + patch * 0.4 + 0.22 * Math.sin((x * 0.7 + z * 1.6) + patch * 9)]]) {
         if (w > 0) c.add(d.copy(a).lerp(b, Math.min(1, v)).multiplyScalar(w));
       }
       // Bare rock where it is steep
       const steep = smooth(0.75, 1.15, slope + (fine - 0.5) * 0.3);
       c.lerp(d.copy(GROUND.rock).lerp(GROUND.coldRock, snow).lerp(GROUND.volcano[0], volcano).lerp(GROUND.redRock, desert).multiplyScalar(0.72 + fine * 0.3 + 0.26 * Math.sin(high * 1.5 + patch * 5)), steep * 0.92); // with layers
-      // Trodden paths, cobbled in the town, with a square around the well and one around the goblins' fire
+      if (canyon > 0.02) c.lerp(d.copy(GROUND.clay[(((Math.floor(high * 1.1 + patch * 2.4)) % 5) + 5) % 5]).multiplyScalar(0.8 + fine * 0.3), steep * canyon);
+      // Trodden paths, cobbled in the town, with a square around the well and one in the middle of each village
       const r = Math.hypot(x, z);
       const square = smooth(15, 12.5, r + (fine - 0.5) * 3), town = smooth(41, 38, r);
-      const fire = smooth(8, 5, Math.hypot(x - goblins.x, z - goblins.z) + (fine - 0.5) * 3);
+      let fire = 0;
+      for (const [p, wide] of fires) fire = Math.max(fire, smooth(wide, wide - 3, Math.hypot(x - p.x, z - p.z) + (fine - 0.5) * 3));
       const path = Math.max(smooth(2.2 + town, 0.8 + town, pathDistance(x, z) + (fine - 0.5) * 1.6), square, fire);
-      d.copy(GROUND.earth[0]).lerp(GROUND.earth[1], fine).lerp(GROUND.packedSnow, snow).lerp(GROUND.cinder, volcano).lerp(GROUND.trodden, desert);
+      d.copy(GROUND.earth[0]).lerp(GROUND.earth[1], fine).lerp(GROUND.packedSnow, snow).lerp(GROUND.cinder, volcano).lerp(GROUND.trodden, desert).lerp(GROUND.mud, swamp).lerp(GROUND.redPath, canyon);
       if (town > 0) d.lerp(GROUND.cobble[fine > 0.5 ? 1 : 0], town);
       c.lerp(d, path * 0.85);
       // A warm glow around lava, pale shores around the ice
@@ -107,12 +113,15 @@ function surveyGround(land) {
       c.lerp(GROUND.ember, heat * 0.55);
       const icy = smooth(land.ice.r + 1.5, land.ice.r - 1, Math.hypot(x - land.ice.x, z - land.ice.z));
       c.lerp(GROUND.shore, icy);
+      let wet = 0;
+      for (const p of land.bogs) if (Math.abs(x - p.x) < 16 && Math.abs(z - p.z) < 16) wet = Math.max(wet, smooth(p.r + 1.5, p.r - 0.5, Math.hypot(x - p.x, z - p.z)));
+      c.lerp(GROUND.mud, wet * 0.8);
       c.toArray(colors, k * 3);
 
-      const bare = Math.max(path, steep, heat, icy, smooth(RIM - 1, RIM + 3, r), smooth(land.pond.r, land.pond.r - 1, Math.hypot(x - land.pond.x, z - land.pond.z)), Math.abs(x - KEEP.x) < KEEP.w / 2 + 1 && Math.abs(z - KEEP.z) < KEEP.d / 2 + 1 ? 1 : 0);
+      const bare = Math.max(path, steep, heat, icy, wet, smooth(RIM - 1, RIM + 3, r), smooth(land.pond.r, land.pond.r - 1, Math.hypot(x - land.pond.x, z - land.pond.z)), Math.abs(x - KEEP.x) < KEEP.w / 2 + 1 && Math.abs(z - KEEP.z) < KEEP.d / 2 + 1 ? 1 : 0);
       const lush = smooth(0.25, 0.55, patch);
-      cover.grass[k] = (meadow * (0.35 + lush * 0.65) + forest * 0.3 * lush + oasis * 0.9) * (1 - bare);
-      cover.fern[k] = forest * smooth(0.3, 0.6, fine) * (1 - bare);
+      cover.grass[k] = (meadow * (0.35 + lush * 0.65) + forest * 0.3 * lush + swamp * (0.25 + lush * 0.4) + oasis * 0.9) * (1 - bare);
+      cover.fern[k] = (forest + swamp * 0.5) * smooth(0.3, 0.6, fine) * (1 - bare);
       cover.flower[k] = (meadow * smooth(0.5, 0.75, noise(x * 0.1 + 7, z * 0.1 + 7)) + forest * 0.1 + oasis * 0.3) * (1 - bare);
     }
   }
@@ -220,7 +229,7 @@ function seeThrough(finish) {
 }
 
 const NEARBY = 28; // metres
-const SMALL = new Set(['mushroom', 'glowshroom', 'bush', 'drybush', 'barrel', 'log', 'bones', 'railing', 'lantern', 'fence', 'torch', 'bouncecap', 'icicle']);
+const SMALL = new Set(['mushroom', 'glowshroom', 'bush', 'drybush', 'barrel', 'log', 'bones', 'railing', 'lantern', 'fence', 'torch', 'bouncecap', 'icicle', 'reeds', 'lilypads', 'stump']);
 
 /** below: the things in the caves, or else the things on the hills. */
 function createProps(land, below) {
@@ -268,7 +277,7 @@ function createProps(land, below) {
     m.scale.setScalar(prop.scale);
     if (prop.kind === 'basalt') m.scale.y = prop.tall;
     m.updateMatrix();
-    const natural = ['oak', 'tree', 'pine', 'snowpine', 'bush', 'boulder', 'basalt', 'cactus', 'palm'].includes(prop.kind);
+    const natural = ['oak', 'tree', 'pine', 'snowpine', 'bush', 'boulder', 'basalt', 'cactus', 'palm', 'mangrove', 'spire', 'clay'].includes(prop.kind);
     const v = natural ? 0.86 + rand() * 0.24 : 1;
     const reach = SMALL.has(prop.kind) ? 85 : 172, place = [reach, Math.floor(prop.x / NEARBY), Math.floor(prop.z / NEARBY)].join();
     if (!cells.has(place)) cells.set(place, { x: 0, z: 0, reach, shown: true, parts: [] });
@@ -405,7 +414,7 @@ function createPlants(land, { cover, n, half }, wind) {
     return free ? kind.cover[Math.round(z + half) * n + Math.round(x + half)] : 0;
   };
   for (let cx = -half; cx < half; cx += CELL) for (let cz = -half; cz < half; cz += CELL) plantCell(cx, cz, onHills, land.height);
-  // The lawn of the island
+  // The lawn of the island. The other one is covered in snow.
   const onIsle = (kind, x, z) => {
     const dx = x - ISLE.x, dz = z - ISLE.z, ringPath = Math.abs(Math.hypot(dx, dz - 1) - 5) < 0.9;
     if (Math.hypot(dx, dz) > reachOf(Math.atan2(dz, dx)) - 0.4 || land.near(x, z).some((c) => c.top > ISLE.top + 0.2 && Math.hypot(x - c.x, z - c.z) < c.r + 0.3)) return 0;
@@ -514,6 +523,44 @@ function createIce({ ice }) {
   const mesh = new THREE.Mesh(new THREE.CircleGeometry(ice.r, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map, roughness: 0.12, metalness: 0.15 }));
   mesh.position.set(ice.x, ice.y + 0.03, ice.z);
   mesh.receiveShadow = true;
+  return mesh;
+}
+
+// Low, soft patches of fog that drift over the swamp
+function createMist(land, time) {
+  const COUNT = 70, { x, z } = PLACES.swamp, rand = random(29), m = new THREE.Object3D();
+  const material = new THREE.ShaderMaterial({
+    uniforms: { uTime: time }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    vertexShader: `uniform float uTime; varying vec2 vUv; varying float vFar, vSeed;
+      void main() {
+        vUv = uv * 2.0 - 1.0;
+        vec4 at = instanceMatrix * vec4(position, 1.0);
+        vSeed = instanceMatrix[3].x;
+        at.xz += vec2(sin(uTime * 0.11 + vSeed), cos(uTime * 0.09 + vSeed * 1.7)) * 3.0;
+        at.y += sin(uTime * 0.3 + vSeed) * 0.15;
+        vec4 mv = modelViewMatrix * at;
+        vFar = -mv.z;
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: `varying vec2 vUv; varying float vFar, vSeed; uniform float uTime;
+      void main() {
+        float r = length(vUv);
+        float wave = 0.75 + 0.25 * sin(vUv.x * 5.0 + vSeed + uTime * 0.2) * sin(vUv.y * 4.0 - vSeed);
+        gl_FragColor = vec4(0.8, 0.86, 0.74, pow(max(0.0, 1.0 - r), 1.4) * 0.34 * wave * smoothstep(1.5, 9.0, vFar) * smoothstep(95.0, 50.0, vFar));
+      }`,
+  });
+  const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), material, COUNT);
+  for (let i = 0, tries = 0; i < COUNT && tries < 4000; tries++) {
+    const a = rand() * 6.28, out = Math.sqrt(rand()) * 78, px = x + Math.cos(a) * out, pz = z + Math.sin(a) * out;
+    if (Math.hypot(px, pz) > RIM - 8 || biomes(px, pz).swamp < 0.6) continue;
+    m.position.set(px, land.height(px, pz) + 0.5 + rand() * 0.7, pz);
+    m.scale.set(13 + rand() * 12, 1, 9 + rand() * 10);
+    m.rotation.y = rand() * 6;
+    m.updateMatrix();
+    mesh.setMatrixAt(i++, m.matrix);
+  }
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 2;
   return mesh;
 }
 
@@ -633,7 +680,8 @@ export function createEnvironment(renderer, land) {
   const things = createProps(land, false), thingsBelow = createProps(land, true);
   hills.add(createGround(land, survey, grain), things.group, plants.group, createLava(land, time), createIce(land), smoke.mesh);
   const rides = createSkyRides(land, time);
-  hills.add(rides.group);
+  const mist = createMist(land, time);
+  hills.add(rides.group, mist);
   const lights = caveLights(land);
   const caves = new THREE.Group();
   caves.add(createCaveRock(land, lights, grain, survey), thingsBelow.group);
@@ -679,7 +727,7 @@ export function createEnvironment(renderer, land) {
       const high = cave ? 0 : smooth(9, 24, y - land.height(x, z));
       if (high) {
         for (const name in share) share[name] *= 1 - high;
-        share.sky = high;
+        share[land.aloft(x, y, z) ?? 'sky'] = high;
       }
       if (cave) {
         for (const name in share) share[name] *= 1 - deep;
@@ -704,7 +752,7 @@ export function createEnvironment(renderer, land) {
         }
         for (const key of ['near', 'far', 'power', 'fill', 'shine']) goal[key] += mood[key] * s;
       }
-      Object.assign(goal, { snowing: w.snow * (1 - deep) * (1 - high), burning: w.volcano * (1 - deep) * (1 - high), leaves: w.forest * (1 - deep) * (1 - high), dust: w.desert * (1 - deep) * (1 - high), deep });
+      Object.assign(goal, { snowing: Math.max(w.snow * (1 - high), share.snowsky ?? 0) * (1 - deep), burning: w.volcano * (1 - deep) * (1 - high), leaves: w.forest * (1 - deep) * (1 - high), dust: (w.desert + w.canyon * 0.4) * (1 - deep) * (1 - high), deep });
 
       const fresh = !moods.has(camera);
       if (fresh) moods.set(camera, newMood());
