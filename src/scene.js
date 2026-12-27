@@ -25,6 +25,24 @@ export function createStage(renderer, land) {
   return { scene: environment.scene, environment, effects, shots: createShots(environment.scene, effects), omens: createOmens(environment.scene) };
 }
 
+/** Draws the scene for one view after the other. Everything is put in its place once for all views of a frame, and what nobody sees is left out. */
+export function createPainter(renderer, scene) {
+  scene.matrixWorldAutoUpdate = false;
+  const placed = new Set();
+  return {
+    /** A new frame: things may have moved. */
+    begin() { placed.clear(); },
+    draw(camera) {
+      for (const o of scene.children) {
+        if (!o.visible || placed.has(o)) continue;
+        o.updateMatrixWorld();
+        placed.add(o);
+      }
+      renderer.render(scene, camera);
+    },
+  };
+}
+
 const REACH = { player: 90, rock: 80, villager: 50 }; // metres to draw someone from
 const UP = new THREE.Vector3(0, 1, 0);
 const slope = new THREE.Vector3();
@@ -74,10 +92,10 @@ export function createFighterView(fighter, index, scene, land) {
       });
       ring?.geometry.dispose();
     },
-    /** close: distance to the closest player. Nobody sees a villager move from far away. */
+    /** close: distance to the closest player. Nobody sees anyone move from further away than they are drawn. */
     update(dt, time, close = 0) {
       const f = fighter;
-      if (f.kind === 'villager' && close > REACH.villager) return;
+      if (close > REACH[f.kind]) return;
       model.root.position.set(f.x, f.y, f.z);
       // The hot spring turns heroes round in the air, but not their view.
       model.root.rotation.y = f.yaw + (f.ride?.kind === 'spring' ? Math.sin(Math.min(1, f.ride.t / 0.85) * Math.PI / 2) * Math.PI * 4 : 0);

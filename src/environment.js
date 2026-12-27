@@ -5,7 +5,7 @@ import { KEEP } from './town.js';
 import { biomes, pathDistance } from './land.js';
 import { FINISH, ball, Kit, plume, rod, softEdge } from './kit.js';
 import { mix, noise, random, smooth } from './noise.js';
-import { ISLE, ISLES, reachOf } from './island.js';
+import { ISLE, reachOf } from './island.js';
 import { PROPS, windmillSails } from './props.js';
 import { createSkyRides } from './skyride.js';
 import { caveLights, createCaveRock } from './underground.js';
@@ -231,6 +231,7 @@ function seeThrough(finish) {
 }
 
 const NEARBY = 28; // metres
+const INWARD = 42; // metres that one can look into a cave from outside, before the tunnel bends
 const SMALL = new Set(['mushroom', 'glowshroom', 'bush', 'drybush', 'barrel', 'log', 'bones', 'railing', 'lantern', 'fence', 'torch', 'bouncecap', 'icicle', 'reeds', 'lilypads', 'stump']);
 
 /** below: the things in the caves, or else the things on the hills. */
@@ -299,10 +300,11 @@ function createProps(land, below) {
   }
   return {
     group,
-    /** Leaves out what the haze hides anyway, and small things far away. */
-    show({ x, z }, haze) {
+    /** Leaves out what the haze hides anyway, and small things far away. through: the cave openings that one looks in through, or null for no such limit. */
+    show({ x, z }, haze, through = null) {
       for (const cell of cells.values()) {
-        const shown = Math.hypot(cell.x - x, cell.z - z) < Math.min(cell.reach, haze + 12) + NEARBY * 0.71;
+        const shown = Math.hypot(cell.x - x, cell.z - z) < Math.min(cell.reach, haze + 12) + NEARBY * 0.71
+          && (!through || through.some((m) => Math.hypot(cell.x - m.x, cell.z - m.z) < INWARD + NEARBY * 0.71));
         if (shown === cell.shown) continue;
         cell.shown = shown;
         for (const [mesh, instance] of cell.parts) mesh.setVisibleAt(instance, shown);
@@ -719,6 +721,16 @@ function createWeather(time) {
 
 // ----------------------------------------------------------------
 
+/** For what never moves: works out where it is once, and not again for every picture. */
+function still(group) {
+  group.traverse((o) => {
+    o.updateMatrix();
+    o.matrixAutoUpdate = false;
+  });
+  group.updateMatrixWorld(true);
+  return group;
+}
+
 /** Returns the scene and what is needed to draw it from several places at once. */
 export function createEnvironment(renderer, land) {
   const scene = new THREE.Scene();
@@ -763,7 +775,7 @@ export function createEnvironment(renderer, land) {
   const grain = grainTexture();
   const hills = new THREE.Group();
   const things = createProps(land, false), thingsBelow = createProps(land, true);
-  hills.add(createGround(land, survey, grain), things.group, plants.group, createLava(land, time), createIce(land), createWater(land, time, false), smoke.mesh);
+  hills.add(...[createGround(land, survey, grain), things.group, plants.group, createLava(land, time), createIce(land), createWater(land, time, false), smoke.mesh].map(still));
   const rides = createSkyRides(land, time);
   const mist = createMist(land, time);
   hills.add(rides.group, mist);
@@ -773,6 +785,7 @@ export function createEnvironment(renderer, land) {
   const { lakes } = land.caves;
   caves.add(createLava({ pools: lakes.map((l) => ({ ...l, r: l.r - 0.7 })), falls: lakes.filter((l) => l.fall).map((l) => ({ ...l, top: land.caves.sample(l.x, l.z).ceil })) }, time));
   caves.add(createWater(land, time, true));
+  still(caves);
   scene.add(hills, caves, weather.points);
   // The two closest fires or crystals light up the hero.
   const lamps = [0, 1].map(() => new THREE.PointLight('#ffffff', 0, 12, 1.6));
@@ -825,7 +838,8 @@ export function createEnvironment(renderer, land) {
         share.tunnel = Math.max(0, rest) * deep;
       }
       // Draw only what can be seen: the caves from inside or in front of an opening, the hills from everywhere but deep inside.
-      caves.visible = cave !== null || land.caves.mouths.some((m) => Math.hypot(m.x - x, m.z - z) < 55 && (x - m.x) * m.dx + (z - m.z) * m.dz < 8);
+      const through = cave ? null : land.caves.mouths.filter((m) => Math.hypot(m.x - x, m.z - z) < 55 && (x - m.x) * m.dx + (z - m.z) * m.dz < 8);
+      caves.visible = cave !== null || through.length > 0;
       hills.visible = !cave || cave.inside < 24;
       for (const key of ['fog', 'top', 'middle', 'low', 'sun']) goal[key].setRGB(0, 0, 0);
       for (const key of ['near', 'far', 'power', 'fill', 'shine']) goal[key] = 0;
@@ -879,10 +893,11 @@ export function createEnvironment(renderer, land) {
       sun.target.position.copy(centre);
       sun.position.copy(centre).addScaledVector(SUN, 60);
       renderer.shadowMap.needsUpdate = true;
+      for (const o of [sky, sun, sun.target, ...lamps]) o.updateMatrixWorld(); // these go along with each view, see createPainter in scene.js
 
       plants.show(camera.position);
       if (hills.visible) things.show(camera.position, mood.far);
-      if (caves.visible) thingsBelow.show(camera.position, mood.far);
+      if (caves.visible) thingsBelow.show(camera.position, mood.far, through);
       weather.uniforms.uCentre.value.copy(camera.position);
       weather.uniforms.uSnow.value = mood.snowing;
       weather.uniforms.uFire.value = mood.burning;

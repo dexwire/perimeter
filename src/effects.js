@@ -17,6 +17,7 @@ class Pool {
     this.mesh = new THREE.InstancedMesh(geometry, material, count);
     this.mesh.frustumCulled = false;
     this.mesh.castShadow = false;
+    this.mesh.visible = false; // as long as there is nothing in the air
     this.items = Array.from({ length: count }, () => ({ life: 0, age: 0, p: new THREE.Vector3(), v: new THREE.Vector3(), spin: 0 }));
     this.dummy = new THREE.Object3D();
     this.dummy.scale.setScalar(0);
@@ -38,9 +39,12 @@ class Pool {
     Object.assign(item, { floor, size, life, age: 0, gravity, drag, grow, stretch, spin: Math.random() * 12 - 6 });
     this.mesh.setColorAt(i, new THREE.Color(color));
     this.mesh.instanceColor.needsUpdate = true;
+    this.mesh.visible = true;
   }
 
   update(dt) {
+    if (!this.mesh.visible) return;
+    let busy = false;
     const d = this.dummy;
     this.items.forEach((item, i) => {
       if (item.life <= 0) return;
@@ -50,6 +54,7 @@ class Pool {
         item.life = 0;
         d.scale.setScalar(0);
       } else {
+        busy = true;
         item.v.y -= item.gravity * dt;
         item.v.multiplyScalar(Math.exp(-item.drag * dt));
         item.p.addScaledVector(item.v, dt);
@@ -70,6 +75,7 @@ class Pool {
       this.mesh.setMatrixAt(i, d.matrix);
     });
     this.mesh.instanceMatrix.needsUpdate = true;
+    this.mesh.visible = busy;
   }
 }
 

@@ -226,13 +226,18 @@ export class Kit {
 
   /** Returns a Group. materials can replace a finish, for example { glow: myMaterial }. */
   build(materials = {}, castShadow = true) {
-    const group = new THREE.Group();
-    for (const [finish, g] of this.geometries()) {
-      const mesh = new THREE.Mesh(g, materials[finish] ?? FINISH[finish]);
-      mesh.castShadow = castShadow && finish !== 'glow';
-      mesh.receiveShadow = finish !== 'glow';
-      group.add(mesh);
-    }
-    return group;
+    return assemble(this.geometries(), materials, castShadow);
   }
+}
+
+/** A Group of shapes from Kit.geometries(). Several can share the same ones. */
+export function assemble(geometries, materials = {}, castShadow = true) {
+  const group = new THREE.Group();
+  for (const [finish, g] of geometries) {
+    const mesh = new THREE.Mesh(g, materials[finish] ?? FINISH[finish]);
+    mesh.castShadow = castShadow && finish !== 'glow';
+    mesh.receiveShadow = finish !== 'glow';
+    group.add(mesh);
+  }
+  return group;
 }

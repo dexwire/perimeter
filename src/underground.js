@@ -73,6 +73,8 @@ export function createCaveRock(land, lights, map, survey) {
   low -= 3;
   const ny = Math.ceil((high + 4 - low) / CELL);
   const values = new Float32Array(kept.length * ny).fill(1);
+  // The lowest and the highest point of air in each column. There is no skin to look for beyond those.
+  const bottom = new Int32Array(kept.length).fill(ny), top = new Int32Array(kept.length).fill(-1);
   // Above 0 is rock. Rough walls, but an even floor, because heroes walk on the exact height of the cave.
   for (let o = 1; o < kept.length; o++) {
     const { i, j, c } = kept[o], x = x0 + i * CELL, z = z0 + j * CELL;
@@ -82,6 +84,9 @@ export function createCaveRock(land, lights, map, survey) {
       const m = caves.skin(x, y, z, c), below = c.floor - y;
       const f = Math.max(0.7 - Math.abs(m - below), 0) / 0.7;
       values[o * ny + k] = Math.max(m, below) + (m > -0.7 ? f * f * 0.17 : 0);
+      if (values[o * ny + k] >= 0) continue;
+      bottom[o] = Math.min(bottom[o], k);
+      top[o] = k;
     }
   }
   // Surface nets: a point in every cell that the skin passes through.
@@ -89,26 +94,30 @@ export function createCaveRock(land, lights, map, survey) {
   const positions = [];
   let index;
   const corner = new Float32Array(8);
-  for (let q = 1; q < kept.length; q++) for (let k = 0; k < ny - 1; k++) {
-    const { i, j } = kept[q];
-    const o = q * ny + k, near = [q, column(i + 1, j), column(i, j + 1), column(i + 1, j + 1)];
-    for (let a = 0; a < 8; a++) corner[a] = values[near[(a & 1) + (a >> 2) * 2] * ny + k + ((a >> 1) & 1)];
-    let n = 0, sx = 0, sy = 0, sz = 0;
-    for (let a = 0; a < 8; a++) {
-      const va = corner[a];
-      for (let axis = 0; axis < 3; axis++) {
-        if (a & (1 << axis)) continue;
-        const b = a | (1 << axis);
-        const vb = corner[b];
-        if ((va < 0) === (vb < 0)) continue;
-        const t = va / (va - vb);
-        sx += (a & 1) + (axis === 0 ? t : 0); sy += ((a >> 1) & 1) + (axis === 1 ? t : 0); sz += ((a >> 2) & 1) + (axis === 2 ? t : 0);
-        n++;
+  /** The cells of a column that the skin can pass through. near: the columns around the cell. */
+  const span = (near) => [Math.max(0, Math.min(...near.map((c) => bottom[c])) - 1), Math.min(ny - 2, Math.max(...near.map((c) => top[c])))];
+  for (let q = 1; q < kept.length; q++) {
+    const { i, j } = kept[q], near = [q, column(i + 1, j), column(i, j + 1), column(i + 1, j + 1)], [from, to] = span(near);
+    for (let k = from; k <= to; k++) {
+      const o = q * ny + k;
+      for (let a = 0; a < 8; a++) corner[a] = values[near[(a & 1) + (a >> 2) * 2] * ny + k + ((a >> 1) & 1)];
+      let n = 0, sx = 0, sy = 0, sz = 0;
+      for (let a = 0; a < 8; a++) {
+        const va = corner[a];
+        for (let axis = 0; axis < 3; axis++) {
+          if (a & (1 << axis)) continue;
+          const b = a | (1 << axis);
+          const vb = corner[b];
+          if ((va < 0) === (vb < 0)) continue;
+          const t = va / (va - vb);
+          sx += (a & 1) + (axis === 0 ? t : 0); sy += ((a >> 1) & 1) + (axis === 1 ? t : 0); sz += ((a >> 2) & 1) + (axis === 2 ? t : 0);
+          n++;
+        }
       }
+      if (!n) continue;
+      ids[o] = positions.length / 3;
+      positions.push(x0 + (i + sx / n) * CELL, low + (k + sy / n) * CELL, z0 + (j + sz / n) * CELL);
     }
-    if (!n) continue;
-    ids[o] = positions.length / 3;
-    positions.push(x0 + (i + sx / n) * CELL, low + (k + sy / n) * CELL, z0 + (j + sz / n) * CELL);
   }
   const cut = new Uint8Array(positions.length / 3); // outside of an opening
   for (let i = 0; i < cut.length; i++) {
@@ -118,21 +127,24 @@ export function createCaveRock(land, lights, map, survey) {
   const quad = (a, b, c, d) => { if (!(cut[a] || cut[b] || cut[c] || cut[d]) && a >= 0 && b >= 0 && c >= 0 && d >= 0) index.push(a, b, c, a, c, d); };
   // Cut into pieces, so each view only draws the ones it can see
   const PIECE = 48, pieces = new Map();
-  for (let q = 1; q < kept.length; q++) for (let k = 1; k < ny - 1; k++) {
-    const { i, j } = kept[q], o = q * ny + k;
+  for (let q = 1; q < kept.length; q++) {
+    const { i, j } = kept[q], [right, ahead, left, behind, both] = [column(i + 1, j), column(i, j + 1), column(i - 1, j), column(i, j - 1), column(i - 1, j - 1)].map((c) => c * ny);
+    const [from, to] = span([q, right / ny, ahead / ny]);
     const piece = `${Math.floor((i * CELL) / PIECE)},${Math.floor((j * CELL) / PIECE)}`;
     if (!pieces.has(piece)) pieces.set(piece, []);
     index = pieces.get(piece);
-    // The neighbours towards x, y and z, and the ones on the other side
-    const next = [column(i + 1, j) * ny + k, o + 1, column(i, j + 1) * ny + k];
-    const [w, n, nw] = [column(i - 1, j), column(i, j - 1), column(i - 1, j - 1)].map((c) => c * ny + k);
-    const back = [[o - 1, n - 1, n], [n, nw, w], [w, w - 1, o - 1]]; // around the edges along x, y and z
-    for (let axis = 0; axis < 3; axis++) {
-      const inRock = values[o] >= 0;
-      if (inRock === (values[next[axis]] >= 0)) continue;
-      const [r, s, t] = back[axis].map((c) => ids[c]);
-      if (inRock) quad(ids[o], r, s, t); // the skin faces the air
-      else quad(ids[o], t, s, r);
+    for (let k = Math.max(1, from); k <= to; k++) {
+      // The neighbours towards x, y and z, and the ones on the other side
+      const o = q * ny + k, next = [right + k, o + 1, ahead + k];
+      const w = left + k, n = behind + k, nw = both + k;
+      const back = [[o - 1, n - 1, n], [n, nw, w], [w, w - 1, o - 1]]; // around the edges along x, y and z
+      for (let axis = 0; axis < 3; axis++) {
+        const inRock = values[o] >= 0;
+        if (inRock === (values[next[axis]] >= 0)) continue;
+        const [r, s, t] = back[axis].map((c) => ids[c]);
+        if (inRock) quad(ids[o], r, s, t); // the skin faces the air
+        else quad(ids[o], t, s, r);
+      }
     }
   }
 

@@ -5,7 +5,7 @@ import { createLand, placeAt, PLACES } from './land.js';
 import { createMinimap } from './minimap.js';
 import { pollInputs } from './input.js';
 import { createChaseCamera } from './chase.js';
-import { createFighterView, createRenderer, createStage } from './scene.js';
+import { createFighterView, createPainter, createRenderer, createStage } from './scene.js';
 import { HEROES, PLAYER_COLORS } from './heroes.js';
 import { splitScreen } from './layout.js';
 import { signsReady } from './signs.js';
@@ -16,7 +16,7 @@ import { createPickups } from './pickups.js';
 import { createMenu } from './menu.js';
 import { rings, stick } from './buttons.js';
 import { trailsOf } from './trail.js';
-import { BADGES, CHAPTERS, FRIENDS, advance, callDown, createLessons, filmBefore, firstPage, friendsIn, isBegun, isFresh, learn, lessonOf, loadProgress, openIn, playedBy, saveProgress, taskOf } from './campaign.js';
+import { BADGES, CHAPTERS, advance, callDown, createLessons, filmBefore, firstPage, friendsIn, isBegun, isFresh, learn, lessonOf, loadProgress, openIn, playedBy, saveProgress, taskOf } from './campaign.js';
 import { createVeils } from './veil.js';
 import { createTheater } from './theater.js';
 import { createShop } from './shop.js';
@@ -37,6 +37,7 @@ const debug = new URLSearchParams(location.search).has('debug');
 
 const renderer = createRenderer(document.querySelector('#game'));
 const { scene, environment, effects, shots, omens } = createStage(renderer, land);
+const painter = createPainter(renderer, scene);
 const world = createWorld(land);
 const minimap = createMinimap(document.querySelector('#map'), environment.survey, land.caves, land.radius + 4);
 const views = world.fighters.map((f, i) => createFighterView(f, i, scene, land));
@@ -455,6 +456,10 @@ function leave(player) {
   if (!players.length) {
     quests.forEach((q) => q.foes?.splice(0).forEach(dismiss));
     audio.battle(false);
+    // The story ends here for now. Without this, a film that was about to begin would run behind the title.
+    tale = null;
+    turning = 0;
+    trophyHall.polish();
     friend = null;
     lineup.forEach((v, i) => {
       Object.assign(posers[i], lineUp(i));
@@ -952,6 +957,7 @@ function updateHud({ fighter: f, hud, wallet }, input) {
 }
 
 function draw(dt, time) {
+  painter.begin();
   if (theater.playing) {
     const { camera, focus } = theater;
     theater.frame(innerWidth / innerHeight);
@@ -964,7 +970,7 @@ function draw(dt, time) {
     environment.prepare(camera, focus, focus.cut ? 100 : dt, (innerHeight * renderer.getPixelRatio()) / 700);
     renderer.setViewport(0, 0, innerWidth, innerHeight);
     renderer.setScissor(0, 0, innerWidth, innerHeight);
-    renderer.render(scene, camera);
+    painter.draw(camera);
     return;
   }
   rects.forEach((r, i) => {
@@ -990,7 +996,7 @@ function draw(dt, time) {
     const bottom = innerHeight - r.y - r.h;
     renderer.setViewport(r.x, bottom, r.w, r.h);
     renderer.setScissor(r.x, bottom, r.w, r.h);
-    renderer.render(scene, camera);
+    painter.draw(camera);
   });
 }
 
@@ -1046,7 +1052,8 @@ function warmUp() {
   renderer.setViewport(0, 0, 1, 1);
   renderer.setScissor(0, 0, 1, 1);
   renderer.shadowMap.needsUpdate = true;
-  renderer.render(scene, camera);
+  painter.begin();
+  painter.draw(camera);
   for (const o of hidden) o.visible = false;
   for (const o of culled) o.frustumCulled = true;
 }
