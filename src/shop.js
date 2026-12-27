@@ -1,4 +1,4 @@
-// The shop panel of one player. The hero tries on whatever is selected.
+// The shop panel of one player, with the goods of the seller they talk to. The hero tries on whatever is selected.
 import { ITEMS } from './cosmetics.js';
 import { rings, stick } from './buttons.js';
 import { choose, saveWallets } from './wallet.js';
@@ -8,9 +8,10 @@ export function createShop(element, wallet, dress, sound) {
   const panel = document.createElement('div');
   panel.className = 'shop';
   panel.hidden = true;
-  panel.innerHTML = `<div class="goods">${ITEMS.map((item) => `<span><i>${item.icon}</i><small></small></span>`).join('')}</div><p>${stick('sides')} ${rings('jump')} <span class="deal"></span> ${rings('block')} 👋</p>`;
+  panel.innerHTML = `<div class="goods"></div><p>${stick('sides')} ${rings('jump')} <span class="deal"></span> ${rings('block')} 👋</p>`;
   element.append(panel);
-  const cells = [...panel.querySelectorAll('.goods span')];
+  const row = panel.querySelector('.goods');
+  let goods = [], cells = [];
   const deal = panel.querySelector('.deal');
   let at = 0;
   let leaning = 0; // which way the stick points
@@ -18,14 +19,13 @@ export function createShop(element, wallet, dress, sound) {
 
   const show = () => {
     cells.forEach((cell, i) => {
-      const { id, slot, price } = ITEMS[i];
+      const { id, slot, price } = goods[i];
       const owned = wallet.owned.has(id);
       cell.className = `${i === at ? 'on' : ''} ${owned || wallet.gold >= price ? '' : 'poor'}`;
       cell.lastChild.textContent = wallet.wearing[slot] === id ? '✅' : owned ? '👜' : `💰${price}`;
     });
-    const row = panel.firstChild;
     row.scrollLeft = cells[at].offsetLeft - row.clientWidth / 2 + cells[at].offsetWidth / 2;
-    const { id, slot, price } = ITEMS[at];
+    const { id, slot, price } = goods[at];
     deal.textContent = wallet.wearing[slot] === id ? '❌' : wallet.owned.has(id) ? '👕' : `💰${price}`;
     dress({ ...wallet.wearing, [slot]: id });
   };
@@ -37,7 +37,12 @@ export function createShop(element, wallet, dress, sound) {
 
   return {
     get open() { return !panel.hidden; },
-    enter() {
+    /** slots: the kinds of items this seller has. */
+    enter(slots) {
+      goods = ITEMS.filter((item) => slots.includes(item.slot)).sort((a, b) => slots.indexOf(a.slot) - slots.indexOf(b.slot) || a.price - b.price);
+      row.innerHTML = goods.map((item) => `<span><i>${item.icon}</i><small></small></span>`).join('');
+      cells = [...row.children];
+      at = 0;
       panel.hidden = false;
       leaning = 1; // ignore a stick that is still pushed from walking
       held = 0.5;
@@ -51,13 +56,13 @@ export function createShop(element, wallet, dress, sound) {
       held = lean === 0 ? 0 : held - dt;
       if (lean !== 0 && (leaning === 0 || held <= 0)) {
         held = leaning === 0 ? 0.4 : 0.16;
-        at = (at + lean + ITEMS.length) % ITEMS.length;
+        at = (at + lean + goods.length) % goods.length;
         sound('tick');
         show();
       }
       leaning = lean;
       if (input.jump) {
-        const result = choose(wallet, ITEMS[at]);
+        const result = choose(wallet, goods[at]);
         sound(result);
         if (result === 'poor') {
           cells[at].classList.remove('no');

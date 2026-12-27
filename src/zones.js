@@ -6,7 +6,7 @@ const DEGREE = Math.PI / 180;
 const TOWN = 46; // its radius
 const BODY = 0.55; // how far heroes stay from a wall
 
-export const ZONES = ['town', ...SLICES.map(([name]) => name), 'crystal', 'shrooms', 'icecave', 'sky'];
+export const ZONES = ['town', ...SLICES.map(([name]) => name), 'crystal', 'shrooms', 'icecave', 'magma', 'sky'];
 
 function zoneOnHills(x, z) {
   if (Math.hypot(x, z) < TOWN) return 'town';

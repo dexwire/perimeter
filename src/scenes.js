@@ -8,9 +8,10 @@ const [BLINX, SLEDGE, RANG, MUDDLETOP] = [0, 1, 2, 3];
 const SOUTH = Math.PI, NORTH = 0, WEST = Math.PI / 2, EAST = -Math.PI / 2;
 
 // Scenes are written down around one spot: [x, z, ...] or [x, metres up, z] from there.
-const { colony: COLONY, crystal: HALL, volcano: CONE } = PLACES;
+const { colony: COLONY, crystal: HALL, volcano: CONE, treehouse: OAK } = PLACES;
 const from = (place) => ({ at: ([x, z, ...rest]) => [place.x + x, place.z + z, ...rest], see: ([x, up, z]) => [place.x + x, up, place.z + z] });
 const home = from(COLONY), hall = from(HALL), isle = from(ISLE);
+const oak = from(OAK), ice = from(PLACES.icecave), sands = from(PLACES.desert), deep = from(PLACES.magma);
 /** On the side of the volcano that faces the town: metres down from the crater, metres to the left. */
 const slope = (down, left) => [CONE.x - 0.484 * down - 0.875 * left, CONE.z - 0.875 * down + 0.484 * left];
 const above = (down, up, left) => { const [x, z] = slope(down, left); return [x, up, z]; };
@@ -46,14 +47,15 @@ export const SCENES = {
       [6.9, null, 'open'], [6.9, null, 'sound', 'whirl'], [6.9, null, 'shake', 0.4],
     ],
   },
-  // Muddletop comes down in the hills, all alone, and sets out to find the others.
+  // Muddletop comes down in the hills, all alone, and sets out to find the others. Far off, a light shines out of the gnomes' hollow oak.
   muddletop: {
-    length: 8.5, where: 'hills',
+    length: 10, where: 'hills',
     cast: { muddletop: { hero: MUDDLETOP, at: isle.at([-2, -32, SOUTH, 15]) } },
     shots: [
       [0, { eye: isle.see([-8.8, 0.8, -11.8]), to: isle.see([-8, 0.9, -12.8]), look: 'muddletop', fov: 50 }],
       [2.5, { eye: isle.see([-3.9, 1.3, -13.4]), to: isle.see([-4.5, 1.4, -13.8]), look: isle.see([-6, 1.15, -16.6]), fov: 46 }],
       [5.6, { eye: isle.see([-4.5, 2, -11.5]), to: isle.see([-4.7, 3.4, -11.5]), look: isle.see([-6.4, 0.9, -19]), lookTo: isle.see([-2, 3, -38]), fov: 55 }],
+      [8, { eye: oak.see([12.5, 2.6, 6.5]), to: oak.see([8, 1.7, 3]), look: oak.see([1.5, 3.4, 0.6]), lookTo: oak.see([1.5, 1.2, 0.5]), fov: 56 }],
     ],
     cues: [
       [0, 'muddletop', 'fly', isle.see([-6, 0, -16.6]), 1.3, 3], [1.3, 'muddletop', 'fall'], [1.3, null, 'shake', 0.7], [1.3, null, 'sound', 'heroDown'],
@@ -61,14 +63,15 @@ export const SCENES = {
       [5.5, 'muddletop', 'face', isle.at([-3, -42])], [5.8, 'muddletop', 'say', '🌳 ❗', 1.5], [6.7, 'muddletop', 'go', isle.at([-3.5, -29])], [7.3, 'muddletop', 'jump'],
     ],
   },
-  // The wall around the town melts away, and there is Rang.
+  // The wall around the town melts away, and there is Rang. The way to the snow is open, and to the halls of ice below it.
   rang: {
-    length: 9, where: 'hills',
+    length: 10, where: 'hills',
     cast: { rang: { hero: RANG, at: [0.4, 11, NORTH + 0.6] }, muddletop: { hero: MUDDLETOP, at: [2, 50, NORTH] } },
     shots: [
       [0, { eye: [3.6, 1.7, 56.6], to: [2.8, 1.8, 51.5], look: [1, 1.6, 43], fov: 52 }],
       [2.7, { eye: [-3.4, 1.2, 14.2], to: [-3, 1.2, 15], look: [0.9, 1.45, 12.9], fov: 52 }],
       [5.7, { eye: [1.9, 2.1, 17], to: [2.4, 3.2, 18.6], look: [0.4, 1.5, 9], lookTo: [-0.6, 3.6, -8], fov: 52 }],
+      [8.1, { eye: ice.see([10, 2, 9]), to: ice.see([7.5, 3, 6.5]), look: ice.see([-3, 3.5, -4]), fov: 62, where: 'cave' }],
     ],
     cues: [
       [0.2, 'muddletop', 'say', '💛 ❓', 1], [0.8, null, 'open'], [0.8, null, 'sound', 'ready'], [1.2, 'muddletop', 'go', [1.2, 30]], [2.65, 'muddletop', 'put', [1.4, 22, NORTH]], [2.67, 'muddletop', 'go', [1.2, 14]],
@@ -77,9 +80,9 @@ export const SCENES = {
       [5.6, 'rang', 'face', [-1, -40]], [5.8, 'muddletop', 'face', [-1, -40]], [6, 'rang', 'say', '❄️ ❗', 1.7], [6.8, 'rang', 'attack'], [7.2, 'rang', 'attack'], [7.6, 'rang', 'attack'],
     ],
   },
-  // Below the ground, Blinx holds a monster off from the colony. The others come just in time to cheer.
+  // Below the ground, Blinx holds a monster off from the colony. The others come just in time to cheer. The crystal hall is open, and the desert above.
   blinx: {
-    length: 9.5, where: 'cave',
+    length: 10, where: 'cave',
     cast: {
       blinx: { hero: BLINX, at: home.at([-3.4, 3.3, EAST]) }, giant: { rock: 'crystal', at: home.at([2.2, 3.1, WEST]), hearts: 9 },
       rang: { hero: RANG, at: home.at([-9, 9.5, EAST]), hidden: true }, muddletop: { hero: MUDDLETOP, at: home.at([-10.2, 10.6, EAST]), hidden: true },
@@ -88,18 +91,19 @@ export const SCENES = {
       [0, { eye: home.see([0.2, 1.3, 8.8]), to: home.see([0.7, 1.2, 8.5]), look: home.see([0.4, 1.2, 3]), lookTo: home.see([3.8, 1.2, 3.2]), fov: 64 }],
       [4.4, { eye: home.see([-4.6, 1.3, -1]), to: home.see([-4.2, 1.4, -0.4]), look: home.see([-2.4, 1.15, 4.4]), fov: 50 }],
       [7.2, { eye: hall.see([-11.5, 2.2, 7]), to: hall.see([-9, 3.4, 4.5]), look: hall.see([0, 2.8, -2]), fov: 58 }],
+      [8.6, { eye: sands.see([-24, 5, 16]), to: sands.see([-21, 7, 13]), look: sands.see([0, 3, -4]), fov: 58, where: 'hills' }],
     ],
     cues: [
       [0.1, null, 'open'], [0.1, 'giant', 'swing'], [0.2, 'blinx', 'say', '❗', 0.8], [0.9, null, 'shake', 0.7], [1.35, 'blinx', 'special'],
       [1.75, 'blinx', 'face', 'giant'], [2, 'blinx', 'attack'], [2.4, 'blinx', 'attack'], [2.8, 'blinx', 'attack'], [3.4, 'blinx', 'attack'], [3.8, 'blinx', 'attack'],
       [3.3, 'rang', 'go', home.at([-3.1, 5.1])], [3.4, 'muddletop', 'go', home.at([-1, 4.7])], [4.4, 'blinx', 'put', home.at([-2.6, 2.8, SOUTH])], [4.5, 'blinx', 'face', home.at([-2, 6])],
       [4.9, 'rang', 'face', 'blinx'], [4.9, 'muddletop', 'face', 'blinx'], [5, 'rang', 'say', '👏', 1.2], [5.2, 'muddletop', 'jump'], [5.6, 'rang', 'jump'], [5.6, 'blinx', 'jump'], [5.7, 'muddletop', 'jump'],
-      [5.9, 'blinx', 'face', home.at([-4.2, -1])], [6.1, 'blinx', 'say', '💎 ❗', 1.1], [7.2, null, 'sound', 'ready'],
+      [5.9, 'blinx', 'face', home.at([-4.2, -1])], [6.1, 'blinx', 'say', '🏜️ 💎 ❗', 1.1], [7.2, null, 'sound', 'ready'],
     ],
   },
-  // The volcano wakes up. Sledge sails off, strikes the giant below with lightning, and lands among friends with a thunderclap.
+  // The volcano wakes up. Sledge sails off, strikes the giant below with lightning, and lands among friends with a thunderclap. Fire glows in the caverns below the volcano.
   sledge: {
-    length: 9.5, where: 'hills',
+    length: 10, where: 'hills',
     cast: {
       sledge: { hero: SLEDGE, at: [...slope(-3, -1), -0.5, 14] }, giant: { rock: 'volcano', at: [...slope(20, 1), 0.4], hearts: 3 },
       blinx: { hero: BLINX, at: [4, 7.6, EAST] }, rang: { hero: RANG, at: [5.4, 12.6, EAST] }, muddletop: { hero: MUDDLETOP, at: [3.2, 10, EAST] },
@@ -108,6 +112,7 @@ export const SCENES = {
       [0, { eye: above(33, 7, -7), to: above(35, 7, -7), look: 'sledge', fov: 60 }],
       [3.5, { eye: [0.4, 1.7, 13.6], to: [1, 1.6, 13], look: [6.6, 2.4, 8.4], lookTo: [6, 1.2, 9], fov: 52 }],
       [7.3, { eye: [3.4, 3, 2.6], to: [2.4, 9.5, 0.6], look: [5.6, 1.5, 10], lookTo: [11, 9, 50], fov: 52 }],
+      [8.6, { eye: deep.see([-13, 2.4, -10]), to: deep.see([-10.5, 3.6, -8]), look: deep.see([2, 3, 2]), fov: 62, where: 'cave' }],
     ],
     cues: [
       [0, 'sledge', 'glide', above(42, 6, -2), 3.6, 8], [0.3, null, 'boom', above(9, 5, -1)], [0.3, null, 'shake', 0.8], [0.9, null, 'boom', above(7, 8, 4)], [0.8, 'sledge', 'say', '😱', 0.9], [1.4, null, 'boom', above(11, 6, -5)], [1.4, null, 'shake', 0.6],

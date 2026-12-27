@@ -18,22 +18,22 @@ export const CHAPTERS = [
   {
     hero: MUDDLETOP, opens: ['hills', 'forest', 'shrooms'], signs: '🌼 🌳 🍄', picture: 'nova',
     start: { x: ISLE.x - 6, z: ISLE.z - 15, yaw: -0.2 }, lessons: ['walk', 'roll', 'nova', 'magic'], practice: { x: ISLE.x - 4, z: ISLE.z - 27, yaw: Math.PI, calm: true },
-    tasks: [[14, 'forest', 'mushroom', 3], [14, 'forest', null, 1]],
+    tasks: [[14, 'forest', 'mushroom', 3], [14, 'shrooms', null, 1]],
   },
   {
     hero: RANG, opens: ['town', 'snow', 'icecave'], signs: '🏰 ❄️ 🧊', picture: 'walk',
     start: { x: 0, z: 10, yaw: 0 }, lessons: ['roll', 'sling', 'bomb'],
-    tasks: [[23, 'snow', 'herb', 3], [23, 'snow', null, 2]],
+    tasks: [[23, 'snow', 'herb', 3], [23, 'icecave', null, 2]],
   },
   {
     hero: BLINX, opens: ['desert', 'crystal'], signs: '🏜️ 💎', picture: 'blaze',
     start: { x: PLACES.colony.x, z: PLACES.colony.z + 4.4, yaw: 0, under: true }, lessons: ['jump', 'sword', 'dash'],
-    tasks: [[12, 'crystal', 'ring', 3], [10, 'crystal', null, 2]],
+    tasks: [[12, 'crystal', 'ring', 3], [10, 'desert', null, 2]],
   },
   {
-    hero: SLEDGE, opens: ['volcano'], signs: '🌋', picture: 'storm',
+    hero: SLEDGE, opens: ['volcano', 'magma'], signs: '🌋 ♨️', picture: 'storm',
     start: { x: 7, z: 6, yaw: -1.2 }, lessons: ['hammer', 'storm', 'fly', 'skystorm'],
-    tasks: [[24, 'volcano', 'ember', 3], [23, 'volcano', null, 2]],
+    tasks: [[24, 'volcano', 'ember', 3], [22, 'magma', null, 2]],
   },
   { hero: null, opens: ['sky'], signs: '🌪️ 🎈 🏝️', picture: 'swap', start: null, lessons: [], tasks: [] },
 ];

@@ -32,7 +32,7 @@ export function createMinimap(element, survey, caves, radius) {
   for (const { kind, x, z, r } of caves.rooms) {
     ctx.beginPath();
     ctx.arc(px(x), px(z), wide(r), 0, Math.PI * 2);
-    ctx.fillStyle = { crystal: '#8a5cf0', colony: '#c87a3c', icecave: '#5cc4f0', shrooms: '#e05a9a' }[kind];
+    ctx.fillStyle = { crystal: '#8a5cf0', colony: '#c87a3c', icecave: '#5cc4f0', shrooms: '#e05a9a', magma: '#ff6a2c' }[kind];
     ctx.fill();
     ctx.lineWidth = 1;
     ctx.strokeStyle = '#fbf4e2cc';

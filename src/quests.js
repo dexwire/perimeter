@@ -7,12 +7,12 @@ import { ISLE, WHIRL, reachOf } from './island.js';
 import { biomes } from './land.js';
 import { trailsOf } from './trail.js';
 
-export const BIOME_SIGNS = { forest: '🌳', snow: '❄️', desert: '🏜️', volcano: '🌋', crystal: '💎', shrooms: '🍄', icecave: '🧊', meadow: '🌼' };
+export const BIOME_SIGNS = { forest: '🌳', snow: '❄️', desert: '🏜️', volcano: '🌋', crystal: '💎', shrooms: '🍄', icecave: '🧊', magma: '♨️', meadow: '🌼' };
 const BELOW = new Set(KINDS); // biomes under the ground
 const COUNT_SIGNS = ['0️⃣', '1️⃣', '2️⃣', '3️⃣', '4️⃣'];
-const PAY = { forest: 10, shrooms: 13, snow: 15, desert: 17, icecave: 19, crystal: 20, volcano: 25 }; // gold per monster
-export const THINGS = { mushroom: '🍄', herb: '🌿', ember: '🔥', ring: '💍', sunflower: '🌻', star: '⭐', book: '📘', blossom: '🌺', snail: '🐌', fish: '🐟' };
-const THING_PAY = { mushroom: 5, herb: 7, ember: 11, ring: 9, sunflower: 5, star: 9, book: 10, blossom: 8, snail: 8, fish: 10 }; // gold each
+const PAY = { forest: 10, shrooms: 13, snow: 15, desert: 17, icecave: 19, crystal: 20, volcano: 25, magma: 27 }; // gold per monster
+export const THINGS = { mushroom: '🍄', herb: '🌿', ember: '🔥', ring: '💍', sunflower: '🌻', star: '⭐', book: '📘', blossom: '🌺', snail: '🐌', fish: '🐟', jar: '🏺', egg: '🥚', butterfly: '🦋', key: '🔑', lizard: '🦎', apple: '🍎', honey: '🍯' };
+const THING_PAY = { mushroom: 5, herb: 7, ember: 11, ring: 9, sunflower: 5, star: 9, book: 10, blossom: 8, snail: 8, fish: 10, jar: 9, egg: 11, butterfly: 7, key: 13, lizard: 12, apple: 5, honey: 6 }; // gold each
 const GRAB = 1.6; // metres from which a hero picks something up
 const REST = 12; // seconds until someone has a new quest
 
@@ -23,6 +23,9 @@ const QUESTS = [
   [14, 'forest', 'mushroom'], [15, 'snow', 'herb'], [16, 'forest'], // gnomes
   [17, 'meadow', 'sunflower'], [18, 'snow', 'star'], [19, 'volcano', 'book'], // owls, who only ever ask for things
   [22, 'desert'], [23, 'icecave'], [24, 'desert', 'blossom'], [25, 'icecave', 'fish'], [26, 'shrooms', 'snail'], [27, 'shrooms'], // the town: the king comes first
+  [30, 'desert', 'jar'], [32, 'icecave', 'egg'], [34, 'shrooms', 'butterfly'],
+  [28, 'magma'], [31, 'magma', 'key'], [33, 'magma', 'lizard'],
+  [4, 'meadow', 'apple'], [7, 'meadow', 'honey'], // the goblins' own hills
 ];
 
 /**

@@ -34,7 +34,8 @@ const views = world.fighters.map((f, i) => createFighterView(f, i, scene, land))
 
 const villagers = world.fighters.filter((f) => f.kind === 'villager');
 const villagerViews = villagers.map((f) => views[world.fighters.indexOf(f)]);
-const shopkeeper = villagers.find((f) => f.spawn.shop);
+const sellers = villagers.filter((f) => f.spawn.shop); // each with one kind of goods
+const GOODS_SIGNS = { hat: '🎩', face: '👓', trail: '✨' };
 const quests = createQuests();
 const pickups = createPickups(scene, land);
 const signs = villagers.map(() => createSign(scene));
@@ -416,7 +417,7 @@ addEventListener('resize', layout);
 function businessOf({ fighter: f }) {
   if (f.down > 0 || f.ride) return null;
   let found = null;
-  let best = shopkeeper.stats.hears;
+  let best = sellers[0].stats.hears;
   const offer = (villager, what) => {
     const dist = Math.hypot(villager.x - f.x, villager.z - f.z);
     if (dist > best || Math.abs(villager.y - f.y) > 2) return;
@@ -426,18 +427,18 @@ function businessOf({ fighter: f }) {
   for (const quest of quests) {
     if (turning === 0 && (quest.state === 'open' || quest.state === 'ready')) offer(villagers[quest.giver], { quest });
   }
-  if (land.gates.has('town')) offer(shopkeeper, { shop: true });
+  if (land.gates.has('town')) for (const seller of sellers) offer(seller, { shop: seller.spawn.shop });
   if (canBoard(world, f)) offer(world.balloon, { ride: true });
   return found;
 }
 
-function doBusiness(player, { villager, quest, ride }) {
+function doBusiness(player, { villager, quest, ride, shop }) {
   if (ride) {
     board(world, player.fighter);
     return;
   }
   if (!quest) {
-    player.shop.enter();
+    player.shop.enter(shop);
     return;
   }
   const pay = payOf(quest);
@@ -471,7 +472,7 @@ function visitVillage(player, state, dt) {
   const business = shop.open ? null : businessOf(player);
   hud.talk.hidden = !business;
   if (business) {
-    const sign = business.ride ? '🎈' : business.shop ? '🛍️' : business.quest.state === 'ready' ? '💰' : '💬';
+    const sign = business.ride ? '🎈' : business.shop ? `🛍️ ${GOODS_SIGNS[business.shop[0]]}` : business.quest.state === 'ready' ? '💰' : '💬';
     if (hud.talk.lastChild.textContent !== sign) hud.talk.lastChild.textContent = sign;
   }
   // The hero stands still in the shop, and until B is let go after leaving, so that it does not start a special move.
@@ -581,7 +582,10 @@ function update(dt, seconds) {
   const marks = flying ? [{ x: whirl.x, z: whirl.z, sign: '🌪️' }, { x: world.balloon.x, z: world.balloon.z, sign: '🎈' }] : [];
   lock.update(world.balloon, flying ? null : '🔒', seconds, 4.6);
   veils.update(dt, seconds);
-  signs[villagers.indexOf(shopkeeper)].update(shopkeeper, '🛍️', seconds, villagerViews[villagers.indexOf(shopkeeper)].tall);
+  for (const seller of sellers) {
+    const at = villagers.indexOf(seller);
+    signs[at].update(seller, GOODS_SIGNS[seller.spawn.shop[0]], seconds, villagerViews[at].tall);
+  }
   for (const quest of quests) {
     const giver = villagers[quest.giver];
     const sign = quest.state === 'open' ? '❗' : quest.state === 'ready' ? '💰' : null;

@@ -1,6 +1,6 @@
 // The things to gather for a quest: they float, turn and shine until a hero walks into them. The rules are in quests.js.
 import * as THREE from '../vendor/three.module.js';
-import { Kit, ball, box, cone, limb, plume, ring, rod } from './kit.js';
+import { Kit, ball, box, cone, lathe, limb, plume, ring, rod } from './kit.js';
 
 const MODELS = {
   mushroom: () => {
@@ -82,6 +82,42 @@ Object.assign(MODELS, {
       kit.add(ball(10, 8), '#ffffff', { at: [s * 0.1, 0.05, -0.2], scale: 0.055 }).add(ball(8, 6), '#1f2a3a', { at: [s * 0.135, 0.05, -0.215], scale: 0.032 });
     }
     return kit.add(plume(0.1), '#f08a3c', { at: [0, 0.12, 0.05], rot: [0.7, 0, 0], scale: [0.14, 0.28, 0.2], top: '#ffd08a', finish: 'cloth' });
+  },
+});
+
+// For the townspeople and the goblins in the hills
+Object.assign(MODELS, {
+  jar: () => new Kit()
+    .add(lathe([[0.001, -0.32], [0.13, -0.32], [0.26, -0.05], [0.2, 0.16], [0.1, 0.24], [0.15, 0.34]], 22), '#b8623a', { top: '#e8a068' })
+    .add(ring(0.25, 0.03), '#f3ead2', { at: [0, -0.02, 0], rot: [Math.PI / 2, 0, 0] }).add(ring(0.2, 0.025), '#2f7a8a', { at: [0, 0.14, 0], rot: [Math.PI / 2, 0, 0] })
+    .add(ring(0.1, 0.028), '#b8623a', { at: [0.22, 0.17, 0], mirror: true }),
+  egg: () => {
+    const kit = new Kit().add(ball(22, 16), '#7ac4ec', { scale: [0.24, 0.32, 0.24], top: '#f4fcff', finish: 'gloss' });
+    for (let i = 0; i < 9; i++) kit.add(ball(8, 6), '#3f8ad0', { at: [Math.cos(i * 2.4) * 0.215, -0.14 + (i % 4) * 0.09, Math.sin(i * 2.4) * 0.215], scale: 0.035 });
+    return kit;
+  },
+  butterfly: () => {
+    const kit = new Kit().add(limb([[0, -0.2, 0], [0, 0, 0], [0, 0.18, 0]], [0.02, 0.045, 0.035], 8), '#3a2f4a');
+    kit.add(plume(0.05), '#2f8ae0', { at: [0.02, 0.02, 0], rot: [0, 0, 2.2], scale: [0.36, 0.42, 0.2], top: '#8af0ff', finish: 'cloth', mirror: true }).add(plume(0.05), '#7a4ae0', { at: [0.02, 0, 0], rot: [0, 0, 0.8], scale: [0.28, 0.32, 0.2], top: '#e0a0ff', finish: 'cloth', mirror: true });
+    return kit.add(ball(8, 6), '#fff6c0', { at: [0.24, 0.17, -0.02], scale: 0.045, finish: 'glow', mirror: true }).add(limb([[0.01, 0.18, 0], [0.09, 0.34, 0]], [0.01, 0.007], 5), '#3a2f4a', { mirror: true });
+  },
+  key: () => new Kit()
+    .add(ring(0.14, 0.045), '#e8b440', { at: [0, 0.22, 0], finish: 'metal' }).add(rod(0.04, 0.04, 0.5, 10), '#e8b440', { at: [0, -0.16, 0], finish: 'metal' })
+    .add(box(), '#e8b440', { at: [0.09, -0.34, 0], scale: [0.16, 0.07, 0.06], finish: 'metal' }).add(box(), '#e8b440', { at: [0.075, -0.22, 0], scale: [0.12, 0.06, 0.06], finish: 'metal' })
+    .add(new THREE.OctahedronGeometry(1), '#c22a0c', { at: [0, 0.22, 0], scale: [0.08, 0.08, 0.05], top: '#ffb03c', finish: 'crystal' }),
+  lizard: () => {
+    const kit = new Kit().add(limb([[0, -0.1, -0.24], [0.02, -0.08, 0], [-0.04, -0.12, 0.2], [0.1, -0.16, 0.42], [0.22, -0.14, 0.5]], [0.08, 0.12, 0.08, 0.04, 0.01], 12), '#d8421c', { top: '#ffb03c', finish: 'gloss' });
+    kit.add(ball(16, 10), '#d8421c', { at: [0, -0.04, -0.34], scale: [0.12, 0.09, 0.16], top: '#ffb03c', finish: 'gloss' }).add(ball(8, 6), '#2b1a14', { at: [0.08, 0.02, -0.38], scale: 0.03, mirror: true });
+    for (const z of [-0.16, 0.12]) kit.add(limb([[0.06, -0.1, z], [0.2, -0.1, z - 0.03], [0.24, -0.25, z - 0.07]], [0.04, 0.03, 0.025], 7), '#b8321c', { mirror: true });
+    for (let i = 0; i < 5; i++) kit.add(cone(0.035, 0.12, 5), '#ffe27a', { at: [0, 0.05 - i * 0.012, -0.22 + i * 0.09], finish: 'glow' });
+    return kit;
+  },
+  apple: () => new Kit()
+    .add(lathe([[0.001, -0.22], [0.1, -0.25], [0.24, -0.1], [0.27, 0.06], [0.18, 0.2], [0.06, 0.19], [0.001, 0.13]], 24), '#c4282c', { top: '#ff7a4a', finish: 'gloss' })
+    .add(rod(0.015, 0.022, 0.18, 6), '#5b3f2b', { at: [0, 0.24, 0], rot: [0, 0, 0.2] }).add(plume(0.3), '#4f8a3a', { at: [0, 0.27, 0], rot: [0, 0, -1.9], scale: [0.13, 0.24, 0.2], top: '#a0d060', finish: 'cloth' }),
+  honey: () => {
+    const kit = new Kit().add(lathe([[0.001, -0.3], [0.2, -0.3], [0.25, -0.15], [0.25, 0.08], [0.17, 0.18]], 22), '#e8941c', { top: '#ffd05a', finish: 'gloss' }).add(rod(0.2, 0.2, 0.09, 20), '#f3ead2', { at: [0, 0.22, 0] }).add(ring(0.18, 0.025), '#b8323a', { at: [0, 0.16, 0], rot: [Math.PI / 2, 0, 0] });
+    return kit.add(box(), '#fff6dc', { at: [0, -0.08, -0.245], scale: [0.24, 0.18, 0.03] }).add(ball(10, 8), '#f0b02c', { at: [0, -0.08, -0.265], scale: [0.07, 0.05, 0.02] });
   },
 });
 

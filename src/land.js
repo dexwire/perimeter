@@ -104,7 +104,7 @@ export const PATHS = [
   [[-8, -4], [-20, -10.6], [-32.7, -17.4], [-54, -27], [-76, -28], [-98, -42], [-88, -70], [-78, -90], [-80, -104], [-92, -106]],
   [[6, -7], [13, -21], [19.6, -31.4], [30, -50], [44, -60], [60, -76], [54, -98], [36, -112], [18, -132], [2, -122]],
   [[9, -1], [22, -2], [37, -3.2], [56, -4], [68, -28], [84, -66], [112, -72], [146, -60]],
-  [[0, 5], [0, 37], [6, 58], [14, 76], [4, 96], [0, 118], [14, 140], [36, 152]],
+  [[0, 5], [0, 37], [6, 58], [5, 76], [3, 96], [0, 118], [14, 140], [36, 152]],
   [[-8, 6], [-28.3, 23.8], [-44, 36], [-60, 50]],
   // On through the goblin village to the open field below the island
   [[-72, 57], [-93, 63], [-106, 74], [-117, 82]],
@@ -114,6 +114,10 @@ export const PATHS = [
   [[56, -4], [70, 6], [77, 15], [83.4, 12.6]],
   [[77, 15], [90, 30], [101, 36], [122, 44], [142, 44], [156.8, 31.8]],
   [[-54, -27], [-58, -38], [-63.5, -41.7]],
+  [[5.5, 66], [17, 64], [22.7, 65]],
+  [[36, 152], [39, 163], [35, 172], [30, 174]],
+  [[39, 163], [56, 160], [76, 150], [90, 134], [90, 118], [85, 116]],
+  [[-78, -90], [-83, -94]],
   [[-76, -28], [-104, -12], [-124, 0], [-135, -2]],
 ];
 
@@ -329,6 +333,8 @@ const DEEP = {
   crystal: { monsters: [[-9, 14], [14, 9], [14, -9], [-3, -16], [-17, -2]], camp: [2, 19] },
   icecave: { monsters: [[-12, 9], [13, 8], [6, -15], [-15, -7]], camp: [1, 15.5] },
   shrooms: { monsters: [[-13, 9], [10, -13], [-6, -16], [16, 0]], camp: [15, 13] },
+  magma: { monsters: [[-15, -3], [3, -15], [15, 3], [-3, 15]], camp: [0, 0] },
+  furnace: { monsters: [[-3, -5]] },
   gallery: { monsters: [[-4, -5]] },
   grove: { monsters: [[-4, -3]] },
 };
@@ -411,7 +417,7 @@ export function createLand() {
   for (const m of caves.mouths) {
     for (const out of [3, 8, 13]) taken.push({ x: m.x - m.dx * out, z: m.z - m.dz * out, r: m.r + 3 }); // room to look in
     taken.push({ x: m.x + m.dx * 3, z: m.z + m.dz * 3, r: m.r + 3 });
-    props.push({ kind: 'cavemouth', x: m.x, y: m.y, z: m.z, yaw: Math.atan2(-m.dx, -m.dz), scale: m.r / 2.9, look: m.look });
+    if (m.look !== 'oak') props.push({ kind: 'cavemouth', x: m.x, y: m.y, z: m.z, yaw: Math.atan2(-m.dx, -m.dz), scale: m.r / 2.9, look: m.look }); // the trunk of the oak is a frame already
     for (const s of [-1, 1]) colliders.push({ x: m.x - m.dz * s * (m.r + 0.85), z: m.z + m.dx * s * (m.r + 0.85), r: 0.95, top: m.y + 5, under: 'both' });
     if (m.look === 'kobold') props.push(...[-1, 1].map((s) => ({ kind: 'torch', x: m.x - m.dx * 1.6 - m.dz * s * (m.r + 0.7), y: m.y, z: m.z - m.dz * 1.6 + m.dx * s * (m.r + 0.7), yaw: 0, scale: 1 })));
   }
@@ -570,11 +576,26 @@ export function createLand() {
       ceiling(cave, wide ? 22 : 8, (i) => ({ kind: i % 2 ? 'stalactite' : 'glowvine', scale: 0.6 + rand() * 0.6 }));
     }
 
+    // Fire: lakes of lava, some with more pouring in, black columns and crystals that glow like embers
+    for (const lake of caves.lakes) {
+      kept.push({ x: lake.x, z: lake.z, r: lake.r + 1.4 });
+      if (lake.fall) colliders.push({ x: lake.x, z: lake.z, r: 1, under: true, top: Infinity });
+    }
+    for (const cave of [room('magma'), room('furnace')]) {
+      const wide = cave.r > 15;
+      fill(cave, wide ? 22 : 8, wide ? 30 : 10, [0.8, 0.8, 0.25, 0.3], (x, z, scale, big, i) => {
+        const tall = 0.9 + rand() * 1.6;
+        if (big && i % 2) below({ kind: 'basalt', x, z, tall }, { r: 0.85, tall });
+        else below({ kind: 'crystals', x, z, scale, seed: 5 }, big ? { r: 0.85 * scale } : null);
+      });
+      ceiling(cave, wide ? 34 : 10, () => ({ kind: 'stalactite', scale: 0.7 + rand() * 0.8 }));
+    }
+
     // Light for the way through the tunnels
     for (const t of caves.lamps) {
-      const kobold = t.r < 2.5, zone = caves.zoneAt(t.x, t.z);
-      const kind = kobold ? 'torch' : { crystal: 'crystals', icecave: 'icespikes', shrooms: 'glowshroom' }[zone];
-      below({ kind, x: t.x, z: t.z, scale: kobold ? 1 : zone === 'shrooms' ? 0.9 : 0.45, seed: Math.floor(rand() * { crystals: 5, icespikes: 3, glowshroom: 2, torch: 1 }[kind]) });
+      const zone = caves.zoneAt(t.x, t.z), kobold = zone === 'crystal' && t.r < 2.5;
+      const kind = kobold ? 'torch' : { crystal: 'crystals', icecave: 'icespikes', shrooms: 'glowshroom', magma: 'crystals' }[zone];
+      below({ kind, x: t.x, z: t.z, scale: kobold ? 1 : zone === 'shrooms' ? 0.9 : 0.45, seed: zone === 'magma' ? 5 : Math.floor(rand() * { crystals: 5, icespikes: 3, glowshroom: 2, torch: 1 }[kind]) });
     }
 
     // The colony: round huts around a fire, a forge, and lights
@@ -694,6 +715,12 @@ export function createLand() {
   }
 
   const lava = (x, y, z) => {
+    if (caves.holds(x, y, z)) {
+      const lake = caves.lakes.find((k) => Math.hypot(x - k.x, z - k.z) < k.r && y < k.y + 0.05);
+      if (!lake) return null;
+      const dx = x - lake.x, dz = z - lake.z, d = Math.hypot(dx, dz) || 1;
+      return { x: dx / d, z: dz / d };
+    }
     for (const p of pools) {
       const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz);
       if (d < p.r && y < p.y + 0.05) return d > 0 ? { x: dx / d, z: dz / d } : { x: 1, z: 0 };
@@ -721,7 +748,7 @@ export function createLand() {
     // Their numbers matter: see createQuests and PEOPLE.
     villagers: [
       ...VILLAGERS.map(([x, z], i) => ({ ...near(x, z), yaw: i * 2.1, folk: 'goblin' })),
-      { ...SHOPKEEPER, yaw: Math.atan2(SHOPKEEPER.x, SHOPKEEPER.z), stays: true, shop: true, folk: 'goblin' },
+      { ...SHOPKEEPER, yaw: Math.atan2(SHOPKEEPER.x, SHOPKEEPER.z), stays: true, shop: ['hat'], folk: 'goblin' },
       ...KOBOLDS.map(([x, z], i) => ({ x: home.x + x, z: home.z + z, yaw: i * 1.7, folk: 'kobold', under: true, roam: 2.5 })),
       { x: TREE.x - 3, z: TREE.z - 9.6, yaw: 0.3, folk: 'gnome', roam: 2 },
       { x: TREE.x + 0.3, z: TREE.z - 4.4, y: deck, yaw: 0, folk: 'gnome', roam: 1 },

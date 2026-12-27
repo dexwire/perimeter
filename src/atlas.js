@@ -19,7 +19,8 @@ export const PLACES = {
   colony: { x: 128, z: 6, name: 'Emberden' },
   shrooms: { x: -112, z: -62, name: 'The Glowcap Caverns' },
   icecave: { x: 16, z: -116, name: 'The Frozen Halls' },
-  treehouse: { x: -92, z: -96, name: 'Acorn Keep' },
+  magma: { x: 31, z: 116, name: 'The Molten Deep' },
+  treehouse: { x: -92, z: -96, name: 'Acorn Keep' }, // the gnomes' oak
   sky: { x: -111, z: 100, name: 'Moonfeather Isle' },
 };
 

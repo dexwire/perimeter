@@ -98,7 +98,7 @@ const COYOTE = 0.1; // a jump slightly after leaving a ledge still counts
 const STEEPEST = 1.25; // rise over run that can still be walked up
 
 // Tougher monsters further from home.
-const ROCK_HEARTS = { forest: 6, shrooms: 7, snow: 8, desert: 9, icecave: 10, crystal: 10, volcano: 12 };
+const ROCK_HEARTS = { forest: 6, shrooms: 7, snow: 8, desert: 9, icecave: 10, magma: 13, crystal: 10, volcano: 12 };
 
 const NEUTRAL = { x: 0, y: 0, jump: false, attack: false, block: false };
 
@@ -461,7 +461,7 @@ function stepFighter(f, input, dt, world) {
   if (f.kind === 'player' && land.gates?.hold(f, from)) f.barred = 0.4;
 
   if (f.kind === 'player') {
-    const out = under ? null : land.lava(f.x, f.y, f.z);
+    const out = land.lava(f.x, f.y, f.z);
     if (out) burn(f, out, events);
   }
 }

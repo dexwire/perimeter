@@ -1,5 +1,6 @@
 // The world below: tunnels and caverns under the hills. No rendering here, like land.js.
 // Seen from above, no two of them cross, so every spot has at most one floor and one ceiling below the ground.
+import { PLACES } from './atlas.js';
 import { mix, noise, smooth } from './noise.js';
 
 // r: half the width. h: height in the middle. y: the floor. kind: how it looks. zone: the section of the map, see zones.js.
@@ -14,7 +15,19 @@ export const ROOMS = [
   // Below the forest
   { name: 'shrooms', kind: 'shrooms', zone: 'shrooms', x: -112, z: -62, r: 22, y: -10, h: 12 },
   { name: 'grove', kind: 'shrooms', zone: 'shrooms', x: -152, z: -34, r: 12, y: -8, h: 8 },
+  // Below the crater of Cinder Mountain
+  { name: 'magma', kind: 'magma', zone: 'magma', x: 31, z: 116, r: 22, y: 0, h: 14 },
+  { name: 'furnace', kind: 'magma', zone: 'magma', x: 64, z: 130, r: 11, y: -6, h: 7 },
 ];
+// Lava on the floor of a cavern, measured from its middle. fall: more of it pours down from the ceiling.
+const LAKES = [
+  { room: 'magma', x: -10.5, z: 5, r: 4.6, fall: true }, { room: 'magma', x: 9, z: -9.5, r: 3.8 }, { room: 'magma', x: 8, z: 12, r: 3.4, fall: true }, { room: 'magma', x: -9, z: -9.5, r: 2.8 },
+  { room: 'furnace', x: 1, z: 5, r: 2.6, fall: true },
+];
+// The gnomes have a tunnel of their own, from an opening in the trunk of their oak.
+const { treehouse: TREE } = PLACES;
+export const TRUNK_DOOR = { angle: 0.2, out: 2.1, r: 1.6 };
+const inTrunk = (out) => [TREE.x + Math.cos(TRUNK_DOOR.angle) * out, TREE.z + Math.sin(TRUNK_DOOR.angle) * out];
 export const KINDS = [...new Set(ROOMS.map((r) => r.kind))];
 const ZONES = [...new Set(ROOMS.map((r) => r.zone))];
 // x, z: the middle of the opening. dx, dz: the way in.
@@ -27,8 +40,13 @@ export const MOUTHS = [
   { ...opening(-54, -122, -45, -128, 2.9), look: 'snow', zone: 'icecave' },
   { ...opening(-68, -42, -80, -43, 2.9), look: 'forest', zone: 'shrooms' },
   { ...opening(-138, -6, -145, -16, 2.9), look: 'forest', zone: 'shrooms' },
+  { ...opening(24, 70, 28, 92, 2.9), look: 'volcano', zone: 'magma' },
+  { ...opening(30, 168, 31, 150, 2.9), look: 'volcano', zone: 'magma' },
+  { ...opening(80, 118, 70, 122, 2.2), look: 'volcano', zone: 'magma' },
+  { ...opening(...inTrunk(TRUNK_DOOR.out), TREE.x, TREE.z, TRUNK_DOOR.r), look: 'oak', zone: 'shrooms' },
 ];
 // from and to: number of a mouth, or the name of a room. Heights in between are spread evenly.
+// dip: how far down it is at the first corner already.
 const TUNNELS = [
   { from: 0, to: 'icecave', r: 2.9, h: 5.2, via: [[19, -87]] },
   { from: 1, to: 'crystal', r: 2.9, h: 5.2, via: [[86, -4], [79, -17]] },
@@ -42,12 +60,18 @@ const TUNNELS = [
   { from: 'mine', to: 'crystal', r: 2.1, h: 3.8, via: [[134, -42], [124, -40]] },
   { from: 'gallery', to: 'icecave', r: 2.9, h: 5, via: [[-14, -138], [-4, -130]] },
   { from: 'grove', to: 'shrooms', r: 2.9, h: 5, via: [[-140, -46]] },
+  { from: 7, to: 'magma', r: 2.9, h: 5.2, via: [[27, 85]] },
+  { from: 8, to: 'magma', r: 2.9, h: 5.2, via: [[31, 152]] },
+  { from: 9, to: 'furnace', r: 2.2, h: 4, via: [[74, 122]] },
+  { from: 'furnace', to: 'magma', r: 2.9, h: 5, via: [[53, 124]] },
+  // Down through the trunk, below the roots
+  { from: 10, to: 'shrooms', r: TRUNK_DOOR.r, h: 3, dip: 5, via: [inTrunk(-3.7), [-105, -97], [-112, -89]] },
   // The long way from the ice to the crystals
   { from: 'icecave', to: 'crystal', r: 2.9, h: 5, via: [[42, -106], [66, -90], [80, -68]], door: 1 },
 ];
 
 const STEP = 0.5;
-const BOX = { x0: -186, x1: 186, z0: -176, z1: 48 };
+const BOX = { x0: -186, x1: 186, z0: -176, z1: 190 };
 const ROOF = 1.2; // least thickness of the ground over a ceiling
 const REACH = 14; // metres around the caves that matter
 const NOWHERE = { d: 99, floor: 0, ceil: 0, roofed: false, inside: 0 };
@@ -69,7 +93,7 @@ export function createCaves(surface) {
     let along = 0;
     points.forEach((p, i) => { along += i ? Math.hypot(p.x - points[i - 1].x, p.z - points[i - 1].z) : 0; p.s = along; });
     const flat = typeof t.from === 'number' ? 2 : 0; // level just inside an opening
-    for (const p of points) p.y = mix(points[0].y, points.at(-1).y, Math.max(0, (p.s - flat) / (along - flat)));
+    for (const p of points) p.y = t.dip && p.s > 0 ? mix(points[0].y - t.dip, points.at(-1).y, (p.s - points[1].s) / (along - points[1].s)) : mix(points[0].y, points.at(-1).y, Math.max(0, (p.s - flat) / (along - flat)));
     const zone = ZONES.indexOf(roomOf(t.to).zone);
     const before = typeof t.from === 'number' ? zone : ZONES.indexOf(roomOf(t.from).zone);
     if (t.door !== undefined) {
@@ -166,6 +190,21 @@ export function createCaves(surface) {
     return { d: read(edge, k, u, v), floor: read(floors, k, u, v), ceil: read(ceils, k, u, v), inside, roofed: inside > 0 };
   }
 
+  const lakes = LAKES.map(({ room, x, z, ...lake }) => { const { x: cx, z: cz, y } = roomOf(room); return { ...lake, x: cx + x, z: cz + z, y: y + 0.06 }; });
+  /** Keeps clear of lava: the same point, or one beside the first lake in between, on the shorter way around it. */
+  function around(from, to) {
+    const vx = to.x - from.x, vz = to.z - from.z, l = Math.hypot(vx, vz) || 1;
+    for (const k of lakes) {
+      const dx = k.x - from.x, dz = k.z - from.z, far = Math.hypot(dx, dz), wide = k.r + 1.3;
+      const s = (dx * vx + dz * vz) / l, aside = (dz * vx - dx * vz) / l;
+      if (s < 0 || s > l || Math.abs(aside) > wide) continue;
+      const turn = Math.atan2(dz, dx) + (aside > 0 ? -1 : 1) * (far > wide + 0.1 ? Math.asin(wide / far) + 0.05 : 1.8);
+      const on = Math.max(3, Math.sqrt(Math.max(0, far * far - wide * wide)));
+      return { x: from.x + Math.cos(turn) * on, z: from.z + Math.sin(turn) * on };
+    }
+    return to;
+  }
+
   /** The way out of a wall: a short step that makes d smaller. */
   function away(x, z) {
     const gx = sample(x + 0.4, z).d - sample(x - 0.4, z).d, gz = sample(x, z + 0.4).d - sample(x, z - 0.4).d;
@@ -225,7 +264,8 @@ export function createCaves(surface) {
     return Math.max(straight, way + Math.hypot(nodes[a].x - from.x, nodes[a].z - from.z) + Math.hypot(nodes[b].x - to.x, nodes[b].z - to.z));
   }
   /** The next corner on the way from one spot below to another. */
-  function next(from, to) {
+  const next = (from, to) => around(from, corner(from, to));
+  function corner(from, to) {
     if (open(from, to)) return to;
     const start = closest(from), { after } = ways[closest(to)];
     let at = start;
@@ -252,7 +292,7 @@ export function createCaves(surface) {
   });
 
   return {
-    mouths, rooms: ROOMS, doors, roads, lamps, sample, away, next, far, box: BOX,
+    mouths, rooms: ROOMS, doors, lakes, roads, lamps, sample, away, next, far, box: BOX,
     /** The section of the map that a spot below belongs to. */
     zoneAt: (x, z) => ZONES[zoned[Math.round((z - BOX.z0) / STEP) * nx + Math.round((x - BOX.x0) / STEP)] ?? 0],
     /** True for a point between the floor and the ceiling. Nothing on the hills ever is. */
@@ -264,6 +304,8 @@ export function createCaves(surface) {
     cover(x, z, h) {
       const c = sample(x, z);
       if (c.d > REACH) return h;
+      const tree = Math.hypot(x - TREE.x, z - TREE.z);
+      if (tree < 12) return tree < 3 ? h : Math.max(h, c.d < 1 && c.roofed ? c.ceil + 0.8 : -99); // no hump below the oak
       if (!c.roofed) return mix(c.floor, h, smooth(0, 12, c.d));
       const roof = c.ceil + ROOF - Math.max(0, c.d - 1) * 1.05;
       return Math.max(h, roof);
