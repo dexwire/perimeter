@@ -32,6 +32,12 @@ test('the adventure alone unlocks every creature, weapon but the hammer, special
   for (const { id } of EXTRAS) if (!id.startsWith('color') && id !== 'weapon:1') assert.ok(won.has(id), id);
 });
 
+test('a rock monster is won from the monsters below the volcano, and brings no way to move', () => {
+  const quest = QUESTS.find((q) => q.gives.includes('creature:4'));
+  assert.ok(quest.biome === 'magma' && quest.thing === null);
+  assert.deepEqual(partOf('creature', 4).brings, []);
+});
+
 test('something locked can not be bought, whatever the gold. Then a quest is paid, and it can', () => {
   const crown = ITEMS.find((i) => i.id === 'crown'), wallet = { gold: 1000, owned: new Set(), wearing: {} };
   assert.equal(choose(wallet, crown, isUnlocked('crown')), 'locked');
@@ -49,11 +55,11 @@ test('something locked can not be bought, whatever the gold. Then a quest is pai
 });
 
 test('whoever had a creature before movement was a choice of its own keeps its movement', async () => {
-  const kept = { 'perimeter-unlocked': '["creature:1","crown"]', 'perimeter-wallets': '[{"gold":5,"owned":["creature:1","crown"],"wearing":{}}]' };
+  const kept = { 'perimeter-unlocked': '["creature:1","crown","color:10"]', 'perimeter-wallets': '[{"gold":5,"owned":["creature:1","crown"],"wearing":{}}]' };
   globalThis.localStorage = { getItem: (key) => kept[key] ?? null, setItem: () => {} };
   const { isUnlocked: open } = await import('../src/unlocks.js?old');
   const { walletOf } = await import('../src/wallet.js?old');
-  assert.ok(open('move:1') && open('crown') && !open('move:0'));
+  assert.ok(open('move:1') && open('crown') && open('creature:4') && !open('move:0'));
   assert.deepEqual([...walletOf(0).owned], ['creature:1', 'move:1', 'crown']);
   delete globalThis.localStorage;
 });

@@ -4,12 +4,12 @@ import { SCALES } from './sim.js';
 
 const KEY = 'perimeter-characters';
 
-/** In the order of the heroes. */
-export const CREATURES = ['kobold', 'owl', 'goblin', 'gnome'];
-/** The face of 'kobold', 'owl', 'goblin' or 'gnome', in HTML. */
+/** In the order of the heroes, and then the rock monster. */
+export const CREATURES = ['kobold', 'owl', 'goblin', 'gnome', 'rock'];
+/** The face of 'kobold', 'owl', 'goblin', 'gnome' or 'rock', in HTML. */
 export const faceOf = (folk) => `<img class="face" src="./pictures/${folk}.webp" alt="${folk}">`;
 
-/** One line of the builder for each part. The first four numbers stand for the heroes: Blinx, Sledge, Gimpers, Muddletop. A colour of null is the natural one. */
+/** One line of the builder for each part. The first four numbers stand for the heroes: Blinx, Sledge, Gimpers, Muddletop. The fifth creature is a rock monster, which has nothing else to give. A colour of null is the natural one. */
 export const PARTS = [
   { part: 'creature', name: 'Creature', choices: CREATURES.map(faceOf) },
   { part: 'move', name: 'Movement', choices: ['⏫', '🪽', '🌀', '🐇'] },
@@ -23,8 +23,8 @@ export const COLORS = PARTS.find(({ part }) => part === 'color').choices;
 /** What everyone has from the start: a goblin that rolls, with a slingshot and bombs. */
 export const STARTER = { creature: 2, move: 2, color: 0, weapon: 2, special: 2, size: SCALES.indexOf(1) };
 const PRICES = { creature: 60, move: 40, color: 15, weapon: 45, special: 50, size: 30 };
-/** One choice as something to buy. The id is also what quests.js calls it. brings: what comes with it. A creature can always move the way its hero does. */
-export const partOf = (part, at) => ({ id: `${part}:${at}`, price: PRICES[part], free: STARTER[part] === at, brings: part === 'creature' ? [`move:${at}`] : [] });
+/** One choice as something to buy. The id is also what quests.js calls it. brings: what comes with it. A creature can always move the way its hero does. A rock monster has no hero. */
+export const partOf = (part, at) => ({ id: `${part}:${at}`, price: PRICES[part], free: STARTER[part] === at, brings: part === 'creature' && at < 4 ? [`move:${at}`] : [] });
 /** All of them, apart from the free ones. */
 export const EXTRAS = PARTS.flatMap(({ part, choices }) => choices.map((_, at) => partOf(part, at))).filter((p) => !p.free);
 

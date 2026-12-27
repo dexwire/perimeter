@@ -1,14 +1,16 @@
-// Puts together the characters that players make in the castle: the body of one hero, dyed, with the weapon and the special move of others.
+// Puts together the characters that players make in the castle: the body of one hero or of a rock monster, dyed, with the weapon and the special move of others.
 import * as THREE from '../vendor/three.module.js';
 import { COLORS } from './builds.js';
 import { HEROES, modelOf } from './heroes.js';
 import { Kit } from './kit.js';
 import { POSES } from './poses.js';
 import { createRig } from './rig.js';
+import { ROCK, colorOf, rockBody } from './rockbody.js';
 import { SCALES } from './sim.js';
 import { dye } from './villagers.js';
 
 const [BLINX, SLEDGE, GIMPERS, MUDDLETOP] = [0, 1, 2, 3];
+const bodyOf = (creature) => (creature === ROCK ? rockBody() : modelOf(creature));
 
 // ---------------------------------------------------------------- Colour
 
@@ -51,11 +53,13 @@ const DYES = [
   { grains: ['hair'], keeps: (x, y, z) => y > 1.42 && z < -0.17, kits: ['head', 'chest', 'hips', 'legR', 'armR'], which: (_, finish) => finish === 'cloth' || finish === 'matte' },
   { grains: ['skin'], kits: ['head'], which: ({ h }) => degrees(h) > 75 && degrees(h) < 140 },
   { grains: ['cloth'], kits: [], which: () => false },
+  // The rock monster keeps its glow, its moss and its crystals.
+  { grains: [], kits: ['head', 'chest', 'hips', 'armR', 'foreR', 'handR', 'legR', 'footR'], which: ({ h }, finish) => finish === 'stone' && degrees(h) < 50 },
 ];
 
 /** The body of a hero in a colour, or as it is. */
 function bodyIn(creature, color) {
-  const body = modelOf(creature);
+  const body = bodyOf(creature);
   if (!color) return body;
   const { grains, kits, which, keeps } = DYES[creature];
   const paint = (geometry) => {
@@ -68,7 +72,7 @@ function bodyIn(creature, color) {
   const all = () => true;
   return {
     ...body,
-    geometry: paint(body.geometry),
+    geometry: body.geometry && paint(body.geometry),
     hatGeometry: body.hatGeometry && paint(body.hatGeometry),
     rigid: { ...body.rigid, ...dyeAll(Object.fromEntries(kits.map((name) => [name, body.rigid[name]])), color, which) },
     lids: creature === MUDDLETOP ? body.lids : dyeKit(body.lids, color, ({ l }) => l > 0.03),
@@ -97,7 +101,7 @@ function fitted(pose, from, to, { twoHands }) {
 }
 
 function posesOf({ creature, move, weapon, special }) {
-  const to = measure(modelOf(creature)), twoHands = weapon === BLINX || weapon === SLEDGE;
+  const to = measure(bodyOf(creature)), twoHands = weapon === BLINX || weapon === SLEDGE;
   const poses = {};
   const take = (hero, names) => {
     const from = measure(modelOf(hero));
@@ -132,7 +136,7 @@ export function createOwn(build) {
   const scale = SCALES[build.size];
   // Weapons grow and shrink with whoever holds them, but not all the way: a small gnome with a big hammer is the fun of it.
   const k = ((measure(body).shoulder / measure(arms).shoulder) ** 0.75);
-  return createRig(creature, color ?? HEROES[creature].color, {
+  return createRig(creature, color ?? colorOf(creature), {
     size: body.size * scale, clay: body.clay, geometry: body.geometry, hatGeometry: body.hatGeometry, hatRigid: body.hatRigid,
     rigid: body.rigid, lids: body.lids, fit: body.fit, map: body.map,
     ...(body.wing || move !== SLEDGE ? { wing: body.wing, wingTip: body.wingTip, wingAt: body.wingAt } : wingsFor(body, color)),

@@ -12,9 +12,9 @@ const CONTROLS = [
 ];
 
 // Each page: a heading, and buttons as [icon, words, what it does]. back: what B does.
-const PAGES = {
+export const PAGES = {
   title: {
-    buttons: ({ begun }) => [...(begun ? [['▶️', 'Continue adventure', 'carryOn'], ['🗺️', 'New adventure', 'askNew']] : [['🗺️', 'Adventure', 'adventure']]), ['🌈', 'Free play', 'start'], ['🎮', 'Controls', 'controls'], ['🚪', 'Quit', 'askQuit']],
+    buttons: ({ begun, done }) => [...(begun ? [['▶️', 'Continue adventure', 'carryOn'], ['🗺️', 'New adventure', 'askNew']] : [['🗺️', 'Adventure', 'adventure']]), done ? ['🌈', 'Free play', 'start'] : ['🔒', 'Free play', 'locked'], ['🎮', 'Controls', 'controls'], ['🚪', 'Quit', 'askQuit']],
     at: ({ begun, done }) => (done && !begun ? 1 : 0), // the first time, the adventure
   },
   new: { heading: 'Start the adventure over?', buttons: [['🗺️', 'Yes, start over', 'adventure'], ['💚', 'No, keep it', 'back']], at: 1, back: 'back' },
@@ -30,7 +30,7 @@ const PAGES = {
 
 /**
  * element: gets the pages. state(): { begun, done: about the adventure, heroes: [{ name, heart, won }], trophies: HTML }.
- * act: what to do for 'adventure', 'together', 'carryOn', 'lead' (with the number of a hero), 'start' (free play), 'go' (from a chapter card), 'resume', 'leave', 'menu' and 'quit', each called with
+ * act: what to do for 'adventure', 'together', 'carryOn', 'lead' (with the number of a hero), 'start' (free play, only once the adventure is done), 'go' (from a chapter card), 'resume', 'leave', 'menu' and 'quit', each called with
  * the device that chose it (undefined for a mouse or finger).
  */
 export function createMenu(element, act, sound, state) {
@@ -63,7 +63,7 @@ export function createMenu(element, act, sound, state) {
     if (card) parts.push(card.body);
     if (name === 'title' && now.done) parts.push(now.trophies);
     if (name === 'controls') parts.push(`<div class="cards">${CONTROLS.map(([picture, button, words]) => `<figure><img src="./pictures/${picture}.webp" alt="" width="360" height="225"><figcaption>${button}<span>${words}</span></figcaption></figure>`).join('')}</div>`);
-    parts.push(`<nav>${buttons.map(([icon, words]) => `<button type="button" tabindex="-1"><i>${icon}</i> ${words}</button>`).join('')}</nav>`);
+    parts.push(`<nav>${buttons.map(([icon, words, what]) => `<button type="button" tabindex="-1"${what === 'locked' ? ' class="locked"' : ''}><i>${icon}</i> ${words}</button>`).join('')}</nav>`);
     element.innerHTML = parts.join('');
     element.className = `menu ${name}`;
     options = [...element.querySelectorAll('nav button')];
@@ -78,6 +78,14 @@ export function createMenu(element, act, sound, state) {
   }
 
   function choose(what, device) {
+    if (what === 'locked') {
+      // Free play opens once the adventure has been finished.
+      sound('poor');
+      options[at].classList.remove('no');
+      void options[at].offsetWidth; // restarts the shake
+      options[at].classList.add('no');
+      return;
+    }
     sound(what === 'back' || what === 'resume' ? 'close' : 'open');
     if (what === 'controls') open('controls');
     else if (what === 'askQuit') open('quit');

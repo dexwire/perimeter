@@ -4,12 +4,13 @@ import { ITEMS } from './cosmetics.js';
 import { BIOME_SIGNS, QUESTS, signOf } from './quests.js';
 
 const KEY = 'perimeter-unlocked';
+// What some quests got to give later, by what they gave before. Whoever has done those quests gets the new things too.
+const LATER = { 'creature:0': ['move:0'], 'creature:1': ['move:1'], 'creature:3': ['move:3'], 'color:10': ['creature:4'] };
 
 function load() {
   try {
     const ids = JSON.parse(localStorage.getItem(KEY));
-    // Movement became a choice of its own later. Its quests are those of the creatures.
-    return Array.isArray(ids) ? ids.flatMap((id) => (String(id).startsWith('creature:') ? [id, id.replace('creature', 'move')] : [id])) : [];
+    return Array.isArray(ids) ? ids.flatMap((id) => [id, ...(LATER[id] ?? [])]) : [];
   } catch {
     return []; // nothing saved, or not allowed to look
   }
