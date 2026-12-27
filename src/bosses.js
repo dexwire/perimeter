@@ -60,7 +60,9 @@ function nearest(f, heroes) {
 export function stepBosses(world, dt, hurt, random = Math.random) {
   world.marks ??= [];
   for (const f of world.fighters) if (f.boss) think(f, world, dt, hurt, random);
-  world.marks = world.marks.filter((mark) => stepMark(mark, world, dt, hurt));
+  const marks = world.marks;
+  world.marks = []; // a mark that goes off can add a new one: the wave
+  for (const mark of marks) if (stepMark(mark, world, dt, hurt)) world.marks.push(mark);
 }
 
 const say = (world, type, f, extra) => world.events.push({ type, kind: 'rock', fighter: f, biome: f.biome, x: f.x, y: f.y, z: f.z, ...extra });

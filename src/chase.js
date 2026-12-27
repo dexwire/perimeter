@@ -121,7 +121,7 @@ export function createChaseCamera(fighter, land) {
       }
       camera.position.y = Math.max(camera.position.y, land.floorAt(camera.position.x, y + 1, camera.position.z) + 0.5) + jolt;
       const reach = 2.6 * (1 - front) * (1 - Math.min(0.8, lifted * 0.7));
-      camera.lookAt(x + ahead.x * reach + behind.z * sideways, y + 1 - front * 0.4 - lifted * 0.2 + back * room * 1.5 + big + jolt, z + ahead.z * reach - behind.x * sideways);
+      camera.lookAt(x + ahead.x * reach + behind.z * sideways, y + 1 - front * 0.4 - lifted * 0.2 + back * room * 2.3 + big + jolt, z + ahead.z * reach - behind.x * sideways);
       camera.rotateZ(slant);
       // Tall, narrow views need a wider angle to show enough to the sides.
       camera.fov = (aspect < 1 ? 70 : 57) + Math.max(0, speed) * 4 - punch * 5;

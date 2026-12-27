@@ -7,7 +7,8 @@ import { ITEMS } from '../src/cosmetics.js';
 import { createLand } from '../src/land.js';
 import { QUESTS, createQuests, createTask, stepQuests, talkTo } from '../src/quests.js';
 import { hintOf, isUnlocked, pictureOf, unlock } from '../src/unlocks.js';
-import { FINISH, GRAND, award, isWon, questsDone, wordsFor } from '../src/trophies.js';
+import { BOSS_NAMES } from '../src/bosses.js';
+import { BOSS, FINISH, GRAND, award, beat, isWon, questsDone, wordsFor } from '../src/trophies.js';
 import { buy, choose } from '../src/wallet.js';
 
 const { villagers } = createLand();
@@ -93,6 +94,15 @@ test('there is a trophy for the adventure, one for each hero who made it through
   assert.equal(wordsFor(GRAND), `📜 ${QUESTS.length - 1} / ${QUESTS.length}`);
   unlock(QUESTS[0]);
   assert.ok(isWon(GRAND));
+});
+
+test('the trophy for the bosses needs all five, and beating one twice counts once', () => {
+  assert.ok(!isWon(BOSS));
+  for (const name of BOSS_NAMES.slice(1)) beat(name);
+  beat(BOSS_NAMES[1]);
+  assert.ok(!isWon(BOSS));
+  beat(BOSS_NAMES[0]);
+  assert.ok(isWon(BOSS));
 });
 
 test('the first trophy from before there was one for the adventure is not lost', async () => {
