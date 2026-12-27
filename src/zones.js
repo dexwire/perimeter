@@ -1,17 +1,17 @@
 // The sections of the map, and the walls between those that are open and those that are not. No drawing.
-// The town is a circle in the middle. Around it, the hills are cut like a cake. The caves and the island are sections too.
+// The town is a circle in the middle. Around it, the land is cut like a cake. The caves below and the island are sections too.
+import { SLICES } from './atlas.js';
 
 const DEGREE = Math.PI / 180;
-const TOWN = 29; // its radius
-// [name, from, to]: angles around the town, in degrees from east over south
-const SLICES = [['volcano', -42, 52], ['field', 52, 122], ['forest', 122, 220], ['snow', 220, 318]];
+const TOWN = 46; // its radius
 const BODY = 0.55; // how far heroes stay from a wall
 
-export const ZONES = ['town', ...SLICES.map(([name]) => name), 'crystal', 'sky'];
+export const ZONES = ['town', ...SLICES.map(([name]) => name), 'crystal', 'shrooms', 'icecave', 'sky'];
 
 function zoneOnHills(x, z) {
   if (Math.hypot(x, z) < TOWN) return 'town';
-  const angle = ((Math.atan2(z, x) / DEGREE + 42 + 360) % 360) - 42;
+  const [[, first]] = SLICES;
+  const angle = ((Math.atan2(z, x) / DEGREE - first + 720) % 360) + first;
   return SLICES.find(([, from, to]) => angle >= from && angle < to)[0];
 }
 
@@ -21,7 +21,7 @@ export function createGates(land) {
   let walls = [];
 
   const buried = (x, y, z) => land.under(x, y, z) && land.caves.sample(x, z).roofed;
-  const zoneAt = (x, y, z) => (land.aloft(x, y, z) ? 'sky' : buried(x, y, z) ? 'crystal' : zoneOnHills(x, z));
+  const zoneAt = (x, y, z) => (land.aloft(x, y, z) ? 'sky' : buried(x, y, z) ? land.caves.zoneAt(x, z) : zoneOnHills(x, z));
 
   const gates = {
     version: 0, // changes whenever something opens or closes
@@ -43,8 +43,10 @@ export function createGates(land) {
       }
       // Curtains across the cave openings
       for (const m of land.caves.mouths) {
-        if (open.has('crystal') !== open.has(zoneOnHills(m.x - m.dx * 4, m.z - m.dz * 4))) walls.push({ mouth: m });
+        if (open.has(m.zone) !== open.has(zoneOnHills(m.x - m.dx * 4, m.z - m.dz * 4))) walls.push({ mouth: m });
       }
+      // And across the tunnels from one section to another
+      for (const d of land.caves.doors) if (open.has(d.between[0]) !== open.has(d.between[1])) walls.push({ mouth: d });
     },
     has: (name) => open === null || open.has(name),
     isOpen: (x, y, z) => open === null || open.has(zoneAt(x, y, z)),

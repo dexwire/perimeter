@@ -1,5 +1,7 @@
 // The adventure: chapter by chapter, everyone plays one hero, learns their moves, and opens the next part of the valley
 // with one gathering and one combat quest. Rules only, no drawing.
+import { PLACES } from './atlas.js';
+import { ISLE } from './island.js';
 import { createTask } from './quests.js';
 import { NOVA } from './sim.js';
 
@@ -14,28 +16,28 @@ const [BLINX, SLEDGE, RANG, MUDDLETOP] = [0, 1, 2, 3];
  */
 export const CHAPTERS = [
   {
-    hero: MUDDLETOP, opens: ['field', 'forest'], signs: '🌼 🌳', picture: 'nova',
-    start: { x: 6, z: 57, yaw: 0.35 }, lessons: ['walk', 'roll', 'nova', 'magic'], practice: { x: 9, z: 45, yaw: Math.PI, calm: true },
+    hero: MUDDLETOP, opens: ['hills', 'forest', 'shrooms'], signs: '🌼 🌳 🍄', picture: 'nova',
+    start: { x: ISLE.x - 6, z: ISLE.z - 15, yaw: -0.2 }, lessons: ['walk', 'roll', 'nova', 'magic'], practice: { x: ISLE.x - 4, z: ISLE.z - 27, yaw: Math.PI, calm: true },
     tasks: [[14, 'forest', 'mushroom', 3], [14, 'forest', null, 1]],
   },
   {
-    hero: RANG, opens: ['town', 'snow'], signs: '🏘️ ❄️', picture: 'walk',
+    hero: RANG, opens: ['town', 'snow', 'icecave'], signs: '🏰 ❄️ 🧊', picture: 'walk',
     start: { x: 0, z: 10, yaw: 0 }, lessons: ['roll', 'sling', 'bomb'],
-    tasks: [[0, 'snow', 'herb', 3], [2, 'snow', null, 2]],
+    tasks: [[23, 'snow', 'herb', 3], [23, 'snow', null, 2]],
   },
   {
-    hero: BLINX, opens: ['crystal'], signs: '💎', picture: 'blaze',
-    start: { x: 36, z: -19.6, yaw: 0, under: true }, lessons: ['jump', 'sword', 'dash'],
+    hero: BLINX, opens: ['desert', 'crystal'], signs: '🏜️ 💎', picture: 'blaze',
+    start: { x: PLACES.colony.x, z: PLACES.colony.z + 4.4, yaw: 0, under: true }, lessons: ['jump', 'sword', 'dash'],
     tasks: [[12, 'crystal', 'ring', 3], [10, 'crystal', null, 2]],
   },
   {
     hero: SLEDGE, opens: ['volcano'], signs: '🌋', picture: 'storm',
     start: { x: 7, z: 6, yaw: -1.2 }, lessons: ['hammer', 'storm', 'fly', 'skystorm'],
-    tasks: [[6, 'volcano', 'ember', 3], [5, 'volcano', null, 2]],
+    tasks: [[24, 'volcano', 'ember', 3], [23, 'volcano', null, 2]],
   },
   { hero: null, opens: ['sky'], signs: '🌪️ 🎈 🏝️', picture: 'swap', start: null, lessons: [], tasks: [] },
 ];
-export const BADGES = ['🌳', '❄️', '💎', '🌋', '🏝️'];
+export const BADGES = ['🌳', '🏰', '🏜️', '🌋', '🏝️'];
 
 /** button: which one to press, or the stick. sign: what it does. flying: only counts in the air. charge: how far the dome is loaded, until it goes off. need: how often, or for how many metres or seconds. */
 export const LESSONS = {

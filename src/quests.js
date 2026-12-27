@@ -2,15 +2,17 @@
 // Rules only, no drawing.
 // Everyone works on the same quests, and everyone gets the full pay.
 
+import { KINDS } from './caves.js';
 import { ISLE, WHIRL, reachOf } from './island.js';
 import { biomes } from './land.js';
 import { trailsOf } from './trail.js';
 
-export const BIOME_SIGNS = { forest: '🌳', snow: '❄️', volcano: '🌋', crystal: '💎', meadow: '🌼' };
+export const BIOME_SIGNS = { forest: '🌳', snow: '❄️', desert: '🏜️', volcano: '🌋', crystal: '💎', shrooms: '🍄', icecave: '🧊', meadow: '🌼' };
+const BELOW = new Set(KINDS); // biomes under the ground
 const COUNT_SIGNS = ['0️⃣', '1️⃣', '2️⃣', '3️⃣', '4️⃣'];
-const PAY = { forest: 10, snow: 15, crystal: 20, volcano: 25 }; // gold per monster
-export const THINGS = { mushroom: '🍄', herb: '🌿', ember: '🔥', ring: '💍', sunflower: '🌻', star: '⭐', book: '📘' };
-const THING_PAY = { mushroom: 5, herb: 7, ember: 11, ring: 9, sunflower: 5, star: 9, book: 10 }; // gold each
+const PAY = { forest: 10, shrooms: 13, snow: 15, desert: 17, icecave: 19, crystal: 20, volcano: 25 }; // gold per monster
+export const THINGS = { mushroom: '🍄', herb: '🌿', ember: '🔥', ring: '💍', sunflower: '🌻', star: '⭐', book: '📘', blossom: '🌺', snail: '🐌', fish: '🐟' };
+const THING_PAY = { mushroom: 5, herb: 7, ember: 11, ring: 9, sunflower: 5, star: 9, book: 10, blossom: 8, snail: 8, fish: 10 }; // gold each
 const GRAB = 1.6; // metres from which a hero picks something up
 const REST = 12; // seconds until someone has a new quest
 
@@ -20,6 +22,7 @@ const QUESTS = [
   [10, 'crystal'], [11, 'volcano', 'ember'], [12, 'crystal', 'ring'], // kobolds
   [14, 'forest', 'mushroom'], [15, 'snow', 'herb'], [16, 'forest'], // gnomes
   [17, 'meadow', 'sunflower'], [18, 'snow', 'star'], [19, 'volcano', 'book'], // owls, who only ever ask for things
+  [22, 'desert'], [23, 'icecave'], [24, 'desert', 'blossom'], [25, 'icecave', 'fish'], [26, 'shrooms', 'snail'], [27, 'shrooms'], // the town: the king comes first
 ];
 
 /**
@@ -65,12 +68,12 @@ function spotsOf(biome, land) {
   if (!known.has(land)) known.set(land, {});
   const spots = known.get(land);
   if (spots[biome]) return spots[biome];
-  const under = biome === 'crystal';
+  const under = BELOW.has(biome);
   const start = campOf(biome, land);
   const height = (x, z) => land.height(x, z, under);
   const free = (x, z) => {
     const y = height(x, z);
-    if (Math.hypot(x, z) > land.radius - 4 || (biome === 'meadow' && Math.hypot(x - start.x, z - start.z) > 38)
+    if (Math.hypot(x, z) > land.radius - 4 || Math.hypot(x - start.x, z - start.z) > (biome === 'meadow' ? 38 : 60)
       || land.caves?.mouths.some((m) => Math.hypot(x - m.x, z - m.z) < 7) // not on the rocks over a cave opening
       || Math.hypot(x - WHIRL.x, z - WHIRL.z) < 8 || // nobody should be blown away while picking a flower
       land.under(x, y, z) !== under || land.lava(x, y, z)) return false;
@@ -83,10 +86,11 @@ function spotsOf(biome, land) {
   const found = [];
   for (const [x, z] of queue) { // grows while it runs
     if (!free(x, z)) continue;
-    const share = under ? land.caves.shares(x, z).crystal : biomes(x, z)[biome];
+    const share = under ? land.caves.shares(x, z)[biome] : biomes(x, z)[biome];
     const y = height(x, z);
     const cool = [[2.5, 0], [-2.5, 0], [0, 2.5], [0, -2.5]].every(([dx, dz]) => !land.lava(x + dx, height(x + dx, z + dz), z + dz));
-    if (share > 0.7 && cool && (under || trailsOf(land).far({ x, z }, start) < Infinity) && !land.safe(x, y, z, 2) && land.monsters.every((m) => Math.hypot(m.x - x, m.z - z) > 4)) found.push({ x, y, z });
+    const crater = !under && land.pools?.length && Math.hypot(land.pools[0].x - x, land.pools[0].z - z) < land.pools[0].r + 9; // easy to get into, hard to get out of
+    if (share > 0.7 && cool && !crater && (under || trailsOf(land).far({ x, z }, start) < Infinity) && !land.safe(x, y, z, 2) && land.monsters.every((m) => Math.hypot(m.x - x, m.z - z) > 4)) found.push({ x, y, z });
     for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const next = [x + dx, z + dz];
       if (seen.has(String(next)) || Math.abs(height(...next) - y) > 0.7) continue; // too steep
@@ -124,7 +128,7 @@ export function gather(quests, heroes, land, random = Math.random) {
   return taken;
 }
 
-/** The campfire closest to the monsters of a biome. The meadow has none, and its things lie in the open field. */
+/** The campfire closest to the first monster of a biome. The meadow has none, and its things lie in the open field. */
 function campOf(biome, land) {
   const home = land.monsters.find((m) => m.biome === biome) ?? land.ways.whirl[0];
   const far = (c) => Math.hypot(c.x - home.x, c.z - home.z);
@@ -193,6 +197,18 @@ function upstairs(hero, goal, land) {
   return left > -1.1 && left <= 0 ? on(5.5, here - 0.5) : on(11, here);
 }
 
+// Up in the oak with nothing left to do there: round the trunk to where the stairs arrive, and off the floor.
+function downstairs(hero, land) {
+  const { stairs } = land, tree = land.havens.at(-1);
+  const out = Math.hypot(hero.x - tree.x, hero.z - tree.z);
+  const floor = stairs.findIndex((s) => s.floor && Math.abs(s.y - hero.y) < 0.3 && out < s.floor + 0.3);
+  if (floor < 0) return null;
+  const angle = Math.atan2(stairs[floor - 1].z - tree.z, stairs[floor - 1].x - tree.x), here = Math.atan2(hero.z - tree.z, hero.x - tree.x);
+  const left = Math.atan2(Math.sin(angle - here), Math.cos(angle - here));
+  const [r, a] = Math.abs(left) < 0.3 ? [stairs[floor].floor + 3, angle] : [3.3, here + Math.sign(left) * 0.45];
+  return { x: tree.x + Math.cos(a) * r, z: tree.z + Math.sin(a) * r };
+}
+
 // From the island to something on the ground: straight on, or if that lies right below, over the closest edge.
 function overEdge(hero, goal) {
   const outside = (p, more) => Math.hypot(p.x - ISLE.x, p.z - ISLE.z) > reachOf(Math.atan2(p.z - ISLE.z, p.x - ISLE.x)) + more;
@@ -205,7 +221,11 @@ function overEdge(hero, goal) {
 function wayTo(hero, goal, land) {
   // Looked up only for the goal that is chosen in the end.
   const trail = (to) => () => trailsOf(land).next(hero, to);
-  const below = land.under(hero.x, hero.y, hero.z), deep = land.under(goal.x, goal.y, goal.z);
+  const { caves } = land, deep = land.under(goal.x, goal.y, goal.z);
+  let below = land.under(hero.x, hero.y, hero.z);
+  const joined = below && deep && caves.far(hero, goal) < Infinity;
+  // In the open cutting in front of a cave it is only a walk to everywhere else.
+  if (below && !joined && !caves.sample(hero.x, hero.z).roofed) below = false;
   const straight = Math.hypot(goal.x - hero.x, goal.z - hero.z);
   const up = land.aloft(hero.x, hero.y, hero.z), high = land.aloft(goal.x, goal.y, goal.z);
   if (high && !up) {
@@ -216,7 +236,8 @@ function wayTo(hero, goal, land) {
   }
   // From the island, straight on and over the edge
   if (up && !deep) return { via: high ? goal : overEdge(hero, goal), beam: goal, dist: straight };
-  if (below && deep) return { via: land.caves.next(hero, goal), beam: goal, dist: straight };
+  // From one cave to another that it is not joined to, the way leads outside.
+  if (joined) return { via: caves.next(hero, goal), beam: goal, dist: straight };
   // Up in the oak, or on the way there
   if (!below && !deep && goal.y > hero.y - 1 && goal.y > land.height(goal.x, goal.z) + 2) {
     const [foot] = land.stairs;
@@ -224,16 +245,16 @@ function wayTo(hero, goal, land) {
     const via = upstairs(hero, goal, land);
     if (via) return { via, beam: goal, dist: straight };
   }
-  if (below === deep) return { via: trail(goal), beam: goal, dist: straight };
-  // In the open cutting in front of a cave it is only a walk from here.
-  if (below && !land.caves.sample(hero.x, hero.z).roofed) return { via: trail(goal), beam: goal, dist: straight };
-  const outer = below ? goal : hero;
+  const off = below || goal.y > hero.y - 2 ? null : downstairs(hero, land);
+  if (off) return { via: off, beam: goal, dist: straight };
+  if (!below && !deep) return { via: trail(goal), beam: goal, dist: straight };
+  const outer = below ? goal : hero, inner = below ? hero : goal;
   // From the hills, first to the front of the opening and not to its roof.
-  const doors = land.caves.mouths.filter((m) => !land.gates || land.gates.isOpenOutside(m.x - m.dx * 4, m.z - m.dz * 4)).map((m) => ({ x: m.x - m.dx * 4.5, y: m.y, z: m.z - m.dz * 4.5 }));
-  const total = (d) => Math.hypot(d.x - hero.x, d.z - hero.z) + Math.hypot(d.x - goal.x, d.z - goal.z);
+  const doors = caves.mouths.filter((m) => !land.gates || land.gates.isOpenOutside(m.x - m.dx * 4, m.z - m.dz * 4)).map((m) => ({ x: m.x - m.dx * 4.5, y: m.y, z: m.z - m.dz * 4.5 }));
+  const total = (d) => Math.hypot(d.x - outer.x, d.z - outer.z) + caves.far(d, inner);
   const door = doors.reduce((a, b) => (total(b) < total(a) ? b : a));
   const close = Math.hypot(outer.x - door.x, outer.z - door.z) < 3;
-  return { via: below ? land.caves.next(hero, door) : trail(door), beam: close && below ? goal : door, dist: total(door) };
+  return { via: below ? caves.next(hero, door) : trail(door), beam: close && below ? goal : door, dist: total(door) };
 }
 
 /**

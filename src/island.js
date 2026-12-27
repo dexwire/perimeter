@@ -1,10 +1,11 @@
-// The floating island of the owls, and the two ways up: a whirlwind in the open field and a balloon in the village.
+// The floating island of the owls, and the two ways up: a whirlwind in the hills and a balloon in the goblin village.
 // Where everything is, and the paths through the air. No drawing.
+import { PLACES } from './atlas.js';
 import { mix, smooth } from './noise.js';
 
 // lobes: the round pieces that make up the island, from its middle: [x, z, radius].
 export const ISLE = {
-  x: 12, z: 72, top: 34, thick: 2.6,
+  x: PLACES.sky.x, z: PLACES.sky.z, top: 34, thick: 2.6,
   lobes: [[0, 0, 13.5], [-9.5, -5.5, 7], [6.5, -9.5, 6.5], [10, 6, 7], [-7, 9.5, 6.5]],
   // The root of rock below: [radius, depth of its lower end]
   root: [[10.5, 6.5], [5.5, 11]],
@@ -59,8 +60,8 @@ export function layIsland() {
 
 // ---------------------------------------------------------------- The ways up
 
-export const WHIRL = { x: -10, z: 55, r: 1.7, time: 4.6 };
-export const BALLOON_SPOT = { x: -19.5, z: 13.8 }; // in the village
+export const WHIRL = { x: ISLE.x - 22, z: ISLE.z - 17, r: 1.7, time: 4.6 };
+export const BALLOON_SPOT = { x: PLACES.village.x - 19.5, z: PLACES.village.z + 13.8 }; // in the goblin village
 export const BALLOON = { time: 11, floor: 0.35, seats: [[-0.42, -0.4], [0.42, -0.4], [-0.42, 0.4], [0.42, 0.4]] };
 
 /**

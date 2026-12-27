@@ -1,10 +1,19 @@
 // The little films of the adventure: what everyone does in them, second by second. Rules only, no drawing: see theater.js.
 // The actors are real heroes in the real valley. The script holds their controllers, so they walk and fight like in the game.
 import { createFighter, step, strikeStorm } from './sim.js';
+import { PLACES } from './atlas.js';
 import { ISLE } from './island.js';
 
 const [BLINX, SLEDGE, RANG, MUDDLETOP] = [0, 1, 2, 3];
 const SOUTH = Math.PI, NORTH = 0, WEST = Math.PI / 2, EAST = -Math.PI / 2;
+
+// Scenes are written down around one spot: [x, z, ...] or [x, metres up, z] from there.
+const { colony: COLONY, crystal: HALL, volcano: CONE } = PLACES;
+const from = (place) => ({ at: ([x, z, ...rest]) => [place.x + x, place.z + z, ...rest], see: ([x, up, z]) => [place.x + x, up, place.z + z] });
+const home = from(COLONY), hall = from(HALL), isle = from(ISLE);
+/** On the side of the volcano that faces the town: metres down from the crater, metres to the left. */
+const slope = (down, left) => [CONE.x - 0.484 * down - 0.875 * left, CONE.z - 0.875 * down + 0.484 * left];
+const above = (down, up, left) => { const [x, z] = slope(down, left); return [x, up, z]; };
 
 /**
  * where: what the heights in a scene are measured from: the 'hills', the floor of a 'cave' or the owls' 'isle'.
@@ -14,7 +23,7 @@ const SOUTH = Math.PI, NORTH = 0, WEST = Math.PI / 2, EAST = -Math.PI / 2;
  * unlocked: everything is open until the cue 'open'.
  */
 export const SCENES = {
-  // A happy day in the village, until a stone giant drops in. The friends are blown away, and walls of light go up.
+  // A happy day in the town, until a stone giant drops in. The friends are blown away, and walls of light go up.
   opening: {
     length: 10, where: 'hills', unlocked: true,
     cast: {
@@ -25,7 +34,7 @@ export const SCENES = {
     shots: [
       [0, { eye: [3.4, 1.1, 14.6], to: [0.6, 1.9, 17], look: [0, 1.1, 8.6], lookTo: [0, 1.5, 8], fov: 38 }],
       [4.1, { eye: [-6.6, 1.2, 11.6], to: [-5.6, 1, 12.6], look: [0, 1.9, 5.6], fov: 48 }],
-      [5.7, { eye: [-2.4, 1.6, 34], to: [-2.6, 4.4, 41], look: [-0.5, 11, 12], lookTo: [0, 5.4, 14], fov: 58 }],
+      [5.7, { eye: [-2.4, 1.6, 27], to: [-2.6, 5.6, 33.5], look: [-0.5, 11, 12], lookTo: [0, 5.4, 14], fov: 58 }],
     ],
     cues: [
       [0.3, 'blinx', 'jump'], [0.5, 'muddletop', 'say', '🎉', 1.7], [0.8, 'rang', 'jump'], [1, 'sledge', 'jump'], [1.15, 'blinx', 'attack'], [1.4, 'muddletop', 'jump'], [1.45, 'blinx', 'attack'], [1.6, 'rang', 'say', '🎶', 1.1],
@@ -33,36 +42,36 @@ export const SCENES = {
       [2.35, 'giant', 'drop'], [3.35, null, 'shake', 1], [3.35, 'giant', 'slam'], [3.4, 'muddletop', 'say', '❗', 1],
       [3.5, 'blinx', 'face', 'giant'], [3.55, 'sledge', 'face', 'giant'], [3.6, 'rang', 'face', 'giant'], [3.65, 'muddletop', 'face', 'giant'],
       [4.2, 'giant', 'swing'], [4.4, 'muddletop', 'block', 0.55], [5, null, 'shake', 1],
-      [5.02, 'blinx', 'fly', [27, 6, -32], 4.6, 17], [5.04, 'sledge', 'fly', [62, 4, 14], 4.6, 17], [5.06, 'rang', 'fly', [-9, 1, 6], 4.8, 19], [5.08, 'muddletop', 'fly', [7, 0, 62], 3.9, 12],
+      [5.02, 'blinx', 'fly', [52, 1, -16], 4.6, 17], [5.04, 'sledge', 'fly', [34, 3, 58], 4.6, 17], [5.06, 'rang', 'fly', [-9, 1, 6], 4.8, 19], [5.08, 'muddletop', 'fly', [-38, 0, 50], 3.9, 12],
       [6.9, null, 'open'], [6.9, null, 'sound', 'whirl'], [6.9, null, 'shake', 0.4],
     ],
   },
-  // Muddletop comes down in the field, all alone, and sets out to find the others.
+  // Muddletop comes down in the hills, all alone, and sets out to find the others.
   muddletop: {
     length: 8.5, where: 'hills',
-    cast: { muddletop: { hero: MUDDLETOP, at: [10, 40, SOUTH, 15] } },
+    cast: { muddletop: { hero: MUDDLETOP, at: isle.at([-2, -32, SOUTH, 15]) } },
     shots: [
-      [0, { eye: [3.2, 0.8, 60.2], to: [4, 0.9, 59.2], look: 'muddletop', fov: 50 }],
-      [2.5, { eye: [8.1, 1.3, 58.6], to: [7.5, 1.4, 58.2], look: [6, 1.15, 55.4], fov: 46 }],
-      [5.6, { eye: [9.6, 2, 59], to: [9.4, 3.4, 59], look: [4, 0.9, 53], lookTo: [-14, 3, 40], fov: 55 }],
+      [0, { eye: isle.see([-8.8, 0.8, -11.8]), to: isle.see([-8, 0.9, -12.8]), look: 'muddletop', fov: 50 }],
+      [2.5, { eye: isle.see([-3.9, 1.3, -13.4]), to: isle.see([-4.5, 1.4, -13.8]), look: isle.see([-6, 1.15, -16.6]), fov: 46 }],
+      [5.6, { eye: isle.see([-4.5, 2, -11.5]), to: isle.see([-4.7, 3.4, -11.5]), look: isle.see([-6.4, 0.9, -19]), lookTo: isle.see([-2, 3, -38]), fov: 55 }],
     ],
     cues: [
-      [0, 'muddletop', 'fly', [6, 0, 55.4], 1.3, 3], [1.3, 'muddletop', 'fall'], [1.3, null, 'shake', 0.7], [1.3, null, 'sound', 'heroDown'],
-      [2.8, 'muddletop', 'rise'], [2.9, 'muddletop', 'face', [8, 58]], [3.2, 'muddletop', 'say', '🧡 💜 💛 ❓', 2.1],
-      [5.5, 'muddletop', 'face', [-14, 42]], [5.8, 'muddletop', 'say', '🌳 ❗', 1.5], [6.7, 'muddletop', 'go', [-8, 44]], [7.3, 'muddletop', 'jump'],
+      [0, 'muddletop', 'fly', isle.see([-6, 0, -16.6]), 1.3, 3], [1.3, 'muddletop', 'fall'], [1.3, null, 'shake', 0.7], [1.3, null, 'sound', 'heroDown'],
+      [2.8, 'muddletop', 'rise'], [2.9, 'muddletop', 'face', isle.at([-4, -14])], [3.2, 'muddletop', 'say', '🧡 💜 💛 ❓', 2.1],
+      [5.5, 'muddletop', 'face', isle.at([-3, -42])], [5.8, 'muddletop', 'say', '🌳 ❗', 1.5], [6.7, 'muddletop', 'go', isle.at([-3.5, -29])], [7.3, 'muddletop', 'jump'],
     ],
   },
-  // The wall around the village melts away, and there is Rang.
+  // The wall around the town melts away, and there is Rang.
   rang: {
     length: 9, where: 'hills',
-    cast: { rang: { hero: RANG, at: [0.4, 11, NORTH + 0.6] }, muddletop: { hero: MUDDLETOP, at: [2, 33, NORTH] } },
+    cast: { rang: { hero: RANG, at: [0.4, 11, NORTH + 0.6] }, muddletop: { hero: MUDDLETOP, at: [2, 50, NORTH] } },
     shots: [
-      [0, { eye: [3.6, 1.7, 39.6], to: [2.8, 1.8, 34.5], look: [1, 1.6, 26], fov: 52 }],
+      [0, { eye: [3.6, 1.7, 56.6], to: [2.8, 1.8, 51.5], look: [1, 1.6, 43], fov: 52 }],
       [2.7, { eye: [-3.4, 1.2, 14.2], to: [-3, 1.2, 15], look: [0.9, 1.45, 12.9], fov: 52 }],
       [5.7, { eye: [1.9, 2.1, 17], to: [2.4, 3.2, 18.6], look: [0.4, 1.5, 9], lookTo: [-0.6, 3.6, -8], fov: 52 }],
     ],
     cues: [
-      [0.2, 'muddletop', 'say', '💛 ❓', 1], [0.8, null, 'open'], [0.8, null, 'sound', 'ready'], [1.2, 'muddletop', 'go', [1.2, 14]],
+      [0.2, 'muddletop', 'say', '💛 ❓', 1], [0.8, null, 'open'], [0.8, null, 'sound', 'ready'], [1.2, 'muddletop', 'go', [1.2, 30]], [2.65, 'muddletop', 'put', [1.4, 22, NORTH]], [2.67, 'muddletop', 'go', [1.2, 14]],
       [2.9, 'rang', 'face', 'muddletop'], [3, 'rang', 'say', '❗', 0.8], [3.7, 'rang', 'go', [0.7, 12.4]], [4.3, 'muddletop', 'face', 'rang'],
       [4.2, 'rang', 'say', '💙', 1.3], [4.2, 'rang', 'face', 'muddletop'], [4.6, 'muddletop', 'jump'], [4.7, 'muddletop', 'say', '💛', 0.9], [4.8, 'rang', 'jump'],
       [5.6, 'rang', 'face', [-1, -40]], [5.8, 'muddletop', 'face', [-1, -40]], [6, 'rang', 'say', '❄️ ❗', 1.7], [6.8, 'rang', 'attack'], [7.2, 'rang', 'attack'], [7.6, 'rang', 'attack'],
@@ -72,59 +81,59 @@ export const SCENES = {
   blinx: {
     length: 9.5, where: 'cave',
     cast: {
-      blinx: { hero: BLINX, at: [32.6, -20.7, EAST] }, giant: { rock: 'crystal', at: [38.2, -20.9, WEST], hearts: 9 },
-      rang: { hero: RANG, at: [36.6, -10.5, NORTH], hidden: true }, muddletop: { hero: MUDDLETOP, at: [37.2, -8.5, NORTH], hidden: true },
+      blinx: { hero: BLINX, at: home.at([-3.4, 3.3, EAST]) }, giant: { rock: 'crystal', at: home.at([2.2, 3.1, WEST]), hearts: 9 },
+      rang: { hero: RANG, at: home.at([-9, 9.5, EAST]), hidden: true }, muddletop: { hero: MUDDLETOP, at: home.at([-10.2, 10.6, EAST]), hidden: true },
     },
     shots: [
-      [0, { eye: [36.2, 1.3, -15.2], to: [36.7, 1.2, -15.5], look: [36.4, 1.2, -21], lookTo: [39.8, 1.2, -20.8], fov: 64 }],
-      [4.4, { eye: [31.4, 1.3, -25], to: [31.8, 1.4, -24.4], look: [33.6, 1.15, -19.6], fov: 50 }],
-      [7.2, { eye: [51.5, 2.2, -44], to: [54, 3.4, -46.5], look: [63, 2.8, -53], fov: 58 }],
+      [0, { eye: home.see([0.2, 1.3, 8.8]), to: home.see([0.7, 1.2, 8.5]), look: home.see([0.4, 1.2, 3]), lookTo: home.see([3.8, 1.2, 3.2]), fov: 64 }],
+      [4.4, { eye: home.see([-4.6, 1.3, -1]), to: home.see([-4.2, 1.4, -0.4]), look: home.see([-2.4, 1.15, 4.4]), fov: 50 }],
+      [7.2, { eye: hall.see([-11.5, 2.2, 7]), to: hall.see([-9, 3.4, 4.5]), look: hall.see([0, 2.8, -2]), fov: 58 }],
     ],
     cues: [
       [0.1, null, 'open'], [0.1, 'giant', 'swing'], [0.2, 'blinx', 'say', '❗', 0.8], [0.9, null, 'shake', 0.7], [1.35, 'blinx', 'special'],
       [1.75, 'blinx', 'face', 'giant'], [2, 'blinx', 'attack'], [2.4, 'blinx', 'attack'], [2.8, 'blinx', 'attack'], [3.4, 'blinx', 'attack'], [3.8, 'blinx', 'attack'],
-      [3.3, 'rang', 'go', [32.9, -18.9]], [3.4, 'muddletop', 'go', [35, -19.3]], [4.4, 'blinx', 'put', [33.4, -21.2, SOUTH]], [4.5, 'blinx', 'face', [34, -18]],
+      [3.3, 'rang', 'go', home.at([-3.1, 5.1])], [3.4, 'muddletop', 'go', home.at([-1, 4.7])], [4.4, 'blinx', 'put', home.at([-2.6, 2.8, SOUTH])], [4.5, 'blinx', 'face', home.at([-2, 6])],
       [4.9, 'rang', 'face', 'blinx'], [4.9, 'muddletop', 'face', 'blinx'], [5, 'rang', 'say', '👏', 1.2], [5.2, 'muddletop', 'jump'], [5.6, 'rang', 'jump'], [5.6, 'blinx', 'jump'], [5.7, 'muddletop', 'jump'],
-      [5.9, 'blinx', 'face', [31.8, -25]], [6.1, 'blinx', 'say', '💎 ❗', 1.1], [7.2, null, 'sound', 'ready'],
+      [5.9, 'blinx', 'face', home.at([-4.2, -1])], [6.1, 'blinx', 'say', '💎 ❗', 1.1], [7.2, null, 'sound', 'ready'],
     ],
   },
   // The volcano wakes up. Sledge sails off, strikes the giant below with lightning, and lands among friends with a thunderclap.
   sledge: {
     length: 9.5, where: 'hills',
     cast: {
-      sledge: { hero: SLEDGE, at: [76, 19, 1.4, 5] }, giant: { rock: 'volcano', at: [59, 20.8, 0.9], hearts: 3 },
+      sledge: { hero: SLEDGE, at: [...slope(-3, -1), -0.5, 14] }, giant: { rock: 'volcano', at: [...slope(20, 1), 0.4], hearts: 3 },
       blinx: { hero: BLINX, at: [4, 7.6, EAST] }, rang: { hero: RANG, at: [5.4, 12.6, EAST] }, muddletop: { hero: MUDDLETOP, at: [3.2, 10, EAST] },
     },
     shots: [
-      [0, { eye: [50, 7, 13], to: [48.5, 7, 13], look: 'sledge', fov: 60 }],
+      [0, { eye: above(33, 7, -7), to: above(35, 7, -7), look: 'sledge', fov: 60 }],
       [3.5, { eye: [0.4, 1.7, 13.6], to: [1, 1.6, 13], look: [6.6, 2.4, 8.4], lookTo: [6, 1.2, 9], fov: 52 }],
-      [7.3, { eye: [-0.6, 3, 11], to: [-3, 9.5, 11], look: [7, 1.5, 9], lookTo: [24, 6, 12.4], fov: 52 }],
+      [7.3, { eye: [3.4, 3, 2.6], to: [2.4, 9.5, 0.6], look: [5.6, 1.5, 10], lookTo: [11, 9, 50], fov: 52 }],
     ],
     cues: [
-      [0, 'sledge', 'glide', [44, 6, 18], 3.6, 5], [0.3, null, 'boom', [67, 5, 19]], [0.3, null, 'shake', 0.8], [0.9, null, 'boom', [69, 8, 24]], [0.8, 'sledge', 'say', '😱', 0.9], [1.4, null, 'boom', [66, 6, 15]], [1.4, null, 'shake', 0.6],
-      [1.2, 'giant', 'swing'], [1.85, 'sledge', 'storm'], [1.85, null, 'shake', 1], [2.7, null, 'boom', [69, 9, 20]],
+      [0, 'sledge', 'glide', above(42, 6, -2), 3.6, 8], [0.3, null, 'boom', above(9, 5, -1)], [0.3, null, 'shake', 0.8], [0.9, null, 'boom', above(7, 8, 4)], [0.8, 'sledge', 'say', '😱', 0.9], [1.4, null, 'boom', above(11, 6, -5)], [1.4, null, 'shake', 0.6],
+      [1.2, 'giant', 'swing'], [1.85, 'sledge', 'storm'], [1.85, null, 'shake', 1], [2.7, null, 'boom', above(7, 9, 0)],
       [3.45, 'sledge', 'put', [22, 4, 1.05]], [3.5, 'sledge', 'glide', [7.6, 0, 9.4], 1.5, 5], [3.7, 'blinx', 'say', '🦉 ❗', 1.1], [3.9, 'muddletop', 'jump'],
       [5.05, 'sledge', 'special'], [5.36, null, 'shake', 0.9], [5.9, 'sledge', 'face', 'rang'], [6, 'sledge', 'say', '💜', 1.1], [6, 'rang', 'jump'], [6.1, 'blinx', 'jump'], [6.2, 'muddletop', 'jump'],
-      [7.2, null, 'open'], [7.2, null, 'sound', 'ready'], [7.2, 'sledge', 'face', [74, 20]], [7.3, 'blinx', 'face', [74, 20]], [7.4, 'rang', 'face', [74, 20]], [7.5, 'muddletop', 'face', [74, 20]], [7.5, 'sledge', 'say', '🌋 ❗', 1.6],
+      [7.2, null, 'open'], [7.2, null, 'sound', 'ready'], [7.2, 'sledge', 'face', [CONE.x, CONE.z]], [7.3, 'blinx', 'face', [CONE.x, CONE.z]], [7.4, 'rang', 'face', [CONE.x, CONE.z]], [7.5, 'muddletop', 'face', [CONE.x, CONE.z]], [7.5, 'sledge', 'say', '🌋 ❗', 1.6],
     ],
   },
   // All together again, up where the owls live. A party!
   ending: {
     length: 10, where: 'isle',
     cast: {
-      blinx: { hero: BLINX, at: [4, 50, SOUTH, -6] }, sledge: { hero: SLEDGE, at: [20, 48, SOUTH, 6] }, rang: { hero: RANG, at: [8, 48, SOUTH, -6] }, muddletop: { hero: MUDDLETOP, at: [16, 50, SOUTH, -6] },
+      blinx: { hero: BLINX, at: isle.at([-8, -22, SOUTH, -6]) }, sledge: { hero: SLEDGE, at: isle.at([8, -24, SOUTH, 6]) }, rang: { hero: RANG, at: isle.at([-4, -24, SOUTH, -6]) }, muddletop: { hero: MUDDLETOP, at: isle.at([4, -22, SOUTH, -6]) },
     },
     shots: [
-      [0, { eye: [7.6, 1.5, 56], to: [8.8, 1.5, 55.6], look: [12, 1.5, 62.4], fov: 54 }],
-      [3.6, { eye: [12, 1.1, 55.6], to: [12, 1.4, 54.8], look: [12, 1.5, 62], fov: 46 }],
-      [6.7, { eye: [10, 5, 48], to: [-14, 17, 28], look: [12, 1, 64], lookTo: [12, 2, 68], fov: 54 }],
+      [0, { eye: isle.see([-4.4, 1.5, -16]), to: isle.see([-3.2, 1.5, -16.4]), look: isle.see([0, 1.5, -9.6]), fov: 54 }],
+      [3.6, { eye: isle.see([0, 1.1, -16.4]), to: isle.see([0, 1.4, -17.2]), look: isle.see([0, 1.5, -10]), fov: 46 }],
+      [6.7, { eye: isle.see([-2, 5, -24]), to: isle.see([-26, 17, -44]), look: isle.see([0, 1, -8]), lookTo: isle.see([0, 2, -4]), fov: 54 }],
     ],
     cues: [
-      [0, null, 'open'], [0.1, 'muddletop', 'fly', [14.4, 0, 62], 1.1, 9], [0.4, 'rang', 'fly', [11, 0, 62.4], 1.2, 9], [0.8, 'blinx', 'fly', [9.4, 0, 61.8], 1.2, 9], [0.9, 'sledge', 'glide', [12.7, 0, 62.5], 1.9, 2],
-      [2.9, 'blinx', 'face', [12, 54]], [2.95, 'sledge', 'face', [12, 54]], [3, 'rang', 'face', [12, 54]], [3.05, 'muddletop', 'face', [12, 54]],
-      [3.7, null, 'sound', 'pay'], [3.7, null, 'gold', [9.6, 2, 62.6]], [3.9, 'blinx', 'jump'], [4, 'rang', 'say', '🎉', 1.6], [4.1, null, 'gold', [14.4, 2, 62.6]], [4.2, 'sledge', 'jump'], [6, 'muddletop', 'block', 1.2], [4.5, 'sledge', 'say', '❤️', 1.7], [4.6, 'rang', 'jump'], [4.7, null, 'gold', [12, 2.6, 63]], [4.8, null, 'sound', 'pay'],
+      [0, null, 'open'], [0.1, 'muddletop', 'fly', isle.see([2.4, 0, -10]), 1.1, 9], [0.4, 'rang', 'fly', isle.see([-1, 0, -9.6]), 1.2, 9], [0.8, 'blinx', 'fly', isle.see([-2.6, 0, -10.2]), 1.2, 9], [0.9, 'sledge', 'glide', isle.see([0.7, 0, -9.5]), 1.9, 2],
+      [2.9, 'blinx', 'face', isle.at([0, -18])], [2.95, 'sledge', 'face', isle.at([0, -18])], [3, 'rang', 'face', isle.at([0, -18])], [3.05, 'muddletop', 'face', isle.at([0, -18])],
+      [3.7, null, 'sound', 'pay'], [3.7, null, 'gold', isle.see([-2.4, 2, -9.4])], [3.9, 'blinx', 'jump'], [4, 'rang', 'say', '🎉', 1.6], [4.1, null, 'gold', isle.see([2.4, 2, -9.4])], [4.2, 'sledge', 'jump'], [6, 'muddletop', 'block', 1.2], [4.5, 'sledge', 'say', '❤️', 1.7], [4.6, 'rang', 'jump'], [4.7, null, 'gold', isle.see([0, 2.6, -9])], [4.8, null, 'sound', 'pay'],
       [5.1, 'blinx', 'attack'], [5.4, 'blinx', 'attack'], [5.7, 'blinx', 'attack'], [5.7, 'rang', 'jump'], [5.6, 'sledge', 'special'],
-      [6.9, null, 'gold', [8, 4, 62]], [6.9, null, 'sound', 'ready'], [7.2, 'blinx', 'jump'], [7.4, null, 'gold', [16, 4, 62]], [7.7, 'muddletop', 'jump'], [7.8, 'rang', 'jump'], [7.9, null, 'gold', [12, 5, 61]], [7.9, null, 'sound', 'pay'], [8.1, 'sledge', 'jump'], [8.4, 'blinx', 'jump'], [8.6, 'muddletop', 'jump'],
+      [6.9, null, 'gold', isle.see([-4, 4, -10])], [6.9, null, 'sound', 'ready'], [7.2, 'blinx', 'jump'], [7.4, null, 'gold', isle.see([4, 4, -10])], [7.7, 'muddletop', 'jump'], [7.8, 'rang', 'jump'], [7.9, null, 'gold', isle.see([0, 5, -11])], [7.9, null, 'sound', 'pay'], [8.1, 'sledge', 'jump'], [8.4, 'blinx', 'jump'], [8.6, 'muddletop', 'jump'],
     ],
   },
 };

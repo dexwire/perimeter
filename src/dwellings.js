@@ -142,7 +142,7 @@ function cauldron() {
 function cavemouth({ look }) {
   const rand = random(look.length * 7);
   const kit = new Kit();
-  const [stone, cover, from] = { snow: ['#7f8c9e', SNOW, 0.25], volcano: ['#3f383b', new THREE.Color('#6a4a40'), 0.7], kobold: ['#8a7a68', MOSS, 0.55] }[look];
+  const [stone, cover, from] = { snow: ['#7f8c9e', SNOW, 0.25], volcano: ['#3f383b', new THREE.Color('#6a4a40'), 0.7], kobold: ['#a8794e', new THREE.Color('#e4c48a'), 0.55], desert: ['#b5794a', new THREE.Color('#ecca8a'), 0.5], forest: ['#7c766a', MOSS, 0.35] }[look];
   const paint = (p, n, c) => { if (n.y > from) c.lerp(cover, 0.85); };
   const rock = (x, y, z, s) => kit.add(boulder(rand() * 90, 2, 0.4), stone, { at: [x, y, z], rot: [rand(), rand() * 6, rand()], scale: [s, s * 0.92, s * 1.05], finish: 'stone', paint });
   for (const [z, out, size, n] of [[0.1, 0.75, 1.1, 13], [-1.2, 1.6, 1.5, 11], [1.1, 1.75, 1.15, 9]]) {
@@ -154,6 +154,11 @@ function cavemouth({ look }) {
   }
   if (look === 'snow') for (let i = -4; i <= 4; i++) kit.add(cone(0.13, 0.7 + rand() * 0.8, 6), '#a8dcf4', { at: [i * 0.55, 5.1 - (i * i) * 0.12, 0.5], rot: [Math.PI, 0, 0], top: '#e8f8ff', finish: 'ice' });
   if (look === 'volcano') for (const s of [-1, 1]) for (let i = 0; i < 3; i++) kit.add(ball(8, 6), '#ff6a1c', { at: [s * (3.2 + i * 0.5), 0.6 + i * 1.3, 0.85], scale: [0.08, 0.35, 0.12], finish: 'glow' });
+  if (look === 'forest') for (const [x, y, z, s] of [[3.5, 0.2, 1.3, 1], [-3.7, 0.3, 1.2, 1.3], [-2.9, 4.1, 1, 0.8], [3.2, 3.6, 1.1, 0.9], [4.3, 0, 1.9, 0.7]]) {
+    // Glowing mushrooms show the way
+    kit.add(rod(0.1 * s, 0.15 * s, 0.9 * s, 8), '#eadfc8', { at: [x, y + 0.4 * s, z] }).add(new THREE.SphereGeometry(1, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2), '#2fae8a', { at: [x, y + 0.8 * s, z], scale: [0.6 * s, 0.42 * s, 0.6 * s], top: '#b8ffe0', finish: 'crystal' });
+  }
+  if (look === 'desert') for (const s of [-1, 1]) for (let i = 0; i < 2; i++) kit.include(crystals({ seed: i + (s > 0 ? 0 : 2) }), { at: [s * (3.5 + i * 0.9), 0, 1.5 + i * 0.6], scale: 0.7 - i * 0.2 });
   if (look === 'kobold') {
     // Props and a lintel, a horned skull and two red flags
     for (const s of [-1, 1]) {

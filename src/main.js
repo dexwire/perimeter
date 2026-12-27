@@ -34,7 +34,7 @@ const views = world.fighters.map((f, i) => createFighterView(f, i, scene, land))
 
 const villagers = world.fighters.filter((f) => f.kind === 'villager');
 const villagerViews = villagers.map((f) => views[world.fighters.indexOf(f)]);
-const shopkeeper = villagers.find((f) => f.spawn.stays);
+const shopkeeper = villagers.find((f) => f.spawn.shop);
 const quests = createQuests();
 const pickups = createPickups(scene, land);
 const signs = villagers.map(() => createSign(scene));
@@ -62,7 +62,7 @@ function createHud() {
   el.innerHTML = `<div class="tag"><b></b><span class="hearts"></span><span class="gold"></span></div><div class="quests"></div><p class="talk" hidden>${rings('attack')} <span></span></p><p class="place" hidden></p><p class="moves"></p><p class="lesson" hidden></p><p class="barred" hidden>🔒</p><p class="lost" hidden>🎮 Controller lost. Turn it on and press ${rings('jump')}</p><pre hidden></pre>`;
   el.querySelector('pre').hidden = !debug;
   hudRoot.append(el);
-  return { el, name: el.querySelector('b'), hearts: el.querySelector('.hearts'), lost: el.querySelector('.lost'), pre: el.querySelector('pre'), moves: el.querySelector('.moves'), place: el.querySelector('.place'), placeName: 'village', gold: el.querySelector('.gold'), quests: el.querySelector('.quests'), talk: el.querySelector('.talk'), lesson: el.querySelector('.lesson'), barred: el.querySelector('.barred') };
+  return { el, name: el.querySelector('b'), hearts: el.querySelector('.hearts'), lost: el.querySelector('.lost'), pre: el.querySelector('pre'), moves: el.querySelector('.moves'), place: el.querySelector('.place'), placeName: 'town', gold: el.querySelector('.gold'), quests: el.querySelector('.quests'), talk: el.querySelector('.talk'), lesson: el.querySelector('.lesson'), barred: el.querySelector('.barred') };
 }
 
 function showHero({ fighter, hud, slot }) {

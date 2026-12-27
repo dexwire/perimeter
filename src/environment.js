@@ -1,5 +1,7 @@
 // Draws the land that land.js lays out: ground, plants, lava, sky and weather.
 import * as THREE from '../vendor/three.module.js';
+import { PLACES, RIM } from './atlas.js';
+import { KEEP } from './town.js';
 import { biomes, pathDistance } from './land.js';
 import { FINISH, ball, Kit, plume, rod, softEdge } from './kit.js';
 import { mix, noise, random, smooth } from './noise.js';
@@ -16,12 +18,15 @@ const MOODS = {
   forest: { fog: '#b5c08c', near: 20, far: 105, top: '#5a98a8', middle: '#a9c9a4', low: '#e9e0a0', sun: '#ffe2a0', power: 3.9, fill: 1.0 },
   snow: { fog: '#cfdcec', near: 26, far: 135, top: '#4478b8', middle: '#a4c6e6', low: '#eef2f6', sun: '#fff0dc', power: 2.7, fill: 0.7 },
   volcano: { fog: '#96604e', near: 24, far: 120, top: '#4a3c50', middle: '#a0604e', low: '#f0a05c', sun: '#ffae78', power: 2.8, fill: 0.7 },
+  desert: { fog: '#ecc890', near: 45, far: 165, top: '#3f86b8', middle: '#9cc8cc', low: '#fbdc9c', sun: '#ffd890', power: 3.7, fill: 0.65 },
   // Up on the owls' island, with a view over the whole valley
   sky: { fog: '#c2d9e8', near: 60, far: 185, top: '#2f6fb8', middle: '#8cc4e8', low: '#f4e6cc', sun: '#fff0cc', power: 3.5, fill: 0.75 },
   // Below the ground, the sun stands for a faint light from above.
   tunnel: { fog: '#2a2630', near: 6, far: 60, top: '#4478b8', middle: '#a4c6e6', low: '#e6e2d8', sun: '#c8c4e0', power: 0.9, fill: 0.5, shine: 0.3 },
   crystal: { fog: '#33276a', near: 10, far: 68, top: '#2a2050', middle: '#33276a', low: '#4a3a90', sun: '#b8b4ff', power: 1.3, fill: 0.75, shine: 0.45 },
   colony: { fog: '#4a2c1c', near: 8, far: 60, top: '#4a2c1c', middle: '#4a2c1c', low: '#6a4028', sun: '#ffcf94', power: 1.5, fill: 0.7, shine: 0.35 },
+  icecave: { fog: '#4f8cb8', near: 10, far: 72, top: '#2f6a9a', middle: '#4f8cb8', low: '#9cd4f0', sun: '#d8f0ff', power: 1.5, fill: 0.85, shine: 0.6 },
+  shrooms: { fog: '#1f4a50', near: 8, far: 64, top: '#1a3a48', middle: '#1f4a50', low: '#3a7a70', sun: '#a8ffdc', power: 1.1, fill: 0.7, shine: 0.4 },
 };
 const ALOFT = { shine: 0.6 }; // how much light comes from the sky itself, unless a mood says otherwise
 for (const [name, mood] of Object.entries(MOODS)) MOODS[name] = { ...ALOFT, ...mood };
@@ -57,6 +62,7 @@ function createSky() {
 const tone = (hex) => new THREE.Color(hex);
 const GROUND = {
   meadow: [tone('#6d8f3d'), tone('#93ac50')], forest: [tone('#4e6a2e'), tone('#7a6a3a')], snow: [tone('#d3dfee'), tone('#f6faff')], volcano: [tone('#3b3335'), tone('#5e4d49')],
+  desert: [tone('#cb9a58'), tone('#e9c88c')], redRock: tone('#b0693f'), trodden: tone('#b08048'),
   earth: [tone('#96774f'), tone('#b3936a')], packedSnow: tone('#b4c3d4'), cinder: tone('#85695c'), cobble: [tone('#8d8474'), tone('#aca28c')],
   rock: tone('#857d70'), coldRock: tone('#74808e'), ember: tone('#ff6a1c'), shore: tone('#b8d8e8'),
 };
@@ -64,32 +70,37 @@ const GROUND = {
 /** Works out the colour of the ground and what grows there, once for every metre. */
 function surveyGround(land) {
   const { size } = land;
-  const half = size / 2, n = size + 1;
+  const half = size / 2, n = size + 1, goblins = PLACES.village;
   const colors = new Float32Array(n * n * 3);
   const cover = { grass: new Float32Array(n * n), fern: new Float32Array(n * n), flower: new Float32Array(n * n) };
   const c = new THREE.Color(), d = new THREE.Color();
   for (let j = 0; j < n; j++) {
     for (let i = 0; i < n; i++) {
       const x = i - half, z = j - half, k = j * n + i;
-      const { forest, snow, volcano, meadow } = biomes(x, z);
+      const { forest, snow, desert, volcano, meadow } = biomes(x, z);
       const patch = noise(x * 0.17 + 40, z * 0.17 + 40), fine = noise(x * 0.6 + 90, z * 0.6 + 90);
+      const high = land.height(x, z);
       const slope = Math.hypot(land.height(x + 1, z) - land.height(x - 1, z), land.height(x, z + 1) - land.height(x, z - 1)) / 2;
       c.setRGB(0, 0, 0);
-      for (const [w, [a, b], v] of [[meadow, GROUND.meadow, patch], [forest, GROUND.forest, patch * 0.6 + fine * 0.5], [snow, GROUND.snow, patch * 0.5 + 0.4], [volcano, GROUND.volcano, fine]]) {
+      for (const [w, [a, b], v] of [[meadow, GROUND.meadow, patch], [forest, GROUND.forest, patch * 0.6 + fine * 0.5], [snow, GROUND.snow, patch * 0.5 + 0.4], [volcano, GROUND.volcano, fine], [desert, GROUND.desert, 0.35 + patch * 0.4 + 0.22 * Math.sin((x * 0.7 + z * 1.6) + patch * 9)]]) {
         if (w > 0) c.add(d.copy(a).lerp(b, Math.min(1, v)).multiplyScalar(w));
       }
       // Bare rock where it is steep
       const steep = smooth(0.75, 1.15, slope + (fine - 0.5) * 0.3);
-      c.lerp(d.copy(GROUND.rock).lerp(GROUND.coldRock, snow).lerp(GROUND.volcano[0], volcano).multiplyScalar(0.72 + fine * 0.3 + 0.26 * Math.sin(land.height(x, z) * 1.5 + patch * 5)), steep * 0.92); // with layers
-      // Trodden paths, and a cobbled square around the well
+      c.lerp(d.copy(GROUND.rock).lerp(GROUND.coldRock, snow).lerp(GROUND.volcano[0], volcano).lerp(GROUND.redRock, desert).multiplyScalar(0.72 + fine * 0.3 + 0.26 * Math.sin(high * 1.5 + patch * 5)), steep * 0.92); // with layers
+      // Trodden paths, cobbled in the town, with a square around the well and one around the goblins' fire
       const r = Math.hypot(x, z);
-      const square = smooth(12.5, 10, r + (fine - 0.5) * 3);
-      const path = Math.max(smooth(2.2, 0.8, pathDistance(x, z) + (fine - 0.5) * 1.6), square);
-      d.copy(GROUND.earth[0]).lerp(GROUND.earth[1], fine).lerp(GROUND.packedSnow, snow).lerp(GROUND.cinder, volcano);
-      if (square > 0) d.lerp(GROUND.cobble[fine > 0.5 ? 1 : 0], square);
+      const square = smooth(15, 12.5, r + (fine - 0.5) * 3), town = smooth(41, 38, r);
+      const fire = smooth(8, 5, Math.hypot(x - goblins.x, z - goblins.z) + (fine - 0.5) * 3);
+      const path = Math.max(smooth(2.2 + town, 0.8 + town, pathDistance(x, z) + (fine - 0.5) * 1.6), square, fire);
+      d.copy(GROUND.earth[0]).lerp(GROUND.earth[1], fine).lerp(GROUND.packedSnow, snow).lerp(GROUND.cinder, volcano).lerp(GROUND.trodden, desert);
+      if (town > 0) d.lerp(GROUND.cobble[fine > 0.5 ? 1 : 0], town);
       c.lerp(d, path * 0.85);
       // A warm glow around lava, pale shores around the ice
       let heat = 0;
+      // Green around the oasis
+      const oasis = smooth(land.pond.r + 9, land.pond.r + 2, Math.hypot(x - land.pond.x, z - land.pond.z) + (patch - 0.5) * 6);
+      if (oasis > 0) c.lerp(GROUND.meadow[0], oasis * 0.85);
       for (const p of land.pools) heat = Math.max(heat, smooth(p.r + 2.6, p.r, Math.hypot(x - p.x, z - p.z)));
       for (const p of land.stream) heat = Math.max(heat, smooth(3.4, 1.4, Math.hypot(x - p.x, z - p.z)));
       c.lerp(GROUND.ember, heat * 0.55);
@@ -97,11 +108,11 @@ function surveyGround(land) {
       c.lerp(GROUND.shore, icy);
       c.toArray(colors, k * 3);
 
-      const bare = Math.max(path, steep, heat, icy, smooth(100, 104, r));
+      const bare = Math.max(path, steep, heat, icy, smooth(RIM - 1, RIM + 3, r), smooth(land.pond.r, land.pond.r - 1, Math.hypot(x - land.pond.x, z - land.pond.z)), Math.abs(x - KEEP.x) < KEEP.w / 2 + 1 && Math.abs(z - KEEP.z) < KEEP.d / 2 + 1 ? 1 : 0);
       const lush = smooth(0.25, 0.55, patch);
-      cover.grass[k] = (meadow * (0.35 + lush * 0.65) + forest * 0.3 * lush) * (1 - bare);
+      cover.grass[k] = (meadow * (0.35 + lush * 0.65) + forest * 0.3 * lush + oasis * 0.9) * (1 - bare);
       cover.fern[k] = forest * smooth(0.3, 0.6, fine) * (1 - bare);
-      cover.flower[k] = (meadow * smooth(0.5, 0.75, noise(x * 0.1 + 7, z * 0.1 + 7)) + forest * 0.1) * (1 - bare);
+      cover.flower[k] = (meadow * smooth(0.5, 0.75, noise(x * 0.1 + 7, z * 0.1 + 7)) + forest * 0.1 + oasis * 0.3) * (1 - bare);
     }
   }
   return { colors, cover, n, half };
@@ -142,7 +153,7 @@ function createGround(land, { colors, n, half }, map) {
     const corners = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([a, b]) => land.caves.sample(x + a, z + b));
     return corners.some((c) => c.d < 0.8) && corners.some((c) => c.roofed) && corners.some((c) => c.inside <= 0);
   };
-  const PATCH = 40;
+  const PATCH = 32;
   const normal = new THREE.Vector3();
   for (let pj = 0; pj < land.size; pj += PATCH) {
     for (let pi = 0; pi < land.size; pi += PATCH) {
@@ -206,6 +217,9 @@ function seeThrough(finish) {
   return material;
 }
 
+const NEARBY = 28; // metres
+const SMALL = new Set(['mushroom', 'glowshroom', 'bush', 'drybush', 'barrel', 'log', 'bones', 'railing', 'lantern', 'fence', 'torch', 'bouncecap', 'icicle']);
+
 /** below: the things in the caves, or else the things on the hills. */
 function createProps(land, below) {
   const models = new Map();
@@ -240,6 +254,7 @@ function createProps(land, below) {
     meshes.set(finish, mesh);
     group.add(mesh);
   }
+  const cells = new Map(); // what stands close together is shown and hidden together
   const ids = new Map();
   const m = new THREE.Object3D();
   const tint = new THREE.Color();
@@ -251,16 +266,36 @@ function createProps(land, below) {
     m.scale.setScalar(prop.scale);
     if (prop.kind === 'basalt') m.scale.y = prop.tall;
     m.updateMatrix();
-    const natural = ['oak', 'tree', 'pine', 'snowpine', 'bush', 'boulder', 'basalt'].includes(prop.kind);
+    const natural = ['oak', 'tree', 'pine', 'snowpine', 'bush', 'boulder', 'basalt', 'cactus', 'palm'].includes(prop.kind);
     const v = natural ? 0.86 + rand() * 0.24 : 1;
+    const reach = SMALL.has(prop.kind) ? 85 : 172, place = [reach, Math.floor(prop.x / NEARBY), Math.floor(prop.z / NEARBY)].join();
+    if (!cells.has(place)) cells.set(place, { x: 0, z: 0, reach, shown: true, parts: [] });
+    const cell = cells.get(place);
     for (const [finish, id] of ids.get(key)) {
       const mesh = meshes.get(finish);
       const instance = mesh.addInstance(id);
       mesh.setMatrixAt(instance, m.matrix);
       mesh.setColorAt(instance, tint.setRGB(v, v, v));
+      cell.parts.push([mesh, instance]);
     }
   }
-  return group;
+  for (const [place, cell] of cells) {
+    const [, i, j] = place.split(',').map(Number);
+    cell.x = (i + 0.5) * NEARBY;
+    cell.z = (j + 0.5) * NEARBY;
+  }
+  return {
+    group,
+    /** Leaves out what the haze hides anyway, and small things far away. */
+    show({ x, z }, haze) {
+      for (const cell of cells.values()) {
+        const shown = Math.hypot(cell.x - x, cell.z - z) < Math.min(cell.reach, haze + 12) + NEARBY * 0.71;
+        if (shown === cell.shown) continue;
+        cell.shown = shown;
+        for (const [mesh, instance] of cell.parts) mesh.setVisibleAt(instance, shown);
+      }
+    },
+  };
 }
 
 // ---------------------------------------------------------------- Grass, ferns, flowers
@@ -495,27 +530,28 @@ function createSmoke(land) {
   };
 }
 
-// One cloud of specks that travels with the camera: snow, sparks, falling leaves or pollen.
+// One cloud of specks that travels with the camera: snow, sparks, falling leaves, sand or pollen.
 function createWeather(time) {
   const COUNT = 900, BOX = 26;
   const rand = random(17);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(Float32Array.from({ length: COUNT * 3 }, () => rand() * BOX), 3));
   g.setAttribute('chance', new THREE.Float32BufferAttribute(Float32Array.from({ length: COUNT }, () => rand()), 1));
-  const uniforms = { uTime: time, uCentre: { value: new THREE.Vector3() }, uSnow: { value: 0 }, uFire: { value: 0 }, uForest: { value: 0 }, uPixels: { value: 1 } };
+  const uniforms = { uTime: time, uCentre: { value: new THREE.Vector3() }, uSnow: { value: 0 }, uFire: { value: 0 }, uForest: { value: 0 }, uSand: { value: 0 }, uPixels: { value: 1 } };
   const points = new THREE.Points(g, new THREE.ShaderMaterial({
     uniforms, transparent: true, depthWrite: false,
-    vertexShader: `uniform float uTime, uSnow, uFire, uForest, uPixels; uniform vec3 uCentre;
+    vertexShader: `uniform float uTime, uSnow, uFire, uForest, uSand, uPixels; uniform vec3 uCentre;
       attribute float chance; varying vec4 vColor;
       const float BOX = ${BOX.toFixed(1)};
       void main() {
-        // Each speck is snow, a spark, a leaf or pollen, depending on where the camera is.
+        // Each speck is snow, a spark, a leaf, sand or pollen, depending on where the camera is.
         float kind = fract(chance * 7.31);
         vec3 speed; float size; float alpha;
         float wobble = sin(uTime * 1.3 + chance * 40.0);
         if (kind < uSnow) { speed = vec3(0.7, -1.9 - chance, 0.4); size = 34.0 + chance * 34.0; vColor = vec4(1.0, 1.0, 1.0, 0.9); alpha = 1.0; }
         else if (kind < uSnow + uFire) { speed = vec3(0.5, 1.1 + chance, 0.2); size = 26.0 + chance * 22.0; vColor = vec4(1.0, 0.45 + chance * 0.3, 0.12, 1.0); alpha = step(chance, 0.4) * (0.6 + 0.4 * sin(uTime * 7.0 + chance * 90.0)); }
         else if (kind < uSnow + uFire + uForest) { speed = vec3(0.5, -0.75, 0.25); size = 50.0 + chance * 40.0; vColor = vec4(mix(vec3(0.78, 0.62, 0.2), vec3(0.5, 0.66, 0.25), fract(chance * 31.0)), 0.95); alpha = step(chance, 0.16); }
+        else if (kind < uSnow + uFire + uForest + uSand) { speed = vec3(4.2 + chance * 2.0, -0.1, 1.4); size = 15.0 + chance * 14.0; vColor = vec4(1.0, 0.84, 0.55, 0.6); alpha = step(chance, 0.5); }
         else { speed = vec3(0.25, 0.1, 0.12); size = 24.0; vColor = vec4(1.0, 0.92, 0.62, 0.75); alpha = step(chance, 0.14) * (0.5 + 0.5 * sin(uTime * 1.6 + chance * 70.0)); }
         vec3 p = position + speed * uTime + vec3(wobble, 0.0, cos(uTime + chance * 30.0)) * 0.5;
         p = mod(p - uCentre + BOX * 0.5, BOX) - BOX * 0.5 + uCentre;
@@ -580,12 +616,13 @@ export function createEnvironment(renderer, land) {
   const weather = createWeather(time);
   const grain = grainTexture();
   const hills = new THREE.Group();
-  hills.add(createGround(land, survey, grain), createProps(land, false), plants.group, createLava(land, time), createIce(land), smoke.mesh);
+  const things = createProps(land, false), thingsBelow = createProps(land, true);
+  hills.add(createGround(land, survey, grain), things.group, plants.group, createLava(land, time), createIce(land), smoke.mesh);
   const rides = createSkyRides(land, time);
   hills.add(rides.group);
   const lights = caveLights(land);
   const caves = new THREE.Group();
-  caves.add(createCaveRock(land, lights, grain, survey), createProps(land, true));
+  caves.add(createCaveRock(land, lights, grain, survey), thingsBelow.group);
   scene.add(hills, caves, weather.points);
   // The two closest fires or crystals light up the hero.
   const lamps = [0, 1].map(() => new THREE.PointLight('#ffffff', 0, 12, 1.6));
@@ -600,7 +637,7 @@ export function createEnvironment(renderer, land) {
   axle.add(sails);
   hills.add(axle);
 
-  const newMood = () => ({ ...MOODS.meadow, fog: MOODS.meadow.fog.clone(), top: MOODS.meadow.top.clone(), middle: MOODS.meadow.middle.clone(), low: MOODS.meadow.low.clone(), sun: MOODS.meadow.sun.clone(), snowing: 0, burning: 0, leaves: 0, deep: 0 });
+  const newMood = () => ({ ...MOODS.meadow, fog: MOODS.meadow.fog.clone(), top: MOODS.meadow.top.clone(), middle: MOODS.meadow.middle.clone(), low: MOODS.meadow.low.clone(), sun: MOODS.meadow.sun.clone(), snowing: 0, burning: 0, leaves: 0, dust: 0, deep: 0 });
   const moods = new Map(); // one per camera, so each player's view changes smoothly
   const goal = newMood();
   const right = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), SUN).normalize();
@@ -630,8 +667,12 @@ export function createEnvironment(renderer, land) {
       }
       if (cave) {
         for (const name in share) share[name] *= 1 - deep;
-        const { crystal, colony } = land.caves.shares(x, z);
-        Object.assign(share, { crystal: crystal * deep, colony: colony * deep, tunnel: Math.max(0, 1 - crystal - colony) * deep });
+        let rest = 1;
+        for (const [kind, s] of Object.entries(land.caves.shares(x, z))) {
+          share[kind] = s * deep;
+          rest -= s;
+        }
+        share.tunnel = Math.max(0, rest) * deep;
       }
       // Draw only what can be seen: the caves from inside or in front of an opening, the hills from everywhere but deep inside.
       caves.visible = cave !== null || land.caves.mouths.some((m) => Math.hypot(m.x - x, m.z - z) < 55 && (x - m.x) * m.dx + (z - m.z) * m.dz < 8);
@@ -647,7 +688,7 @@ export function createEnvironment(renderer, land) {
         }
         for (const key of ['near', 'far', 'power', 'fill', 'shine']) goal[key] += mood[key] * s;
       }
-      Object.assign(goal, { snowing: w.snow * (1 - deep) * (1 - high), burning: w.volcano * (1 - deep) * (1 - high), leaves: w.forest * (1 - deep) * (1 - high), deep });
+      Object.assign(goal, { snowing: w.snow * (1 - deep) * (1 - high), burning: w.volcano * (1 - deep) * (1 - high), leaves: w.forest * (1 - deep) * (1 - high), dust: w.desert * (1 - deep) * (1 - high), deep });
 
       const fresh = !moods.has(camera);
       if (fresh) moods.set(camera, newMood());
@@ -668,7 +709,7 @@ export function createEnvironment(renderer, land) {
       scene.fog.far = mood.far;
       fill.intensity = mood.fill;
       scene.environmentIntensity = mood.shine;
-      const close = cave ? lights.map((l) => ({ l, far: Math.hypot(l.x - x, l.y - y - 1, l.z - z) })).sort((a, b) => a.far - b.far) : [];
+      const close = cave ? lights.filter((l) => Math.abs(l.x - x) < 20 && Math.abs(l.z - z) < 20).map((l) => ({ l, far: Math.hypot(l.x - x, l.y - y - 1, l.z - z) })).sort((a, b) => a.far - b.far) : [];
       lamps.forEach((lamp, i) => {
         const at = close[i];
         lamp.intensity = at ? 9 * at.l.power * smooth(at.l.reach * 1.5, 1, at.far) * mood.deep : 0;
@@ -690,10 +731,13 @@ export function createEnvironment(renderer, land) {
       renderer.shadowMap.needsUpdate = true;
 
       plants.show(camera.position);
+      if (hills.visible) things.show(camera.position, mood.far);
+      if (caves.visible) thingsBelow.show(camera.position, mood.far);
       weather.uniforms.uCentre.value.copy(camera.position);
       weather.uniforms.uSnow.value = mood.snowing;
       weather.uniforms.uFire.value = mood.burning;
       weather.uniforms.uForest.value = mood.leaves;
+      weather.uniforms.uSand.value = mood.dust;
       weather.uniforms.uPixels.value = pixels;
     },
     /** share: 0 to 1. Plants are in random order, so fewer of them still cover everything evenly. */

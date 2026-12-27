@@ -1,4 +1,4 @@
-// The people of the goblin village, the kobold colony, the gnomes' oak and the owls' island: how they look, move and what they say.
+// The people of the castle town, the goblin village, the kobold colony, the gnomes' oak and the owls' island: how they look, move and what they say.
 import * as THREE from '../vendor/three.module.js';
 import { sculpt } from './heroes.js';
 import { Kit, box, limb, rod } from './kit.js';
@@ -62,6 +62,33 @@ const PEOPLE = [
   { say: '🌪️ 🎈 ⬆️ 😄', folk: OWL, cloth: '#3f7a6a', hair: '#a0553a', feathers: RUST, size: 0.72 },
   // Shh, the eggs are asleep
   { say: '🥚 😴 🤫 ❤️', folk: OWL, cloth: '#c4566a', hair: '#dcb070', feathers: BARN, size: 0.48, wears: { neck: 'bow' } },
+  // The castle town. The king welcomes you to the castle
+  { say: '👑 🏰 👋 😊', folk: GNOME, cloth: '#a82f38', hair: '#f2ede2', holds: 'cane', size: 0.86, wears: { hat: 'crown' } },
+  // The captain: monsters of stone, everywhere
+  { say: '🛡️ 🗿 🗺️ 😤', folk: GOBLIN, cloth: '#33568f', hair: '#3a2a22', holds: 'hammer', size: 1 },
+  // The trader comes from the desert, home of the kobolds
+  { say: '🏜️ 🐪 💰 😎', folk: KOBOLD, cloth: '#d8a03a', leather: '#7a3f3a', skin: '#c8804a', size: 0.84, wears: { neck: 'scarf' } },
+  // The scholar knows about the ice below the mountain
+  { say: '📘 🏔️ 🧊 🤓', folk: OWL, cloth: '#4a5a9a', hair: '#e4e0d8', feathers: SNOWY, holds: 'cane', size: 0.82, wears: { face: 'glasses' } },
+  // The cook makes soup from the mushrooms below the forest
+  { say: '🍲 🍄 🌳 😋', folk: GNOME, cloth: '#f0e4cc', hair: '#c4703a', holds: 'bread', size: 0.76 },
+  // The stairs lead up onto the wall
+  { say: '🏰 ⬆️ 👀 🤩', folk: GOBLIN, cloth: '#6b8a3f', hair: '#c46a34', skin: '#9ac48a', size: 0.56, wears: { hat: 'party' } },
+  // Guards: lava lies out there
+  { say: '👉 🌋 🔥 ✋', folk: KOBOLD, cloth: '#33568f', leather: '#5a4a6a', skin: '#a84a4a', holds: 'fork', size: 0.96 },
+  { say: '🛡️ 🏰 🗿 🚫', folk: GOBLIN, cloth: '#33568f', hair: '#8a8f98', holds: 'fork', size: 0.94 },
+  // The market has everything
+  { say: '🍎 🍞 🏺 😋', folk: GNOME, cloth: '#8a4a7a', hair: '#8a5a34', size: 0.72, wears: { neck: 'bow' } },
+  // At home it is warm and dark
+  { say: '🏠 🔥 💎 ❤️', folk: KOBOLD, cloth: '#4f8a6a', leather: '#4a3a34', skin: '#6a9a8a', size: 0.74 },
+  // Jump on the drum, up onto the castle
+  { say: '🥁 ⬆️ 🏰 🤩', folk: OWL, cloth: '#7a4f9a', hair: '#a0553a', feathers: RUST, size: 0.74 },
+  // The land out there is big
+  { say: '🗺️ 👣 👣 😮', folk: OWL, cloth: '#3f7a6a', hair: '#66768e', feathers: STORM, holds: 'cane', size: 0.8 },
+  // The caps of the mushrooms are springy
+  { say: '🍄 ⬆️ 😆 ❤️', folk: KOBOLD, cloth: '#c4465a', skin: '#c8a04a', size: 0.54 },
+  // Hush, the king is thinking
+  { say: '🤫 👑 💭 ❤️', folk: OWL, cloth: '#a82f38', hair: '#c89452', feathers: BARN, size: 0.78, wears: { neck: 'scarf' } },
 ];
 
 function item(name) {

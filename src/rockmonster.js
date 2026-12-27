@@ -10,6 +10,9 @@ const LOOKS = {
   snow: { stones: ['#8fa3b8', '#9fb2c4', '#8496ac'], cover: '#f6faff', from: 0.38, glow: '#56d8ff', core: '#eafcff', crystal: ['#5fb8e8', '#e6fbff'], size: 1.05 },
   volcano: { stones: ['#3a3336', '#453a39', '#332f35'], cover: '#5a4038', from: 0.8, glow: '#ff5a1c', core: '#ffe27a', crystal: ['#c22a0c', '#ffb03c'], size: 1.14 },
   crystal: { stones: ['#6a5f92', '#77699c', '#5d5888'], cover: '#7a68b8', from: 0.7, glow: '#d06aff', core: '#ffe8ff', crystal: ['#5a24c8', '#c090ff'], size: 1.1 },
+  desert: { stones: ['#b5834f', '#c4915c', '#a5723f'], cover: '#ecd29a', from: 0.55, glow: '#ffd23c', core: '#fffbe0', crystal: ['#b5522c', '#ffb878'], size: 1.08 },
+  shrooms: { stones: ['#5f6f6a', '#6a6478', '#566a72'], cover: '#4fae9a', from: 0.6, glow: '#5cf0c0', core: '#eafff6', crystal: ['#a83a7a', '#ff9ad0'], size: 1.03 },
+  icecave: { stones: ['#5f86b4', '#6f98c4', '#5478a8'], cover: '#d8f2ff', from: 0.45, glow: '#7af0ff', core: '#f4ffff', crystal: ['#2f7ad0', '#c8f4ff'], size: 1.1 },
 };
 
 const tmp = new THREE.Vector3();
@@ -60,7 +63,7 @@ export function createRockMonster(index, biome = 'forest') {
     }
   }
   // Crystals on the back
-  const shiny = biome === 'crystal';
+  const shiny = biome === 'crystal' || biome === 'icecave';
   const shard = (kit, [x, y, z], h, r, rot, cold) => kit.include(new Kit()
     .add(rod(r * 0.85, r, h, 6), cold ? '#0f6fb0' : look.crystal[0], { at: [0, h / 2, 0], top: cold ? '#6cd8f8' : look.crystal[1], finish: 'crystal' })
     .add(cone(r * 0.85, r * 1.9, 6), cold ? '#6cd8f8' : look.crystal[1], { at: [0, h + r * 0.95, 0], top: '#ffffff', finish: 'crystal' }), { at: [x, y, z], rot });
