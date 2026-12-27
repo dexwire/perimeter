@@ -524,6 +524,7 @@ export function createEffects(scene, land) {
       notes.update(dt);
       coins.update(dt);
       bolts.update(dt);
+      bubbles.update(dt);
       pictures.update(dt);
       flashes.update(dt);
       chips.update(dt);

@@ -1,10 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import * as THREE from '../vendor/three.module.js';
 import { createLand, placeAt } from '../src/land.js';
 import { createWorld, createFighter, step } from '../src/sim.js';
 import { QUESTS, createQuests, createTask, gather, goalOf, lookAhead, payOf, stepQuests, talkTo, wordsOf } from '../src/quests.js';
 import { trailsOf } from '../src/trail.js';
 import { ITEMS } from '../src/cosmetics.js';
+import { createEffects } from '../src/effects.js';
 import { SPRING } from '../src/island.js';
 import { KEEP, WALL } from '../src/town.js';
 import { choose } from '../src/wallet.js';
@@ -325,5 +327,22 @@ test('heroes can walk up to the king, and up the stairs onto the wall', () => {
     assert.ok(Math.abs(f.y - WALL.top) < 0.3, `on the stairs at ${f.y}`);
     go(Math.cos(a + 0.12) * WALL.r, Math.sin(a + 0.12) * WALL.r);
     assert.ok(Math.abs(f.y - WALL.top) < 0.05, `on the wall at ${f.y}`);
+  }
+});
+
+test('every trail from the shop shows up behind a hero', () => {
+  const pen = new Proxy(() => {}, { get: () => pen, apply: () => pen, set: () => true }); // nothing is painted here
+  globalThis.document = { createElement: () => ({ getContext: () => pen }) };
+  const scene = new THREE.Scene(), effects = createEffects(scene, { height: () => 0 });
+  for (const { id } of ITEMS.filter((i) => i.slot === 'trail')) {
+    const shown = () => {
+      const m = new THREE.Matrix4();
+      return scene.children.filter((c) => c.isInstancedMesh).flatMap((c) => Array.from({ length: c.count }, (_, i) => { c.getMatrixAt(i, m); return Math.abs(m.determinant()) > 1e-9; })).filter(Boolean).length;
+    };
+    effects.leave(id, { x: 0, y: 0, z: 0, yaw: 0 });
+    effects.update(0.1);
+    assert.ok(shown() >= 2, id);
+    for (let t = 0; t < 30; t++) effects.update(0.1);
+    assert.equal(shown(), 0, id);
   }
 });
