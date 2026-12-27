@@ -332,6 +332,7 @@ const CLAY_HOUSES = ringOf('burrow', REDCAMP, [[-20, 11, 1.25], [50, 11, 1.1], [
 // up: height of the floor. r: its size. stairs: how far out they run, where they start (an angle) and their width.
 export const OAK_FORT = {
   trunk: 2.6,
+  foot: { r: 3.4, up: 3.9 }, // it is thicker at the bottom, up to this height
   decks: [
     { up: 4.6, r: 6.8, steps: 17, stairs: { r: 7.75, from: -2.2, wide: 1.8 } },
     { up: 8.4, r: 4.5, steps: 14, stairs: { r: 5.3, from: 1.0, wide: 1.5 } },
@@ -548,7 +549,7 @@ export function createLand() {
     const { x, z } = TREE, y = height(x, z);
     taken.push({ x, z, r: 13 });
     props.push({ kind: 'oakfort', x, y, z, yaw: 0, scale: 1 });
-    colliders.push({ x, z, r: OAK_FORT.trunk, top: y + 30, thin: true });
+    colliders.push({ x, z, r: OAK_FORT.trunk, top: y + 30, thin: true }, { x, z, r: OAK_FORT.foot.r, top: y + OAK_FORT.foot.up, thin: true });
     let base = y;
     for (const deck of OAK_FORT.decks) {
       const top = y + deck.up, { r, from, wide } = deck.stairs;

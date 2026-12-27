@@ -38,7 +38,7 @@ const LAKES = [
 ];
 // The gnomes have a tunnel of their own, from an opening in the trunk of their oak.
 const { treehouse: TREE } = PLACES;
-export const TRUNK_DOOR = { angle: 0.2, out: 2.1, r: 1.6 };
+export const TRUNK_DOOR = { angle: 0.2, out: 2.9, r: 2.1, h: 3.9 };
 const inTrunk = (out) => [TREE.x + Math.cos(TRUNK_DOOR.angle) * out, TREE.z + Math.sin(TRUNK_DOOR.angle) * out];
 export const KINDS = [...new Set(ROOMS.map((r) => r.kind))];
 const ZONES = [...new Set(ROOMS.map((r) => r.zone))];
@@ -60,7 +60,7 @@ export const MOUTHS = [
   { ...opening(41, 189, 52, 190.5, 2.9), look: 'mine', zone: 'goldmine' },
 ];
 // from and to: number of a mouth, or the name of a room. Heights in between are spread evenly.
-// dip: how far down it is at the first corner already.
+// dip: how far down it is at the first corner already. neck: { r, h } at the opening, where it has less room than further in.
 const TUNNELS = [
   { from: 0, to: 'icecave', r: 2.9, h: 5.2, via: [[78.6, -86.1]] },
   { from: 1, to: 'crystal', r: 2.9, h: 5.2, via: [[114, 3.2], [108.1, -10.4]] },
@@ -79,7 +79,7 @@ const TUNNELS = [
   { from: 9, to: 'furnace', r: 2.2, h: 4, via: [[10.7, 169.4]] },
   { from: 'furnace', to: 'magma', r: 2.9, h: 5, via: [[-9.1, 162.4]] },
   // Down through the trunk, below the roots
-  { from: 10, to: 'shrooms', r: TRUNK_DOOR.r, h: 3, dip: 5, via: [inTrunk(-3.7), [-145.1, -88.8], [-150.8, -79.8]] },
+  { from: 10, to: 'shrooms', r: 2.8, h: 5, neck: TRUNK_DOOR, dip: 6, via: [inTrunk(-9.2), [-149, -87.5], [-151.5, -79.5]] },
   // The long way from the ice to the crystals
   { from: 'icecave', to: 'crystal', r: 2.9, h: 5, via: [[108, -92], [118, -68]], door: 1 },
   { from: 11, to: 'goldmine', r: 2.9, h: 5.2, via: [[70.5, 167]] },
@@ -165,13 +165,13 @@ export function createCaves(surface) {
       for (const c of rooms) add(Math.hypot(x - c.x, z - c.z) - c.r + (noise(x * 0.16 + 90, z * 0.16 + 200) - 0.5) * 3.4, c.y, c.h, c.r, undefined, ZONES.indexOf(c.zone));
       for (const t of tunnels) {
         // Heights of all parts of the tunnel count, the close ones most. So there is no step on the inside of a bend.
-        let best = Infinity, by = 0, all = 0;
+        let best = Infinity, by = 0, all = 0, slim = 0;
         for (let k = 1; k < t.points.length; k++) {
           const a = t.points[k - 1], b = t.points[k];
           const vx = b.x - a.x, vz = b.z - a.z;
           const u = Math.min(1, Math.max(0, ((x - a.x) * vx + (z - a.z) * vz) / (vx * vx + vz * vz)));
           const e = Math.hypot(x - a.x - vx * u, z - a.z - vz * u);
-          best = Math.min(best, e);
+          if (e < best) { best = e; slim = !t.neck || k > 2 ? 0 : k === 2 ? 1 - smooth(0.35, 0.9, u) : 1; }
           const w = Math.exp(-2.2 * Math.min(e, 60));
           all += w; by += w * mix(a.y, b.y, u);
         }
@@ -180,7 +180,8 @@ export function createCaves(surface) {
           const door = doors.find((o) => o.between[0] === ZONES[t.zones[0]] && o.between[1] === ZONES[section]);
           if ((x - door.x) * door.dx + (z - door.z) * door.dz < 0) section = t.zones[0];
         }
-        add(best - t.r + (noise(x * 0.4 + 100, z * 0.4 + 250) - 0.5) * t.r * 0.16, by / all, t.h, t.r, t.from, section);
+        const r = slim ? mix(t.r, t.neck.r, slim) : t.r, h = slim ? mix(t.h, t.neck.h, slim) : t.h;
+        add(best - r + (noise(x * 0.4 + 100, z * 0.4 + 250) - 0.5) * r * 0.16, by / all, h, r, t.from, section);
       }
       if (d > REACH) continue;
       const k = j * nx + i;
@@ -343,7 +344,8 @@ export function createCaves(surface) {
       const c = sample(x, z);
       if (c.d > REACH) return h;
       const tree = Math.hypot(x - TREE.x, z - TREE.z);
-      if (tree < 12) return tree < 3 ? h : Math.max(h, c.d < 1 && c.roofed ? c.ceil + 0.8 : -99); // no hump below the oak
+      const back = Math.cos(TRUNK_DOOR.angle) * (x - TREE.x) + Math.sin(TRUNK_DOOR.angle) * (z - TREE.z) < 0; // where the tunnel leaves the trunk
+      if (tree < 12) return tree < (back ? 2 : TRUNK_DOOR.out + 0.5) ? h : Math.max(h, back && c.d < 1.6 && c.roofed ? c.ceil + 0.8 : -99); // no hump below the oak
       if (!c.roofed) return mix(c.floor, h, smooth(0, 12, c.d));
       const roof = c.ceil + ROOF - Math.max(0, c.d - 1) * 1.05;
       return Math.max(h, roof);

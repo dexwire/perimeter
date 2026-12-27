@@ -60,6 +60,22 @@ test('the balloon waits for others, flies up to the snowy owls, and comes back d
   assert.ok(!a.ride && Math.abs(a.y - land.height(a.x, a.z)) < 0.05 && Math.hypot(a.x - pad.x, a.z - pad.z) < 3);
 });
 
+test('nobody is turned round when the balloon lands: they step out ahead, onto firm ground, and not on top of each other', () => {
+  for (const end of [0, 1]) for (let turn = 0; turn < 12; turn++) {
+    const riders = [0, 1, 2, 3].map((i) => hero(pad.x + 2, pad.z, undefined, i)), world = visit(...riders), from = land.ways.balloon[end];
+    Object.assign(world.balloon, from, { end });
+    riders.forEach((f, i) => { Object.assign(f, { x: from.x + 2, y: from.y, z: from.z }); assert.ok(board(world, f)); f.yaw = (turn / 12) * Math.PI * 2 + i * 0.1; });
+    const looked = riders.map((f) => f.yaw), goal = land.ways.balloon[1 - end];
+    while (riders[0].ride) step(world, new Map(), 1 / 60);
+    riders.forEach((f, i) => {
+      assert.equal(f.yaw, looked[i]);
+      riders.forEach((g, j) => assert.ok(i === j || Math.hypot(f.x - g.x, f.z - g.z) > 0.8));
+    });
+    run(world, 1);
+    for (const f of riders) assert.ok(Math.abs(f.y - goal.y) < 0.7 && Math.hypot(f.x - goal.x, f.z - goal.z) < 3, `${end} ${turn}: ${f.x} ${f.y} ${f.z}`);
+  }
+});
+
 test('the balloon does not fly through a house, a tree or a hill', () => {
   const f = hero(pad.x + 2, pad.z);
   const world = visit(f);
