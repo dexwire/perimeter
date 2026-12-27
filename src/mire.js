@@ -4,6 +4,7 @@ import * as THREE from '../vendor/three.module.js';
 import { round } from './dwellings.js';
 import { Kit, ball, boulder, lathe, limb, plume, rod } from './kit.js';
 import { mix, noise, random, smooth } from './noise.js';
+import { LILY_COLORS } from './underground.js';
 
 const leaf = plume(0.15), hanging = plume(0.02);
 const MOSS = new THREE.Color('#6f8a3c');
@@ -74,6 +75,46 @@ function lilypads({ seed }) {
   return seed ? kit.add(ball(8, 6), '#ffd04a', { at: [0, 0.17, 0], scale: 0.05 }) : kit;
 }
 
+// ---------------------------------------------------------------- The grotto below the swamp
+
+// A big water flower on three pads. Its heart glows.
+function glowlily({ seed }) {
+  const kit = new Kit(), [low, high] = LILY_COLORS[seed];
+  for (const [x, z, r] of [[0, 0, 0.5], [0.62, 0.3, 0.3], [-0.3, 0.62, 0.34]]) kit.add(new THREE.CylinderGeometry(r, r * 0.92, 0.05, 20, 1, false, x * 3 + z, 5.7), '#2f7a5a', { at: [x, 0.05, z], top: '#7fd89a' });
+  for (let row = 0; row < 3; row++) for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 + row * 0.4, out = 0.3 - row * 0.09;
+    kit.add(ball(9, 6), low, { at: round(out, a, 0.16 + row * 0.1), rot: [0, -a, 0.5 + row * 0.36], order: 'YXZ', scale: [0.25, 0.04, 0.11], top: high, finish: 'crystal' });
+  }
+  return kit.add(ball(12, 8), '#ffe27a', { at: [0, 0.4, 0], scale: [0.11, 0.14, 0.11], top: '#fffbe0', finish: 'glow' });
+}
+
+const WET = '#4a4236', WET_PALE = '#8f8a68';
+const mossy = (p, n, c) => { if (noise(p.x * 1.3 + 20, p.y * 0.8 + 20, p.z * 1.3 + 20) > 0.52) c.lerp(MOSS, 0.75); };
+
+// The roots of a mangrove above, grown together into a pillar that is as tall as the hall
+function rootpillar({ seed }) {
+  const rand = random(seed * 13 + 71), kit = new Kit();
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2, turn = (seed ? -1 : 1) * 1.7, wide = 0.3 + rand() * 0.14;
+    kit.add(limb([round(2 + rand() * 0.7, a, -0.4), round(1.05, a + turn * 0.15, 0.9), round(0.62, a + turn * 0.45, 3.4), round(0.55, a + turn * 0.7, 6.4), round(1, a + turn * 0.9, 9.4), round(2.5 + rand(), a + turn, 12.6)], [wide * 0.6, wide, wide, wide * 0.95, wide, wide * 1.3], 9), WET, { top: WET_PALE, paint: mossy });
+  }
+  kit.add(limb([[0, -0.3, 0], [0, 5, 0], [0, 12.4, 0]], [0.75, 0.5, 1.2], 12), '#3a342c', { paint: mossy });
+  for (let i = 0; i < 12; i++) kit.add(ball(8, 6), i % 3 ? '#5ce8d8' : '#b8f07a', { at: round(0.92, i * 2.4, 1 + i * 0.62), scale: 0.07 + rand() * 0.06, finish: 'glow' });
+  return kit;
+}
+
+// Roots that hang from a ceiling, with drops of light. Like everything that hangs, it is drawn upside down.
+function hangroot({ seed }) {
+  const rand = random(seed * 7 + 19), kit = new Kit();
+  for (let i = 0; i < 6; i++) {
+    const a = i * 1.05 + seed, r = 0.2 + rand() * 0.45, long = 1.4 + rand() * 2.4;
+    kit.add(limb([round(r * 0.6, a, -0.5), round(r, a, long * 0.35), round(r * 1.5, a + 0.5, long * 0.7), round(r * 1.2, a + 0.9, long)], [0.13, 0.09, 0.055, 0.012], 7), WET, { top: WET_PALE, paint: mossy });
+    if (i % 3 === 0) kit.add(ball(8, 6), '#7af0e0', { at: round(r * 1.2, a + 0.9, long + 0.08), scale: [0.07, 0.11, 0.07], finish: 'glow' });
+    else kit.add(hanging, '#5f7a4a', { at: round(r, a, 0.1), rot: [Math.PI, rand() * 6, 0], order: 'YXZ', scale: [0.2, 1 + rand() * 0.8, 0.2], top: '#a8c08a', finish: 'cloth' });
+  }
+  return kit;
+}
+
 // ---------------------------------------------------------------- Canyon
 
 const CLAY = ['#a84f2c', '#c9703c', '#8f3f28', '#dc9a5e', '#b85c34', '#e8b880'].map((c) => new THREE.Color(c));
@@ -138,4 +179,4 @@ function hotspring() {
   return kit;
 }
 
-export const MIRE = { mangrove, stump, reeds, bog, lilypads, spire, clay, hotspring };
+export const MIRE = { mangrove, stump, reeds, bog, lilypads, glowlily, rootpillar, hangroot, spire, clay, hotspring };

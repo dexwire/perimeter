@@ -104,7 +104,7 @@ const COYOTE = 0.1; // a jump slightly after leaving a ledge still counts
 const STEEPEST = 1.25; // rise over run that can still be walked up
 
 // Tougher monsters further from home.
-export const ROCK_HEARTS = { forest: 6, shrooms: 7, swamp: 7, snow: 8, desert: 9, icecave: 10, magma: 13, crystal: 10, canyon: 11, goldmine: 12, volcano: 12 };
+export const ROCK_HEARTS = { forest: 6, shrooms: 7, swamp: 7, grotto: 8, snow: 8, desert: 9, icecave: 10, magma: 13, crystal: 10, canyon: 11, goldmine: 12, volcano: 12 };
 
 const NEUTRAL = { x: 0, y: 0, jump: false, attack: false, block: false };
 
@@ -119,7 +119,7 @@ export function createFighter(kind, spawn, hero = 0, build = null) {
   return {
     kind, // 'player', 'rock' or 'villager'
     stats: boss ? bossStats(STATS[kind], boss) : STATS[kind],
-    boss, // for the five in the deepest caverns, see bosses.js. Otherwise null.
+    boss, // for those in the deepest caverns, see bosses.js. Otherwise null.
     spawn,
     hero, // picks the body
     build,
@@ -190,7 +190,7 @@ export function changeHero(f, hero, events, build = null) {
 /**
  * inputs: Map of fighter -> { x, y, jump, attack, block }. jump/attack are true on the press only.
  * Things worth showing (jump, airjump, roll, hop, dash, spin, blaze, singe, land, swing, windup, slam, shoot, throw, fizzle, boom,
- * roar, tell, crash, ray, rush (all five from bosses), call, storm, charge, nova, bounce, splash, hit, block, taunt, burn, finisher, change, down, return, spring, board, lift, dock) are added to world.events.
+ * roar, tell, crash, ray, rush (these from bosses), call, storm, charge, nova, bounce, splash, hit, block, taunt, burn, finisher, change, down, return, spring, board, lift, dock) are added to world.events.
  */
 export function step(world, inputs, dt) {
   for (const f of world.fighters) {
@@ -477,7 +477,7 @@ function stepFighter(f, input, dt, world) {
     emit(events, 'bounce', f);
   }
 
-  const wet = f.kind === 'player' && land.waters.some((w) => f.y < w.y - 0.05 && Math.hypot(w.x - f.x, w.z - f.z) < w.r);
+  const wet = f.kind === 'player' && land.waters.some((w) => Boolean(w.under) === land.under(f.x, f.y, f.z) && f.y < w.y - 0.05 && Math.hypot(w.x - f.x, w.z - f.z) < w.r);
   if (wet !== f.wading) emit(events, 'splash', f, { size: wet ? Math.min(1, 0.4 + impact / 10) : 0.4 });
   f.wading = wet;
 

@@ -16,6 +16,7 @@ const LOOKS = {
   shrooms: { stones: ['#5f6f6a', '#6a6478', '#566a72'], cover: '#4fae9a', from: 0.6, glow: '#5cf0c0', core: '#eafff6', crystal: ['#a83a7a', '#ff9ad0'], size: 1.03 },
   magma: { stones: ['#2c2628', '#382c2a', '#241f24'], cover: '#7a2c14', from: 0.75, glow: '#ffa01c', core: '#fff6c0', crystal: ['#e0480c', '#ffe05c'], size: 1.18 },
   goldmine: { stones: ['#4f443c', '#5a4c3e', '#463e3a'], cover: '#c8963c', from: 0.62, glow: '#ffc21c', core: '#fffbd8', crystal: ['#d8941c', '#fff0a0'], size: 1.13 },
+  grotto: { stones: ['#4a6462', '#56706a', '#40585c'], cover: '#6fa04a', from: 0.55, glow: '#4af0d8', core: '#efffff', crystal: ['#1f8a9a', '#a8fff0'], size: 1.06 },
   icecave: { stones: ['#5f86b4', '#6f98c4', '#5478a8'], cover: '#d8f2ff', from: 0.45, glow: '#7af0ff', core: '#f4ffff', crystal: ['#2f7ad0', '#c8f4ff'], size: 1.1 },
 };
 
@@ -39,6 +40,26 @@ function dressBoss(boss, chest, head) {
     };
     if (head) cap(head, [0, 0.42, 0.04], 1.05, '#a8245a', '#ff8ab8');
     if (chest) for (const [x, y, z, s] of [[0.72, 0.72, 0.2, 0.34], [-0.78, 0.66, 0.16, 0.28], [0.35, 0.72, 0.62, 0.26], [-0.3, 0.7, 0.66, 0.36]]) cap(chest, [x, y, z], s, '#2f7fa8', '#8ae8f8');
+  }
+  if (boss === 'grottolair') {
+    // A giant toad: golden eyes on top, a mouth from ear to ear, a throat that glows, and lily pads all over
+    if (head) {
+      head.add(ball(22, 16), '#6a9a3c', { at: [0.34, 0.5, -0.08], scale: 0.3, top: '#a8d060', mirror: true }).add(ball(20, 14), '#ffc21c', { at: [0.37, 0.54, -0.2], scale: [0.23, 0.23, 0.2], top: '#fff08a', finish: 'glow', mirror: true })
+        .add(ball(12, 8), '#16201a', { at: [0.39, 0.54, -0.385], scale: [0.15, 0.05, 0.03], finish: 'gloss', mirror: true });
+      head.add(limb([[-0.62, 0.06, -0.22], [-0.36, -0.17, -0.5], [0, -0.21, -0.58], [0.36, -0.17, -0.5], [0.62, 0.06, -0.22]], [0.05, 0.085, 0.09, 0.085, 0.05], 10), '#2f4a2a', { top: '#86b84a', finish: 'gloss' });
+      head.add(ball(22, 14), '#8af0c8', { at: [0, -0.46, -0.3], scale: [0.4, 0.27, 0.3], top: '#e8ffe0', finish: 'glow' });
+    }
+    const pad = (kit, at, r, rot, flower) => {
+      kit.include(new Kit().add(new THREE.CylinderGeometry(r, r * 0.9, 0.06, 22, 1, false, at[0] * 5, 5.7), '#3f8a3a', { top: '#a8dc6a', finish: 'gloss' }), { at, rot });
+      if (flower) for (let i = 0; i < 14; i++) { const a = i * 0.9, out = 0.2 - Math.floor(i / 7) * 0.09; kit.add(ball(8, 6), i < 7 ? '#f07ab8' : '#fff0f8', { at: [at[0] + Math.cos(a) * out, at[1] + 0.14 + Math.floor(i / 7) * 0.07, at[2] + Math.sin(a) * out], rot: [0, -a, 0.7], order: 'YXZ', scale: [0.16, 0.035, 0.08] }); }
+    };
+    if (chest) {
+      pad(chest, [0.78, 0.74, 0.1], 0.46, [0.1, 0, -0.35], true);
+      pad(chest, [-0.76, 0.72, 0.16], 0.4, [0.15, 0, 0.35], false);
+      pad(chest, [0.1, 0.9, 0.5], 0.42, [0.35, 0, 0], false);
+      for (let i = 0; i < 12; i++) chest.add(ball(10, 8), i % 3 ? '#86b84a' : '#5cf0d0', { at: [Math.sin(i * 0.52 - 1.3) * 0.92, 0.1 + ((i * 7) % 5) * 0.12, -Math.cos(i * 0.52 - 1.3) * 0.72 + (i > 5 ? 0.05 : 0)], scale: 0.07 + (i % 3) * 0.025, finish: i % 3 ? 'gloss' : 'glow' });
+      for (let i = 0; i < 5; i++) chest.add(limb([[-0.3 + i * 0.15, 0.6, 0.62], [-0.36 + i * 0.17, 1.4 + (i % 2) * 0.3, 0.8]], [0.03, 0.012], 5), '#5a7038', { top: '#a9b45c' }).add(limb([[-0.355 + i * 0.168, 1.3 + (i % 2) * 0.3, 0.78], [-0.37 + i * 0.172, 1.62 + (i % 2) * 0.3, 0.84]], [0.065, 0.065], 8), '#6a4528', { top: '#9a6a3c' });
+    }
   }
   if (boss === 'icelair') {
     if (head) {
@@ -72,7 +93,7 @@ function dressBoss(boss, chest, head) {
   }
 }
 
-/** boss: its name in bosses.js, for the five that rule the deepest caverns. */
+/** boss: its name in bosses.js, for those that rule the deepest caverns. */
 export function createRockMonster(index, biome = 'forest', boss = null) {
   const look = LOOKS[biome];
   const stone = look.stones[index % look.stones.length];
@@ -160,6 +181,12 @@ export function createRockMonster(index, biome = 'forest', boss = null) {
   } else head.add(limb([[0.1, 0.42, 0], [0.12, 0.6, 0.02], [0.18, 0.72, 0]], [0.025, 0.02, 0.012], 6), '#5e8f3c');
   if (biome === 'forest' || biome === 'swamp') for (const s of [-1, 1]) head.add(ball(10, 6), '#8cc152', { at: [0.18 + s * 0.11, 0.75, 0], rot: [0, 0, s * 0.5], scale: [0.13, 0.03, 0.07] });
   if (biome === 'swamp') for (let i = -2; i <= 2; i++) head.add(limb([[i * 0.17, 0.3, -0.36], [i * 0.19, 0.05 - Math.abs(i) * 0.1, -0.46], [i * 0.2, -0.3 - Math.abs(i) * 0.12, -0.36]], [0.05, 0.045, 0.01], 5), '#6f8a34', { top: '#a8c050' }); // weed hangs over its face
+  if (biome === 'grotto' && !boss) {
+    // A water flower on its head, and weed in its face
+    head.add(new THREE.CylinderGeometry(0.42, 0.38, 0.05, 20, 1, false, 0.6, 5.7), '#3f8a4a', { at: [0, 0.5, 0], top: '#8fd87a', finish: 'gloss' });
+    for (let i = 0; i < 12; i++) { const a = i * 1.05, out = i < 6 ? 0.17 : 0.08; head.add(ball(8, 6), i < 6 ? '#3fb0e0' : '#d8faff', { at: [Math.cos(a) * out, i < 6 ? 0.6 : 0.68, Math.sin(a) * out], rot: [0, -a, i < 6 ? 0.6 : 1], order: 'YXZ', scale: [0.15, 0.03, 0.07], finish: 'crystal' }); }
+    for (const x of [-0.3, -0.12, 0.26]) head.add(limb([[x, 0.28, -0.38], [x * 1.1, 0.02, -0.47], [x * 1.15, -0.26, -0.38]], [0.045, 0.04, 0.01], 5), '#4f8a4a', { top: '#a8dc7a' });
+  }
   if (biome === 'goldmine') {
     // Lumps of gold for a crown, and golden teeth
     for (let i = -2; i <= 2; i++) head.add(boulder(i + 5, 1, 0.5), '#d8901c', { at: [i * 0.17, 0.46 - Math.abs(i) * 0.06, 0], scale: 0.15 - Math.abs(i) * 0.02, top: '#ffcc3c', finish: 'crystal' });

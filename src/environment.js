@@ -31,6 +31,7 @@ const MOODS = {
   icecave: { fog: '#4f8cb8', near: 10, far: 72, top: '#2f6a9a', middle: '#4f8cb8', low: '#9cd4f0', sun: '#d8f0ff', power: 1.5, fill: 0.85, shine: 0.6 },
   magma: { fog: '#5c2416', near: 8, far: 66, top: '#3a1610', middle: '#5c2416', low: '#a0482c', sun: '#ffb084', power: 1.2, fill: 0.7, shine: 0.35 },
   goldmine: { fog: '#4a3414', near: 8, far: 64, top: '#33240f', middle: '#4a3414', low: '#7a5a24', sun: '#ffe0a0', power: 1.4, fill: 0.72, shine: 0.45 },
+  grotto: { fog: '#1c4e58', near: 9, far: 66, top: '#16343f', middle: '#1c4e58', low: '#3f8a84', sun: '#b8f4ff', power: 1.2, fill: 0.74, shine: 0.5 },
   shrooms: { fog: '#1f4a50', near: 8, far: 64, top: '#1a3a48', middle: '#1f4a50', low: '#3a7a70', sun: '#a8ffdc', power: 1.1, fill: 0.7, shine: 0.4 },
 };
 MOODS.snowsky = { ...MOODS.sky, fog: '#d3e2f2', low: '#f4f0ec', power: 3 };
@@ -498,6 +499,89 @@ function createLava({ pools, stream = [], streamWidth, falls = [] }, time) {
   }));
 }
 
+/** The front of the waterfall before a cave opening, from the side: [metres out from the opening, metres up]. */
+const POUR = [[-3.2, 7.6], [-1.4, 7.1], [0.3, 6.75], [1.6, 6.5], [2.3, 5.9], [2.65, 4.6], [2.85, 2.8], [2.95, 1.2], [3, 0]];
+
+/** Everything that flows in the swamp cave: its ponds, what pours down into them, and the curtain of water that heroes walk through to get in. */
+function createWater(land, time, below) {
+  const positions = [], flow = [], index = [];
+  // flow: across, down (in metres), how much foam there is: 2 and more is still water, with the distance to its rim. edge: 0 where it frays out.
+  const vertex = (x, y, z, across, down, foam, edge = 1) => { positions.push(x, y, z); flow.push(across, down, foam, edge); return positions.length / 3 - 1; };
+  const quad = (a, b, c, d) => index.push(a, b, c, a, c, d);
+  const pond = (x, y, z, r) => {
+    const middle = vertex(x, y, z, x, z, 3);
+    let last = null;
+    for (let i = 0; i <= 40; i++) {
+      const a = (i / 40) * Math.PI * 2, out = r * (1 + 0.06 * Math.sin(a * 3 + x));
+      const inner = vertex(x + Math.cos(a) * out * 0.7, y, z + Math.sin(a) * out * 0.7, x + Math.cos(a) * out * 0.7, z + Math.sin(a) * out * 0.7, 2.7), outer = vertex(x + Math.cos(a) * out, y, z + Math.sin(a) * out, x + Math.cos(a) * out, z + Math.sin(a) * out, 2);
+      if (last) { index.push(middle, inner, last[0]); quad(last[0], inner, outer, last[1]); }
+      last = [inner, outer];
+    }
+  };
+  if (below) for (const p of land.caves.ponds) {
+    pond(p.x, p.y, p.z, p.r);
+    if (!p.fall) continue;
+    const top = land.caves.sample(p.x, p.z).ceil + 0.6, rows = 8, sides = 18, first = positions.length / 3;
+    for (let j = 0; j <= rows; j++) for (let i = 0; i <= sides; i++) {
+      const a = (i / sides) * Math.PI * 2, t = j / rows, r = (0.5 + 0.5 * t ** 5 + 0.25 * (1 - t) ** 3) * (1 + 0.14 * Math.sin(a * 3 + p.x));
+      vertex(p.x + Math.cos(a) * r, mix(top, p.y, t), p.z + Math.sin(a) * r, (i / sides) * 4, t * (top - p.y), smooth(0.8, 1, t), smooth(0.02, 0.3, t));
+      if (i && j) { const k = first + j * (sides + 1) + i; quad(k, k - 1, k - sides - 2, k - sides - 1); }
+    }
+  } else for (const m of land.caves.mouths) {
+    if (m.look !== 'waterfall') continue;
+    const wide = m.r + 0.35, columns = 16, first = positions.length / 3;
+    let down = 0;
+    POUR.forEach(([out, up], j) => {
+      if (j) down += Math.hypot(out - POUR[j - 1][0], up - POUR[j - 1][1]);
+      for (let i = 0; i <= columns; i++) {
+        const s = (i / columns) * 2 - 1, aside = s * wide * (j < 3 ? 0.8 + j * 0.07 : 1), bow = out - (j > 3 ? s * s * 0.55 : 0) + 0.1 * Math.sin(i * 1.9);
+        vertex(m.x - m.dx * bow - m.dz * aside, m.y + up - (j < 5 ? s * s * 0.3 : 0), m.z - m.dz * bow + m.dx * aside, aside, down, smooth(1.6, 0.1, up), 1 - Math.abs(s));
+        if (i && j) { const k = first + j * (columns + 1) + i; quad(k, k - 1, k - columns - 2, k - columns - 1); }
+      }
+    });
+    pond(m.x - m.dx * 3.3, m.y + 0.1, m.z - m.dz * 3.3, 3.3);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  g.setAttribute('flow', new THREE.Float32BufferAttribute(flow, 4));
+  g.setIndex(index);
+  const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
+    uniforms: { uTime: time }, side: THREE.DoubleSide, transparent: true, depthWrite: false,
+    vertexShader: `attribute vec4 flow; varying vec4 vFlow; varying float vFar;
+      void main() { vFlow = flow; vec4 at = modelViewMatrix * vec4(position, 1.0); vFar = -at.z; gl_Position = projectionMatrix * at; }`,
+    fragmentShader: `varying vec4 vFlow; varying float vFar; uniform float uTime;
+      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float noise(vec2 p) {
+        vec2 i = floor(p), f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+      }
+      void main() {
+        vec3 deep = ${below ? 'vec3(0.05, 0.42, 0.52)' : 'vec3(0.2, 0.5, 0.56)'}, pale = vec3(0.86, 0.98, 1.0), c;
+        float a;
+        if (vFlow.z > 1.5) {
+          // Still water, with rings that run out from the middle and a pale rim
+          float rim = smoothstep(2.25, 2.0, vFlow.z);
+          float n = noise(vFlow.xy * 1.4 + uTime * 0.35) * 0.6 + noise(vFlow.xy * 3.1 - uTime * 0.5) * 0.4;
+          float glint = smoothstep(0.6, 0.78, n);
+          c = mix(deep, pale, glint * 0.5 + rim * 0.55);
+          a = 0.72 + rim * 0.2;
+        } else {
+          float fall = vFlow.y * 0.55 - uTime * 2.4;
+          float n = noise(vec2(vFlow.x * 3.2, fall)) * 0.6 + noise(vec2(vFlow.x * 8.0, fall * 1.7)) * 0.4;
+          float streak = smoothstep(0.38, 0.75, n);
+          float foam = clamp(vFlow.z, 0.0, 1.0) * (0.55 + 0.45 * noise(vec2(vFlow.x * 5.0, fall * 2.6)));
+          c = mix(mix(deep, vec3(0.45, 0.8, 0.88), 0.55), pale, max(streak * 0.85, foam));
+          a = mix(0.42, 0.88, max(streak, foam)) * smoothstep(0.3, 1.6, vFar) * smoothstep(0.0, 0.16, vFlow.w - 0.14 * n); // thin for a camera right in front of it
+        }
+        gl_FragColor = vec4(c, a);
+        #include <colorspace_fragment>
+      }`,
+  }));
+  mesh.renderOrder = 3;
+  return mesh;
+}
+
 function createIce({ ice }) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 512;
@@ -679,7 +763,7 @@ export function createEnvironment(renderer, land) {
   const grain = grainTexture();
   const hills = new THREE.Group();
   const things = createProps(land, false), thingsBelow = createProps(land, true);
-  hills.add(createGround(land, survey, grain), things.group, plants.group, createLava(land, time), createIce(land), smoke.mesh);
+  hills.add(createGround(land, survey, grain), things.group, plants.group, createLava(land, time), createIce(land), createWater(land, time, false), smoke.mesh);
   const rides = createSkyRides(land, time);
   const mist = createMist(land, time);
   hills.add(rides.group, mist);
@@ -688,6 +772,7 @@ export function createEnvironment(renderer, land) {
   caves.add(createCaveRock(land, lights, grain, survey), thingsBelow.group);
   const { lakes } = land.caves;
   caves.add(createLava({ pools: lakes.map((l) => ({ ...l, r: l.r - 0.7 })), falls: lakes.filter((l) => l.fall).map((l) => ({ ...l, top: land.caves.sample(l.x, l.z).ceil })) }, time));
+  caves.add(createWater(land, time, true));
   scene.add(hills, caves, weather.points);
   // The two closest fires or crystals light up the hero.
   const lamps = [0, 1].map(() => new THREE.PointLight('#ffffff', 0, 12, 1.6));

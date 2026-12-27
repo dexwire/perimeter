@@ -1,10 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import * as THREE from '../vendor/three.module.js';
 import { createLand, placeAt } from '../src/land.js';
 import { createWorld, createFighter, step } from '../src/sim.js';
 import { QUESTS, createQuests, createTask, gather, goalOf, lookAhead, payOf, stepQuests, talkTo, wordsOf } from '../src/quests.js';
 import { trailsOf } from '../src/trail.js';
 import { ITEMS } from '../src/cosmetics.js';
+import { createEffects } from '../src/effects.js';
 import { SPRING } from '../src/island.js';
 import { KEEP, WALL } from '../src/town.js';
 import { choose } from '../src/wallet.js';
@@ -106,7 +108,7 @@ test('things to gather lie in their own biome, apart from each other, and the ar
       assert.deepEqual(gather(quests, [hero], land), []);
       assert.equal(quest.items.length, quest.need);
       for (const { x, y, z } of quest.items) {
-        const below = ['crystal', 'icecave', 'shrooms', 'magma', 'goldmine'].includes(quest.biome);
+        const below = ['crystal', 'icecave', 'shrooms', 'magma', 'goldmine', 'grotto'].includes(quest.biome);
         assert.equal(land.under(x, y, z), below);
         assert.equal(placeAt(x, z, below ? land.caves : null), quest.biome === 'meadow' ? 'hills' : quest.biome);
         assert.ok(!land.solid(x, y + 0.7, z, 0.5) && !land.lava(x, y, z));
@@ -132,7 +134,7 @@ test('goblins, kobolds, gnomes and owls all have quests, and owls only want thin
   const count = {};
   for (const { giver, thing } of allQuests()) if (villagers[giver].folk === 'owl') assert.ok(thing);
   for (const { giver } of allQuests()) count[villagers[giver].folk] = (count[villagers[giver].folk] ?? 0) + 1;
-  assert.deepEqual(count, { gnome: 13, goblin: 11, kobold: 15, owl: 9 });
+  assert.deepEqual(count, { gnome: 14, goblin: 15, kobold: 14, owl: 9 });
 });
 
 test('three sellers stay at stalls of their own in the town, and between them they have everything', () => {
@@ -152,7 +154,7 @@ test('three sellers stay at stalls of their own in the town, and between them th
 test('there are as many quests for each new part of the valley as for the old ones', () => {
   const count = {};
   for (const { biome } of allQuests()) count[biome] = (count[biome] ?? 0) + 1;
-  for (const biome of ['forest', 'swamp', 'snow', 'canyon', 'volcano', 'desert', 'shrooms', 'icecave', 'magma', 'crystal', 'goldmine', 'meadow']) assert.equal(count[biome], 4, biome);
+  for (const biome of ['forest', 'swamp', 'snow', 'canyon', 'volcano', 'desert', 'shrooms', 'icecave', 'magma', 'crystal', 'goldmine', 'grotto', 'meadow']) assert.equal(count[biome], 4, biome);
 });
 
 test('things cost gold once, and can be put on and taken off', () => {
@@ -175,7 +177,7 @@ test('every sound is clean: no broken samples, no click at the end, nothing too 
       let peak = 0;
       for (const v of samples) peak = Math.max(peak, Math.abs(v)); // NaN makes this NaN
       assert.ok(peak > 0.1 && peak <= 1, `${name}: ${peak}`);
-      if (['wind', 'coldwind', 'rumble', 'fire'].includes(name)) assert.ok(Math.abs(samples[0] - samples.at(-1)) < 0.15, `${name} has a seam`);
+      if (['wind', 'coldwind', 'waterfall', 'rumble', 'fire'].includes(name)) assert.ok(Math.abs(samples[0] - samples.at(-1)) < 0.15, `${name} has a seam`);
       else assert.ok(Math.abs(samples.at(-1)) < 0.001, `${name} ends with a click`);
     }
   }
@@ -325,5 +327,22 @@ test('heroes can walk up to the king, and up the stairs onto the wall', () => {
     assert.ok(Math.abs(f.y - WALL.top) < 0.3, `on the stairs at ${f.y}`);
     go(Math.cos(a + 0.12) * WALL.r, Math.sin(a + 0.12) * WALL.r);
     assert.ok(Math.abs(f.y - WALL.top) < 0.05, `on the wall at ${f.y}`);
+  }
+});
+
+test('every trail from the shop shows up behind a hero', () => {
+  const pen = new Proxy(() => {}, { get: () => pen, apply: () => pen, set: () => true }); // nothing is painted here
+  globalThis.document = { createElement: () => ({ getContext: () => pen }) };
+  const scene = new THREE.Scene(), effects = createEffects(scene, { height: () => 0 });
+  for (const { id } of ITEMS.filter((i) => i.slot === 'trail')) {
+    const shown = () => {
+      const m = new THREE.Matrix4();
+      return scene.children.filter((c) => c.isInstancedMesh).flatMap((c) => Array.from({ length: c.count }, (_, i) => { c.getMatrixAt(i, m); return Math.abs(m.determinant()) > 1e-9; })).filter(Boolean).length;
+    };
+    effects.leave(id, { x: 0, y: 0, z: 0, yaw: 0 });
+    effects.update(0.1);
+    assert.ok(shown() >= 2, id);
+    for (let t = 0; t < 30; t++) effects.update(0.1);
+    assert.equal(shown(), 0, id);
   }
 });

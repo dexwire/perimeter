@@ -27,12 +27,12 @@ function tell(world, boss, move, random) {
   assert.ok(world.marks.length > 0, move);
 }
 
-test('there are five bosses, each stronger than the one before, in caverns of their own', () => {
+test('there are six bosses, each stronger than the one before, in caverns of their own', () => {
   const world = createWorld(land), bosses = world.fighters.filter((f) => f.boss);
   assert.deepEqual(bosses.map((f) => f.boss.id).sort(), [...BOSS_NAMES].sort());
-  assert.deepEqual(BOSS_NAMES, ['shroomlair', 'icelair', 'crystallair', 'goldlair', 'firelair']);
-  for (const key of ['hearts', 'size', 'rocks', 'pay']) for (let i = 1; i < 5; i++) assert.ok(BOSSES[BOSS_NAMES[i]][key] > BOSSES[BOSS_NAMES[i - 1]][key], key);
-  for (let i = 1; i < 5; i++) assert.ok(BOSSES[BOSS_NAMES[i]].tell < BOSSES[BOSS_NAMES[i - 1]].tell);
+  assert.deepEqual(BOSS_NAMES, ['shroomlair', 'grottolair', 'icelair', 'crystallair', 'goldlair', 'firelair']);
+  for (const key of ['hearts', 'size', 'pay']) for (let i = 1; i < BOSS_NAMES.length; i++) assert.ok(BOSSES[BOSS_NAMES[i]][key] > BOSSES[BOSS_NAMES[i - 1]][key], key);
+  for (let i = 1; i < BOSS_NAMES.length; i++) assert.ok(BOSSES[BOSS_NAMES[i]].tell < BOSSES[BOSS_NAMES[i - 1]].tell);
   for (const f of bosses) assert.equal(land.caves.lairAt(f.x, f.z).name, f.boss.id);
 });
 

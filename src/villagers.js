@@ -122,6 +122,14 @@ const PEOPLE = [
   { say: '🌑 🏮 👀 😌', folk: GNOME, cloth: '#3a4a52', hair: '#8f8aa8', skin: '#6f6a8c', size: 0.74, wears: { face: 'goggles' } },
   // Take the cart, it is fast
   { say: '🛤️ 💨 🤪 ❤️', folk: GNOME, cloth: '#5a3340', hair: '#d8c8e8', skin: '#8a82a4', size: 0.54, wears: { hat: 'miner' } },
+  // The goblins who fish below the swamp. Monsters scare the fish away
+  { say: '🎣 🐟 🗿 😡', folk: GOBLIN, cloth: '#2f7a8a', hair: '#e8e4da', skin: '#7fb89a', holds: 'fork', size: 0.9, wears: { hat: 'froghood' } },
+  // Pearls lie about in here
+  { say: '🦪 ✨ ✨ 😍', folk: GOBLIN, cloth: '#7a5a9a', hair: '#3a2a22', skin: '#8fc8a0', size: 0.8, wears: { neck: 'pearls' } },
+  // You can hear the sea in a shell
+  { say: '🐚 👂 🌊 😌', folk: GOBLIN, cloth: '#c4704a', hair: '#8a8f98', skin: '#9ac48a', holds: 'cane', size: 0.84 },
+  // Walk right through the waterfall
+  { say: '👣 💦 💦 🤪', folk: GOBLIN, cloth: '#d0a03c', hair: '#c46a34', skin: '#8fc8a0', size: 0.54, wears: { face: 'snorkel' } },
 ];
 
 function item(name) {

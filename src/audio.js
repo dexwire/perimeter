@@ -28,6 +28,8 @@ const TUNES = {
   shrooms: { notes: [2, 6, 7, 9, 13, 14, 18, 21], bass: [2, 7, 9, 2], beat: 0.44, voice: 'bell', rest: [2, 5] },
   // A hammering beat
   goldmine: { notes: [0, 3, 5, 7, 10, 12, 15, 17, 19], bass: [0, 0, 5, 3], beat: 0.32, voice: 'string', rest: [2, 5] },
+  // Drops that fall into still water
+  grotto: { notes: [0, 3, 7, 10, 14, 15, 19, 22, 26], bass: [0, 3, -2, 5], beat: 0.56, voice: 'bell', rest: [2, 6] },
   magma: { notes: [0, 1, 3, 7, 8, 12, 13, 15], bass: [0, 1, -4, 0], beat: 0.46, voice: 'string', rest: [3, 7] },
   sky: { notes: [4, 7, 9, 12, 14, 16, 19, 21, 24], bass: [5, 0, 9, 7], beat: 0.5, voice: 'bell', rest: [2, 5] },
 };
@@ -261,9 +263,10 @@ export function createAudio(button, land) {
     loops[name].setTargetAtTime(level, ctx.currentTime, slow);
   }
 
+  const falls = land.caves ? [...land.caves.mouths.filter((m) => m.look === 'waterfall').map(({ x, z }) => ({ x, z, mouth: true })), ...land.caves.ponds.filter((p) => p.fall).map(({ x, z }) => ({ x, z, under: true }))] : [];
   let bird = 2, bubble = 1, drip = 1, settle = 0;
   function surroundings(dt, here) {
-    const below = here.crystal + here.colony + here.icecave + here.shrooms + here.magma + here.goldmine + here.tunnel;
+    const below = here.crystal + here.colony + here.icecave + here.shrooms + here.magma + here.goldmine + here.grotto + here.tunnel;
     settle -= dt;
     if (settle <= 0) {
       settle = 0.25;
@@ -274,6 +277,9 @@ export function createAudio(button, land) {
       place('rumble', here.volcano + here.magma * 0.6 + below * 0.3);
       let camp = Infinity;
       for (const c of land.camps) for (const f of listeners) if (Boolean(c.under) === buried(f)) camp = Math.min(camp, Math.hypot(f.x - c.x, f.z - c.z));
+      let fall = Infinity;
+      for (const c of falls) for (const f of listeners) if (c.under === buried(f) || c.mouth) fall = Math.min(fall, Math.hypot(f.x - c.x, f.z - c.z));
+      place('waterfall', 0.9 * Math.max(0, 1 - fall / 22) ** 1.6);
       place('fire', Math.max(0, 1 - camp / 9));
     }
     const calm = 1 - here.snow - here.volcano - 0.8 * here.desert - 0.6 * here.canyon - 0.5 * here.swamp - below;
@@ -294,7 +300,7 @@ export function createAudio(button, land) {
     if (bubble < 0) {
       bubble = 0.3 + Math.random() * 1.1;
       const deep = listeners.some(buried), all = deep ? land.caves.lakes : land.pools;
-      const wet = !deep && here.swamp > 0.4 ? land.bogs : all;
+      const wet = here.grotto > 0.4 ? land.caves.ponds : !deep && here.swamp > 0.4 ? land.bogs : all;
       const lava = wet[Math.floor(Math.random() * wet.length)]; // it also bubbles in the swamp
       if (lava) sound('bubble', deep ? { x: lava.x, y: lava.y, z: lava.z } : { x: lava.x, z: lava.z }, { spread: 0.3 });
     }
@@ -308,7 +314,7 @@ export function createAudio(button, land) {
     tune.heat = Math.max(0, tune.heat - dt / 6);
     tune.wait -= dt;
     if (tune.wait > 0) return;
-    const name = battle ? 'battle' : ['sky', 'snow', 'swamp', 'canyon', 'volcano', 'desert', 'forest', 'crystal', 'colony', 'icecave', 'shrooms', 'magma', 'goldmine'].find((b) => here[b] > 0.5) ?? 'village';
+    const name = battle ? 'battle' : ['sky', 'snow', 'swamp', 'canyon', 'volcano', 'desert', 'forest', 'crystal', 'colony', 'icecave', 'shrooms', 'magma', 'goldmine', 'grotto'].find((b) => here[b] > 0.5) ?? 'village';
     const { notes, bass, beat, voice, rest } = TUNES[name];
     const quiet = 1 - 0.65 * Math.min(1, tune.heat);
     if (tune.left === 0) {
@@ -360,7 +366,7 @@ export function createAudio(button, land) {
       listeners = fighters;
       if (ctx.state !== 'running') return;
       walk(world, dt);
-      const here = { forest: 0, snow: 0, desert: 0, volcano: 0, crystal: 0, colony: 0, icecave: 0, shrooms: 0, magma: 0, goldmine: 0, tunnel: 0, sky: 0, swamp: 0, canyon: 0 }; // shares, 0 to 1
+      const here = { forest: 0, snow: 0, desert: 0, volcano: 0, crystal: 0, colony: 0, icecave: 0, shrooms: 0, magma: 0, goldmine: 0, grotto: 0, tunnel: 0, sky: 0, swamp: 0, canyon: 0 }; // shares, 0 to 1
       for (const f of fighters) {
         const b = buried(f) ? land.caves.shares(f.x, f.z) : land.aloft(f.x, f.y, f.z) ? { sky: 1 } : biomes(f.x, f.z);
         if (buried(f)) b.tunnel = Math.max(0, 1 - Object.values(b).reduce((sum, s) => sum + s, 0));

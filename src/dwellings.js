@@ -144,7 +144,7 @@ function cauldron() {
 function cavemouth({ look }) {
   const rand = random(look.length * 7);
   const kit = new Kit();
-  const [stone, cover, from] = { snow: ['#7f8c9e', SNOW, 0.25], volcano: ['#3f383b', new THREE.Color('#6a4a40'), 0.7], kobold: ['#a8794e', new THREE.Color('#e4c48a'), 0.55], desert: ['#b5794a', new THREE.Color('#ecca8a'), 0.5], forest: ['#7c766a', MOSS, 0.35], canyon: ['#a8522e', new THREE.Color('#d8905c'), 0.55], mine: ['#5a4c46', new THREE.Color('#7a6248'), 0.6] }[look];
+  const [stone, cover, from] = { snow: ['#7f8c9e', SNOW, 0.25], volcano: ['#3f383b', new THREE.Color('#6a4a40'), 0.7], kobold: ['#a8794e', new THREE.Color('#e4c48a'), 0.55], desert: ['#b5794a', new THREE.Color('#ecca8a'), 0.5], forest: ['#7c766a', MOSS, 0.35], canyon: ['#a8522e', new THREE.Color('#d8905c'), 0.55], mine: ['#5a4c46', new THREE.Color('#7a6248'), 0.6], marsh: ['#5f5e4c', new THREE.Color('#71863a'), 0.3], waterfall: ['#4f5a58', new THREE.Color('#6a8a44'), 0.35] }[look];
   const paint = (p, n, c) => { if (n.y > from) c.lerp(cover, 0.85); };
   const rock = (x, y, z, s) => kit.add(boulder(rand() * 90, 2, 0.4), stone, { at: [x, y, z], rot: [rand(), rand() * 6, rand()], scale: [s, s * 0.92, s * 1.05], finish: 'stone', paint });
   for (const [z, out, size, n] of [[0.1, 0.75, 1.1, 13], [-1.2, 1.6, 1.5, 11], [1.1, 1.75, 1.15, 9]]) {
@@ -156,6 +156,15 @@ function cavemouth({ look }) {
   }
   if (look === 'snow') for (let i = -4; i <= 4; i++) kit.add(cone(0.13, 0.7 + rand() * 0.8, 6), '#a8dcf4', { at: [i * 0.55, 5.1 - (i * i) * 0.12, 0.5], rot: [Math.PI, 0, 0], top: '#e8f8ff', finish: 'ice' });
   if (look === 'volcano') for (const s of [-1, 1]) for (let i = 0; i < 3; i++) kit.add(ball(8, 6), '#ff6a1c', { at: [s * (3.2 + i * 0.5), 0.6 + i * 1.3, 0.85], scale: [0.08, 0.35, 0.12], finish: 'glow' });
+  if (look === 'waterfall') {
+    // A lip of rock that the water runs over, and ferns that hang down beside it
+    for (let i = -3; i <= 3; i++) kit.add(boulder(i + 20, 2, 0.35), stone, { at: [i * 0.85, 6.15 - i * i * 0.07, 1.25], scale: [0.75, 0.42, 0.95], finish: 'stone', paint });
+  }
+  if (look === 'waterfall' || look === 'marsh') for (const s of [-1, 1]) for (let i = 0; i < 9; i++) {
+    const a = 0.25 + i * 0.12, out = 3.7 + rand() * 0.7, long = 1.1 + rand() * 1.2;
+    kit.add(leaf, '#4f7a3a', { at: [s * Math.cos(a) * out, Math.sin(a) * (out + 1.7), 1.75 + rand() * 0.3], rot: [-0.25, 0, s * 0.25], scale: [0.3 + rand() * 0.2, long, 0.3], top: '#a8c85a', finish: 'cloth' });
+    if (look === 'marsh' && i % 3 === 0) kit.add(ball(10, 8), '#7af0d8', { at: [s * (3.1 + i * 0.12), 0.8 + i * 0.5, 1.9], scale: 0.15, finish: 'glow' });
+  }
   if (look === 'forest') for (const [x, y, z, s] of [[3.5, 0.2, 1.3, 1], [-3.7, 0.3, 1.2, 1.3], [-2.9, 4.1, 1, 0.8], [3.2, 3.6, 1.1, 0.9], [4.3, 0, 1.9, 0.7]]) {
     // Glowing mushrooms show the way
     kit.add(rod(0.1 * s, 0.15 * s, 0.9 * s, 8), '#eadfc8', { at: [x, y + 0.4 * s, z] }).add(new THREE.SphereGeometry(1, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2), '#2fae8a', { at: [x, y + 0.8 * s, z], scale: [0.6 * s, 0.42 * s, 0.6 * s], top: '#b8ffe0', finish: 'crystal' });

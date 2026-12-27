@@ -229,3 +229,32 @@ test('the camera never looks through the rock of a tunnel, wherever a hero runs,
   }
   assert.ok(frames > 20000 && out < frames * 0.001, `${out} of ${frames}`);
 });
+
+test('the swamp cave has a way in through a waterfall and one more, and tunnels join it to the mushrooms, and the gold to the fire', () => {
+  const doors = caves.mouths.filter((m) => m.zone === 'grotto');
+  assert.deepEqual(doors.map((m) => m.look), ['waterfall', 'marsh']);
+  const [fall] = doors, out = { x: fall.x - fall.dx * 9.5, z: fall.z - fall.dz * 9.5 };
+  const p = hero(out.x, out.z), hall = caves.rooms.find((r) => r.name === 'grotto');
+  let wet = false;
+  const goal = { x: hall.x + 9, y: hall.y, z: hall.z - 3 };
+  const been = walk(p, (f) => { wet ||= f.wading; return Math.hypot(goal.x - f.x, goal.z - f.z) < 3 ? null : land.under(f.x, f.y, f.z) ? caves.next(f, goal) : fall; });
+  assert.ok(wet, 'the water in front of it splashes');
+  assert.ok(been.some((b) => b.place === 'den') && been.at(-1).place === 'grotto');
+  for (const [a, b] of [['grotto', 'shrooms'], ['goldmine', 'magma']]) {
+    const [from, to] = [a, b].map((name) => caves.rooms.find((r) => r.name === name));
+    for (const [start, end] of [[from, to], [to, from]]) {
+      const way = walk(hero(start.x + 6, start.z + 1, start.y), (f) => (Math.hypot(end.x - f.x, end.z - f.z) < end.r - 4 ? null : caves.next(f, end)));
+      assert.ok(way.every((s) => s.under) && way.at(-1).place === end.name, `${start.name} to ${end.name}`);
+    }
+  }
+});
+
+test('nobody on the hills gets wet from the water in a cave below them', () => {
+  for (const { x, z } of caves.ponds) {
+    for (const under of [true, false]) {
+      const p = hero(x + 1.6, z, land.height(x + 1.6, z, under));
+      step({ fighters: [p], events: [], shots: [], balloon: null, land }, new Map(), 1 / 60);
+      if (under || !land.bogs.some((b) => Math.hypot(b.x - p.x, b.z - p.z) < b.r)) assert.equal(p.wading, under);
+    }
+  }
+});
