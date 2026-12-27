@@ -23,12 +23,16 @@ function press(f, button, seconds, others = [], held = false) {
   return seen;
 }
 
-test('the creature decides how a character moves, whatever it carries', () => {
-  for (const creature of four) for (const other of four) {
-    const seen = press(make({ ...likeHero(other), creature }), 'jump', 1);
-    assert.equal(seen[0], ['jump', 'jump', 'roll', 'hop'][creature]);
+test('a character moves the way it was chosen, whatever its creature and special move are', () => {
+  for (const creature of four) for (const move of four) for (const other of four) {
+    const seen = press(make({ ...likeHero(other), creature, move }), 'jump', 1);
+    assert.equal(seen[0], ['jump', 'jump', 'roll', 'hop'][move]);
     assert.ok(!seen.includes('spin') && !seen.includes('blaze'), 'a roll or hop never turns into the dash');
   }
+  const flyer = make({ ...likeHero(GNOME), move: OWL });
+  press(flyer, 'jump', 0.3);
+  press(flyer, 'jump', 0.3);
+  assert.ok(flyer.gliding, 'a gnome can fly');
 });
 
 test('the weapon and the special move work in anyone\'s hands', () => {
@@ -45,14 +49,14 @@ test('the weapon and the special move work in anyone\'s hands', () => {
 });
 
 test('a character stays itself after falling, and turns back into a hero', () => {
-  const build = { creature: OWL, color: 3, weapon: GOBLIN, special: GNOME, size: 4 };
+  const build = { creature: OWL, move: GNOME, color: 3, weapon: GOBLIN, special: GNOME, size: 4 };
   const f = make(build);
   f.hearts = 0;
   f.down = 0.01;
   step({ fighters: [f], events: [], shots: [], land: field }, new Map(), 1 / 60);
-  assert.ok(f.down === 0 && f.build === build && f.weapon === GOBLIN && f.power === GNOME && f.scale === SCALES[4]);
+  assert.ok(f.down === 0 && f.build === build && f.move === GNOME && f.weapon === GOBLIN && f.power === GNOME && f.scale === SCALES[4]);
   changeHero(f, KOBOLD, []);
-  assert.ok(f.build === null && f.hero === KOBOLD && f.weapon === KOBOLD && f.power === KOBOLD && f.scale === 1);
+  assert.ok(f.build === null && f.hero === KOBOLD && f.move === KOBOLD && f.weapon === KOBOLD && f.power === KOBOLD && f.scale === 1);
 });
 
 test('every choice can be reached, and only sound characters are read back', () => {
@@ -72,18 +76,20 @@ test('every choice can be reached, and only sound characters are read back', () 
   saveBuild(2, likeHero(GNOME));
   saveBuild(0, likeHero(GOBLIN));
   assert.deepEqual([0, 1, 2, 3].map(loadBuild), [likeHero(GOBLIN), null, likeHero(GNOME), null]);
+  const { move, ...old } = likeHero(OWL);
+  assert.deepEqual(checked(old), likeHero(OWL), 'one from before movement was a choice still flies');
   store[Object.keys(store)[0]] = '{broken';
   assert.equal(loadBuild(0), null);
   delete globalThis.localStorage;
 });
 
-test('every body can be drawn with every weapon and special', () => {
-  for (const creature of four) for (const other of four) {
-    const build = { creature, weapon: other, special: (other + 1) % 4, color: 1 + creature + other, size: other };
+test('every body can be drawn with every way to move, weapon and special', () => {
+  for (const creature of four) for (const other of four) for (const move of four) {
+    const build = { creature, move, weapon: other, special: (other + 1) % 4, color: 1 + creature + other, size: other };
     const model = createOwn(build), f = make(build);
     const world = { fighters: [f], events: [], shots: [], land: field };
     for (let t = 0; t < 90; t++) {
-      step(world, new Map([[f, { x: 0, y: -1, jump: t === 5, attack: t === 30, block: t === 60 }]]), 1 / 60);
+      step(world, new Map([[f, { x: 0, y: -1, jump: t === 5 || t === 20, attack: t === 30, block: t === 60 }]]), 1 / 60);
       model.pose(f, 1 / 60, t / 60);
     }
     model.wear({ hat: 'crown', neck: 'scarf' });

@@ -1,3 +1,4 @@
+import { splash, splashShown } from './splash.js'; // first, so that it can tell of faults in the others
 import * as THREE from '../vendor/three.module.js';
 import { changeHero, createFighter, createWorld, step } from './sim.js';
 import { createLand, placeAt, PLACES } from './land.js';
@@ -7,6 +8,7 @@ import { createChaseCamera } from './chase.js';
 import { createFighterView, createRenderer, createStage } from './scene.js';
 import { HEROES, PLAYER_COLORS } from './heroes.js';
 import { splitScreen } from './layout.js';
+import { signsReady } from './signs.js';
 import { BIOME_SIGNS, HEARTS, WAVES, createQuests, createSiege, gather, goalAt, goalOf, isFound, payOf, settle as settleQuest, signOf, stepQuests, talkTo, wordsOf } from './quests.js';
 import { board, canBoard } from './rides.js';
 import { createGuide, createSign } from './guide.js';
@@ -27,6 +29,7 @@ import { createTrophyHall, trophyRow } from './trophyhall.js';
 import { saveWallets, walletOf } from './wallet.js';
 import { createAudio } from './audio.js';
 
+await Promise.all([splashShown(), signsReady()]);
 const land = createLand();
 trailsOf(land); // takes a moment, so better now than in the middle of the game
 const MAX_PLAYERS = land.spawns.length;
@@ -89,7 +92,7 @@ function showHero({ fighter, hud, slot }) {
   hud.name.textContent = nameOf(fighter);
   // What this hero can do, for a few seconds.
   const fresh = hud.moves.cloneNode();
-  fresh.innerHTML = [fighter.hero, fighter.weapon, fighter.power].map((from, i) => HEROES[from].moves[i]).map((move) => `<span>${move}</span>`).join('');
+  fresh.innerHTML = [fighter.move, fighter.weapon, fighter.power].map((from, i) => HEROES[from].moves[i]).map((move) => `<span>${move}</span>`).join('');
   hud.moves.replaceWith(fresh); // a new element starts its fade again
   hud.moves = fresh;
 }
@@ -733,8 +736,9 @@ function visitVillage(player, state, dt) {
   return state;
 }
 
+const NOBODY = new Map();
 function update(dt, seconds) {
-  const inputs = pollInputs();
+  const polled = pollInputs(), inputs = splash.up ? NOBODY : polled;
   if (theater.playing) {
     theater.update(inputs, dt, seconds);
     views.forEach((v, i) => { if (world.fighters[i].kind !== 'player') v.update(dt, seconds); });
@@ -845,7 +849,7 @@ function update(dt, seconds) {
   }
   trophyHall.update(players.map((p) => p.fighter));
   heartSign.update(friend === null ? posers[0] : posers[friend], friend === null ? null : HEARTS[friend], seconds, 2.2, true);
-  for (const f of bosses) if (land.gates.has(f.boss.id)) marks.push({ x: f.spawn.x, z: f.spawn.z, sign: isBeaten(f.boss.id) ? '🏅' : '💀' });
+  for (const f of bosses) if (land.gates.has(f.boss.id)) marks.push({ x: f.spawn.x, z: f.spawn.z, sign: isBeaten(f.boss.id) ? '🏅' : '💀', main: true });
   if (quests[0].battle) for (const f of quests[0].foes) if (f.down === 0) marks.push({ x: f.x, z: f.z, sign: '🗿', main: true });
   // Whoever has nothing to offer any more
   const talking = new Set(quests.map((q) => q.giver));
@@ -866,8 +870,9 @@ function update(dt, seconds) {
     }
     signs[quest.giver].update(giver, sign, seconds, villagerViews[quest.giver].tall, main);
     villagerViews[quest.giver].say(wordsOf(quest, prizesOf(quest).length > 0));
-    if (sign) marks.push({ x: giver.x, z: giver.z, sign, main });
-    if (quest.state !== 'active') continue;
+    // The map would be full of the quests on the side. It shows only those that are done and wait for the pay.
+    if (sign && (main || quest.state === 'ready')) marks.push({ x: giver.x, z: giver.z, sign, main });
+    if (quest.state !== 'active' || !main) continue;
     quest.items?.forEach((item) => marks.push({ x: item.x, z: item.z, sign: signOf(quest), main }));
     if (!quest.thing) for (const f of world.fighters) if (f.biome === quest.biome && !f.boss && f.down === 0) marks.push({ x: f.x, z: f.z, sign: '🗿', main });
   }
@@ -902,7 +907,7 @@ function updateHud({ fighter: f, hud, wallet }, input) {
     hud.quests.dataset.list = list.join();
     hud.quests.replaceChildren(...list.map((text) => Object.assign(document.createElement('span'), { innerHTML: text, className: text.startsWith('<b hidden') ? 'main' : '' })));
   }
-  const hearts = '♥'.repeat(Math.max(0, f.hearts)).padEnd(f.stats.hearts, '♡');
+  const hearts = Array.from({ length: f.stats.hearts }, (_, i) => (i < f.hearts ? '❤️' : '🤍')).join('');
   if (hud.hearts.textContent !== hearts) hud.hearts.textContent = hearts;
   hud.lost.hidden = Boolean(input);
   hud.barred.hidden = f.barred === 0;
@@ -994,14 +999,6 @@ installButton.addEventListener('click', () => {
   installer?.prompt();
 });
 
-// Shows a fault on screen, so that it can be reported instead of looking like a mystery freeze.
-addEventListener('error', ({ message, filename, lineno }) => {
-  const note = document.querySelector('#fault');
-  if (!note.hidden || !message) return;
-  note.textContent = `Something broke. Reload to play on. (${message}, ${filename?.split('/').pop()}:${lineno})`;
-  note.hidden = false;
-});
-
 let slow = 0;
 let last = performance.now();
 renderer.setAnimationLoop((time) => {
@@ -1009,7 +1006,9 @@ renderer.setAnimationLoop((time) => {
   last = time;
   update(dt, time / 1000);
   draw(dt, time);
+  if (splash.up) settle = 30;
   adaptSharpness(dt);
+  splash.drawn(performance.now());
 });
 layout();
 

@@ -164,7 +164,8 @@ export function createRig(index, color, model) {
     const holder = new THREE.Group();
     const [x, y, z] = model.wingAt, chest = clay.bones.chest.at;
     holder.position.set(x * side, y - chest[1], z - chest[2]);
-    holder.scale.x = side;
+    holder.scale.setScalar(model.wingScale ?? 1);
+    holder.scale.x *= side;
     const arm = model.wing.build(DRESSED);
     const tip = model.wingTip.build(DRESSED);
     tip.position.set(...WRIST);

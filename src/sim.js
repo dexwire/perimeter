@@ -86,8 +86,8 @@ export const COMBOS = [
   [heavy, { ...heavy, hurts: 2 }, { ...swipe, windup: 0.4, active: 0.14, recover: 0.42, reach: 2.7, arc: -0.2, hurts: 3, lunge: 5, push: 3 }],
   // Gimpers' slingshot. The third pull is longer and sends three stones.
   [sling, sling, { ...sling, windup: 0.26, recover: 0.24, fan: [-0.35, 0, 0.35] }],
-  // Muddletop's magic balls. The second is stronger. The third time, four of them swirl out.
-  [cast, { ...cast, hurts: 2 }, { ...cast, windup: 0.28, recover: 0.3, fan: [-1.3, -0.5, 0.5, 1.3] }],
+  // Muddletop's magic balls. The second time, two of them fly out, and the third time, four.
+  [cast, { ...cast, fan: [-0.5, 0.5] }, { ...cast, windup: 0.28, recover: 0.3, fan: [-1.3, -0.5, 0.5, 1.3] }],
 ];
 // When a blow lands, both sides stand still for a moment, which makes it feel heavy. By hearts taken.
 const FREEZE = [0, 0.055, 0.1, 0.14];
@@ -112,7 +112,7 @@ export const forward = (yaw) => ({ x: -Math.sin(yaw), z: -Math.cos(yaw) });
 
 /**
  * hero: which of the four characters a player is. See MOVES and COMBOS.
- * build: for a character made in the castle, whose weapon and special can come from another hero, see builds.js. Otherwise null.
+ * build: for a character made in the castle, whose movement, weapon and special can come from another hero, see builds.js. Otherwise null.
  */
 export function createFighter(kind, spawn, hero = 0, build = null) {
   const boss = spawn.boss ? createBoss(spawn.boss) : null;
@@ -121,8 +121,9 @@ export function createFighter(kind, spawn, hero = 0, build = null) {
     stats: boss ? bossStats(STATS[kind], boss) : STATS[kind],
     boss, // for the five in the deepest caverns, see bosses.js. Otherwise null.
     spawn,
-    hero, // picks the moves of the bottom button
+    hero, // picks the body
     build,
+    move: build?.move ?? hero, // whose bottom button
     weapon: build?.weapon ?? hero, // whose attacks
     power: build?.special ?? hero, // whose special move
     scale: build ? SCALES[build.size] : 1,
@@ -181,8 +182,8 @@ export const swingOf = (f) => (f.kind === 'player' ? COMBOS[f.weapon][f.combo] :
 
 /** Turns a player into another hero, on the spot. */
 export function changeHero(f, hero, events, build = null) {
-  const { weapon, power, scale } = createFighter(f.kind, f.spawn, hero, build);
-  Object.assign(f, { hero, build, weapon, power, scale, special: Math.max(f.special, 0.5), attackTime: -1, combo: 0, comboTime: 0, dash: 0, spin: 0, charge: 0, gliding: false, blocking: false });
+  const { move, weapon, power, scale } = createFighter(f.kind, f.spawn, hero, build);
+  Object.assign(f, { hero, build, move, weapon, power, scale, special: Math.max(f.special, 0.5), attackTime: -1, combo: 0, comboTime: 0, dash: 0, spin: 0, charge: 0, gliding: false, blocking: false });
   emit(events, 'change', f);
 }
 
@@ -215,7 +216,7 @@ export function step(world, inputs, dt) {
 
 const HELD = { a: 'jump', b: 'block' };
 const OWN = MOVES.map((moves) => MOVES.map(({ b }) => ({ ...moves, b }))); // the moves of one hero with the special of another
-const movesOf = (f) => (f.kind === 'player' ? OWN[f.hero][f.power] : HELD);
+const movesOf = (f) => (f.kind === 'player' ? OWN[f.move][f.power] : HELD);
 
 // Raising a block makes the closest monster go for the blocker, whoever it was after before.
 // It stays the same monster until the block is dropped or the monster falls.
@@ -801,7 +802,7 @@ function shoot(f, world) {
   const toward = target ? Math.atan2(f.x - target.x, f.z - target.z) : f.yaw;
   fan.forEach((side, i) => {
     // Without a target, shots spread out less.
-    const turn = target ? side * (fan.length === 1 && f.combo === 1 ? -1 : 1) : side * 0.25;
+    const turn = target ? side : side * 0.25;
     const dir = forward(toward + turn);
     const rise = shot === 'magic' ? 2 + (i % 2) * 2 : 0;
     world.shots.push({ kind: shot, by: f, target, hurts, push, ...from, vx: dir.x * speed, vy: target ? rise : 0, vz: dir.z * speed, age: 0 });

@@ -44,16 +44,28 @@ test('something locked can not be bought, whatever the gold. Then a quest is pai
   assert.equal(buy(wallet, owl, false), 'locked');
   assert.equal(buy({ ...wallet, gold: owl.price - 1 }, owl, true), 'poor');
   assert.equal(buy(wallet, owl, true), 'buy');
-  assert.ok(wallet.owned.has('creature:1'));
+  assert.ok(wallet.owned.has('creature:1') && wallet.owned.has('move:1') && !wallet.owned.has('move:3'), 'a creature brings its own way to move');
   assert.equal(choose({ gold: 0, owned: new Set(['bow']), wearing: {} }, ITEMS.find((i) => i.id === 'bow'), false), 'wear', 'what someone has already stays theirs');
 });
 
-test('the character to begin with is free and sound, and everything has a picture and a hint without letters', () => {
+test('whoever had a creature before movement was a choice of its own keeps its movement', async () => {
+  const kept = { 'perimeter-unlocked': '["creature:1","crown"]', 'perimeter-wallets': '[{"gold":5,"owned":["creature:1","crown"],"wearing":{}}]' };
+  globalThis.localStorage = { getItem: (key) => kept[key] ?? null, setItem: () => {} };
+  const { isUnlocked: open } = await import('../src/unlocks.js?old');
+  const { walletOf } = await import('../src/wallet.js?old');
+  assert.ok(open('move:1') && open('crown') && !open('move:0'));
+  assert.deepEqual([...walletOf(0).owned], ['creature:1', 'move:1', 'crown']);
+  delete globalThis.localStorage;
+});
+
+test('the character to begin with is free and sound, and everything has a picture and a hint without words', () => {
   assert.ok(checked(STARTER) && PARTS.every(({ part }) => partOf(part, STARTER[part]).free));
   for (const { id } of [...ITEMS, ...EXTRAS]) {
     assert.ok(pictureOf(id).length > 0);
-    assert.match(hintOf(id, villagers), /^\S+ \S+ \S+$/);
-    assert.doesNotMatch(hintOf(id, villagers), /[a-z]|undefined/i);
+    const [face, hint] = hintOf(id, villagers).split('> ');
+    assert.match(face, /pictures\/(kobold|owl|goblin|gnome)\.webp|🧔/u);
+    assert.match(hint, /^\S+ \S+$/);
+    assert.doesNotMatch(hint, /[a-z]/i);
   }
 });
 

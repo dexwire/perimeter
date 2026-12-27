@@ -1,6 +1,7 @@
 // The people of the castle town, the villages and camps of the goblins, kobolds and gnomes, and the owls' islands: how they look, move and what they say.
 import * as THREE from '../vendor/three.module.js';
 import { SPEECH } from './chase.js';
+import { SIGN_FONT } from './signs.js';
 import { sculpt } from './heroes.js';
 import { Kit, box, limb, rod } from './kit.js';
 import { FOLK_POSES } from './poses.js';
@@ -196,7 +197,7 @@ function drawBubble(ctx, emoji) {
   ctx.lineTo(355, 226);
   ctx.fill();
   ctx.fillStyle = '#2b2a24';
-  ctx.font = '104px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+  ctx.font = `700 104px ${SIGN_FONT}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   signs.forEach((sign, i) => ctx.fillText(sign, 320 + (i - (signs.length - 1) / 2) * 142, 146));

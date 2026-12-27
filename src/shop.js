@@ -28,7 +28,7 @@ export function createShop(element, wallet, dress, sound, villagers) {
     });
     row.scrollLeft = cells[at].offsetLeft - row.clientWidth / 2 + cells[at].offsetWidth / 2;
     const { id, slot, price } = goods[at];
-    deal.textContent = wallet.wearing[slot] === id ? '❌' : wallet.owned.has(id) ? '👕' : isUnlocked(id) ? `💰${price}` : `🔒 👉 ${hintOf(id, villagers)}`;
+    deal.innerHTML = wallet.wearing[slot] === id ? '❌' : wallet.owned.has(id) ? '👕' : isUnlocked(id) ? `💰${price}` : `🔒 👉 ${hintOf(id, villagers)}`;
     dress({ ...wallet.wearing, [slot]: id });
   };
   const close = () => {

@@ -11,7 +11,6 @@ import { trailsOf } from './trail.js';
 
 export const BIOME_SIGNS = { forest: '🌳', swamp: '🐸', snow: '❄️', desert: '🏜️', canyon: '🏞️', volcano: '🌋', crystal: '💎', shrooms: '🍄', icecave: '🧊', magma: '♨️', goldmine: '⛏️', meadow: '🌼', castle: '🏰' };
 const BELOW = new Set(KINDS); // biomes under the ground
-const COUNT_SIGNS = ['0️⃣', '1️⃣', '2️⃣', '3️⃣', '4️⃣'];
 const PAY = { forest: 10, shrooms: 13, swamp: 12, snow: 15, desert: 17, icecave: 19, crystal: 20, canyon: 21, goldmine: 23, volcano: 25, magma: 27 }; // gold per monster
 export const THINGS = { mushroom: '🍄', herb: '🌿', ember: '🔥', ring: '💍', sunflower: '🌻', star: '⭐', book: '📘', blossom: '🌺', snail: '🐌', fish: '🐟', jar: '🏺', egg: '🥚', butterfly: '🦋', key: '🔑', lizard: '🦎', apple: '🍎', honey: '🍯', frog: '🐸', lily: '🪷', cactus: '🌵', feather: '🪶', nugget: '🪙', lantern: '🏮' };
 const THING_PAY = { mushroom: 5, herb: 7, ember: 11, ring: 9, sunflower: 5, star: 9, book: 10, blossom: 8, snail: 8, fish: 10, jar: 9, egg: 11, butterfly: 7, key: 13, lizard: 12, apple: 5, honey: 6, frog: 6, lily: 7, cactus: 9, feather: 10, nugget: 12, lantern: 11 }; // gold each
@@ -22,17 +21,17 @@ const REST = 12; // seconds until someone has a new quest
 // Everything in the shops and at the mirror is unlocked by one of these: an item by its id, see cosmetics.js, and a part of a character by its name, see builds.js.
 export const QUESTS = [
   // Hills
-  [38, 'meadow', 'apple', ['cowboy']], [39, 'meadow', 'honey', ['color:3']], [17, 'meadow', 'sunflower', ['creature:1']], [30, 'meadow', 'apple', ['bow', 'bunny']],
+  [38, 'meadow', 'apple', ['cowboy']], [39, 'meadow', 'honey', ['color:3']], [17, 'meadow', 'sunflower', ['creature:1', 'move:1']], [30, 'meadow', 'apple', ['bow', 'bunny']],
   // Forest, and below it
   [29, 'forest', null, ['leaves']], [14, 'forest', 'mushroom', ['size:0'], 'edge'], [16, 'forest', null, ['weapon:3', 'glasses']], [34, 'forest', 'butterfly', ['party', 'color:8'], 'edge'],
-  [45, 'shrooms', null, ['special:3', 'wizard']], [46, 'shrooms', 'snail', ['creature:3']], [26, 'shrooms', 'mushroom', ['chef']], [15, 'shrooms', 'butterfly', ['hearts', 'heartglasses']],
+  [45, 'shrooms', null, ['special:3', 'wizard']], [46, 'shrooms', 'snail', ['creature:3', 'move:3']], [26, 'shrooms', 'mushroom', ['chef']], [15, 'shrooms', 'butterfly', ['hearts', 'heartglasses']],
   // Swamp
   [4, 'swamp', 'frog', ['color:4']], [1, 'swamp', null, ['size:3']], [7, 'swamp', 'lily', ['flowers'], 'edge'], [0, 'swamp', null, ['pumpkin']],
   // Snow, and below it
   [40, 'snow', 'herb', ['size:1', 'scarf'], 'edge'], [41, 'snow', null, ['viking']], [47, 'snow', 'star', ['stars', 'starglasses'], 'edge'], [23, 'snow', null, ['santa']],
   [41, 'icecave', null, ['size:4']], [48, 'icecave', 'egg', ['color:9', 'snow']], [25, 'icecave', 'fish', ['color:6', 'tie']], [27, 'icecave', null, ['color:5', 'bell']],
   // Desert, and below it
-  [10, 'desert', null, ['creature:0', 'color:2']], [12, 'desert', 'blossom', ['daisies'], 'edge'], [24, 'desert', 'jar', ['pirate'], 'edge'], [22, 'desert', null, ['crown']],
+  [10, 'desert', null, ['creature:0', 'move:0', 'color:2']], [12, 'desert', 'blossom', ['daisies'], 'edge'], [24, 'desert', 'jar', ['pirate'], 'edge'], [22, 'desert', null, ['crown']],
   [10, 'crystal', null, ['weapon:0']], [12, 'crystal', 'ring', ['color:7']], [13, 'crystal', 'lizard', ['bolts']], [11, 'crystal', 'key', ['monocle']],
   // Canyon
   [43, 'canyon', null, ['color:1']], [44, 'canyon', 'cactus', ['lei'], 'edge'], [35, 'canyon', 'feather', ['medal']], [43, 'canyon', 'jar', ['shades']],
@@ -222,8 +221,8 @@ export function wordsOf(quest, prize = false) {
   const { state, biome, need, done } = quest;
   const what = signOf(quest);
   const place = BIOME_SIGNS[biome];
-  if (state === 'open') return `${place} ${what} ${COUNT_SIGNS[need]} ${prize ? '🔓' : '💰'}`;
-  if (state === 'active') return `👉 ${place} ${what} ${COUNT_SIGNS[need - done]}`;
+  if (state === 'open') return `${place} ${what} ${need} ${prize ? '🔓' : '💰'}`;
+  if (state === 'active') return `👉 ${place} ${what} ${need - done}`;
   if (state === 'ready') return `${place} 🎉 😍 💰`;
   return null;
 }

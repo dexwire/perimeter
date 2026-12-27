@@ -603,7 +603,7 @@ export function createLand() {
         const { d, roofed } = caves.sample(x, z);
         const large = made < big;
         const scale = large ? sizes[0] + rand() * sizes[1] : sizes[2] + rand() * sizes[3];
-        if (!roofed || d > (large ? -0.5 : -0.4) || (large && d < -3.4) || !clear(x, z, scale) || (large && (onRoad(x, z) || onWay(x, z, scale)))) continue;
+        if (!roofed || d > (large ? -0.5 : -0.4) || (large && d < -3.4) || !clear(x, z, large ? scale + 1 : scale) || (large && (onRoad(x, z) || onWay(x, z, scale)))) continue;
         make(x, z, scale, large, made);
         kept.push({ x, z, r: scale * 1.1 });
         made++;
