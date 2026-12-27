@@ -85,8 +85,8 @@ export const COMBOS = [
   [heavy, { ...heavy, hurts: 2 }, { ...swipe, windup: 0.4, active: 0.14, recover: 0.42, reach: 2.7, arc: -0.2, hurts: 3, lunge: 5, push: 3 }],
   // Gimpers' slingshot. The third pull is longer and sends three stones.
   [sling, sling, { ...sling, windup: 0.26, recover: 0.24, fan: [-0.35, 0, 0.35] }],
-  // Muddletop's magic balls. The second is stronger. The third time, four of them swirl out.
-  [cast, { ...cast, hurts: 2 }, { ...cast, windup: 0.28, recover: 0.3, fan: [-1.3, -0.5, 0.5, 1.3] }],
+  // Muddletop's magic balls. The second time, two of them fly out, and the third time, four.
+  [cast, { ...cast, fan: [-0.5, 0.5] }, { ...cast, windup: 0.28, recover: 0.3, fan: [-1.3, -0.5, 0.5, 1.3] }],
 ];
 // When a blow lands, both sides stand still for a moment, which makes it feel heavy. By hearts taken.
 const FREEZE = [0, 0.055, 0.1, 0.14];
@@ -795,7 +795,7 @@ function shoot(f, world) {
   const toward = target ? Math.atan2(f.x - target.x, f.z - target.z) : f.yaw;
   fan.forEach((side, i) => {
     // Without a target, shots spread out less.
-    const turn = target ? side * (fan.length === 1 && f.combo === 1 ? -1 : 1) : side * 0.25;
+    const turn = target ? side : side * 0.25;
     const dir = forward(toward + turn);
     const rise = shot === 'magic' ? 2 + (i % 2) * 2 : 0;
     world.shots.push({ kind: shot, by: f, target, hurts, push, ...from, vx: dir.x * speed, vy: target ? rise : 0, vz: dir.z * speed, age: 0 });
