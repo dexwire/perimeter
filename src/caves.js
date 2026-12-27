@@ -191,6 +191,15 @@ export function createCaves(surface) {
     return { d: read(edge, k, u, v), floor: read(floors, k, u, v), ceil: read(ceils, k, u, v), inside, roofed: inside > 0 };
   }
 
+  /**
+   * How deep a point is in the rock that is seen: below 0 is air. The walls and ceilings are rougher than the ones heroes bump into.
+   * c: from sample(), if it is there already.
+   */
+  function skin(x, y, z, c = sample(x, z)) {
+    const rough = (noise(x * 0.5 + 100, y * 0.5 + 60, z * 0.5 + 100) - 0.5) * 0.9 + (noise(x * 1.3 + 250, y * 1.3 + 60, z * 1.3 + 250) - 0.5) * 0.35;
+    return Math.max(c.d + 0.12 + rough * smooth(0, 1.5, y - c.floor), y - c.ceil + rough * 0.9);
+  }
+
   const lakes = LAKES.map(({ room, x, z, ...lake }) => { const { x: cx, z: cz, y } = roomOf(room); return { ...lake, x: cx + x, z: cz + z, y: y + 0.06 }; });
   /** Keeps clear of lava: the same point, or one beside the first lake in between, on the shorter way around it. */
   function around(from, to) {
@@ -293,7 +302,7 @@ export function createCaves(surface) {
   });
 
   return {
-    mouths, rooms: ROOMS, doors, lakes, roads, lamps, sample, away, next, far, box: BOX,
+    mouths, rooms: ROOMS, doors, lakes, roads, lamps, sample, skin, away, next, far, box: BOX,
     /** The section of the map that a spot below belongs to. */
     zoneAt: (x, z) => ZONES[zoned[Math.round((z - BOX.z0) / STEP) * nx + Math.round((x - BOX.x0) / STEP)] ?? 0],
     /** True for a point between the floor and the ceiling. Nothing on the hills ever is. */

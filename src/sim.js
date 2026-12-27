@@ -339,7 +339,7 @@ function stepFighter(f, input, dt, world) {
         // Towards the stick, or straight ahead.
         const size = Math.hypot(input.x, input.y);
         const angle = size > 0.2 ? Math.atan2(-input.x, -input.y) : 0;
-        startDash(f, f.yaw + angle, moves.a);
+        startDash(f, f.yaw + angle, moves.a, land);
         f.jumpBuffer = 0;
         emit(events, moves.a, f);
       }
@@ -480,20 +480,39 @@ function stepFighter(f, input, dt, world) {
   }
 }
 
+// How much the ground rises on the way, for each metre: the steepest line up to any point of it, or down to its end.
+// What is too steep to walk up is a wall, and stays out of it.
+function slopeAhead(f, dir, reach, land) {
+  const under = land.under(f.x, f.y, f.z), start = land.height(f.x, f.z, under), steps = 6;
+  let last = start, most = -Infinity, to = 0;
+  for (let i = 1; i <= steps; i++) {
+    const far = (reach * i) / steps, height = land.height(f.x + dir.x * far, f.z + dir.z * far, under);
+    if (height - last > (STEEPEST * reach) / steps) return Math.max(0, most);
+    last = height;
+    to = (height - start) / far;
+    most = Math.max(most, to);
+  }
+  return most > 0 ? most : to;
+}
+
 const DASHES = { roll: ROLL, hop: HOP, dash: DASH };
-function startDash(f, yaw, kind) {
+function startDash(f, yaw, kind, land) {
   const { time, speed, rest, up } = DASHES[kind];
   const dir = forward(yaw);
   f.dashKind = kind;
+  let along = 1; // share of the speed that is left for the way ahead
   if (up) {
-    f.vy = up;
+    const slope = slopeAhead(f, dir, speed * time, land);
+    along = 1 / Math.hypot(1, slope);
+    // Up a hill, high enough to come down at the end of the hop and not in the middle. Down a hill, a little lower.
+    f.vy = slope > 0 ? up + slope * speed * along : Math.max(up * 0.5, up + slope * speed * 0.5);
     f.grounded = false;
     f.coyote = 0;
   }
   f.dash = time;
   f.dashRest = time + rest;
-  f.dashX = dir.x * speed;
-  f.dashZ = dir.z * speed;
+  f.dashX = dir.x * speed * along;
+  f.dashZ = dir.z * speed * along;
   f.pushX = f.pushZ = 0;
   f.attackTime = -1;
   f.blocking = false;

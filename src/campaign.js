@@ -17,6 +17,19 @@ export const FRIENDS = {
   [SLEDGE]: { x: -13.4, z: 85, yaw: 0, biome: 'volcano' },
 };
 
+// Two gnomes live high up in the oak. The climb is hard, so during the adventure they come down and wait beside the trunk. Villager number -> spot.
+const DOWN = { 15: { x: PLACES.treehouse.x + 5, z: PLACES.treehouse.z + 6 }, 16: { x: PLACES.treehouse.x + 6.5, z: PLACES.treehouse.z - 5 } };
+
+/** Brings the gnomes of the oak down for the adventure, or back home for free play. villagers: their fighters, in the order of land.js. */
+export function callDown(villagers, land, down) {
+  for (const [i, spot] of Object.entries(DOWN)) {
+    const f = villagers[i], home = land.villagers[i], { x, z } = down ? spot : home;
+    if (f.spawn.x === x && f.spawn.z === z) continue;
+    f.spawn = { ...home, x, z, y: down ? land.height(x, z) : home.y };
+    Object.assign(f, { x, z, y: f.spawn.y, vy: 0, wander: null });
+  }
+}
+
 /**
  * hero: whom everyone learns to play here. signs: what is new, for the chapter card. picture: from pictures/. lessons: see LESSONS.
  * tasks: one after the other. Each is a quest from quests.js: quest: [number of the villager, biome, what to gather or null for monsters, how many],
@@ -113,7 +126,7 @@ export const openIn = (chapter, step = Infinity) => stepsTo(chapter, step).flatM
 export const filmBefore = ({ chapter, step }) => CHAPTERS[chapter].tasks[step].film;
 
 /**
- * The story is about Muddletop, who looks for the others. Once it has been finished, it can be played with another hero in the lead:
+ * The story is about Muddletop, who looks for the others. When it is played as one hero, that one is in the lead:
  * then those two change places. Returns who plays the part of a hero.
  */
 export const playedBy = (hero, lead = MUDDLETOP) => (hero === lead ? MUDDLETOP : hero === MUDDLETOP ? lead : hero);
@@ -142,7 +155,10 @@ export function advance(progress) {
   return last ? 'chapter' : 'task';
 }
 
-/** A new adventure. lead: the hero it is about. again: it has been finished before, so nobody needs lessons and all heroes are there. */
+/**
+ * A new adventure. lead: the hero it is about.
+ * again: it has been finished before, and now the first player is that one hero all the way. Nobody needs lessons, and all heroes are there for the others.
+ */
 export const firstPage = (lead = MUDDLETOP, again = false) => ({ chapter: 0, step: 0, spot: null, lead, again });
 
 /** Whether an adventure was begun and is not over. */

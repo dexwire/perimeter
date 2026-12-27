@@ -109,3 +109,17 @@ test('the films work with any hero in the lead: Muddletop takes their part, and 
     }
   }
 });
+
+test('nobody in a film walks through a monster', () => {
+  for (const name of Object.keys(SCENES)) {
+    const film = createScene(name, land, { act: {} });
+    while (!film.over) {
+      film.step(1 / 30);
+      film.world.events.length = 0;
+      for (const [who, { fighter: f, hidden }] of Object.entries(film.cast)) {
+        if (hidden) continue;
+        for (const m of land.monsters) assert.ok(Math.hypot(m.x - f.x, m.z - f.z, (m.y ?? land.height(m.x, m.z, m.under)) - f.y) > 1.8, `${name}: ${who} at ${film.time.toFixed(1)}`);
+      }
+    }
+  }
+});

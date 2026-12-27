@@ -7,7 +7,7 @@ import { ITEMS } from '../src/cosmetics.js';
 import { createLand } from '../src/land.js';
 import { QUESTS, createQuests, createTask, stepQuests, talkTo } from '../src/quests.js';
 import { hintOf, isUnlocked, pictureOf, unlock } from '../src/unlocks.js';
-import { GRAND, award, isWon, questsDone, wordsFor } from '../src/trophies.js';
+import { FINISH, GRAND, award, isWon, questsDone, wordsFor } from '../src/trophies.js';
 import { buy, choose } from '../src/wallet.js';
 
 const { villagers } = createLand();
@@ -70,8 +70,10 @@ test('a villager with several quests has them one after the other', () => {
   assert.ok(seen[0] !== seen[1] && seen[0] === seen.at(-1));
 });
 
-test('there is a trophy for each hero who made it through the adventure, and one for doing every quest', () => {
-  assert.ok([0, 1, 2, 3, GRAND].every((i) => !isWon(i)));
+test('there is a trophy for the adventure, one for each hero who made it through alone, and one for doing every quest', () => {
+  assert.ok([0, 1, 2, 3, GRAND, FINISH].every((i) => !isWon(i)));
+  award(FINISH);
+  assert.ok(isWon(FINISH) && [0, 1, 2, 3].every((i) => !isWon(i)), 'finishing it together is not a trophy for one hero');
   award(2);
   assert.deepEqual([0, 1, 2, 3].map(isWon), [false, false, true, false]);
   QUESTS.slice(1).forEach(unlock);
@@ -79,4 +81,15 @@ test('there is a trophy for each hero who made it through the adventure, and one
   assert.equal(wordsFor(GRAND), `📜 ${QUESTS.length - 1} / ${QUESTS.length}`);
   unlock(QUESTS[0]);
   assert.ok(isWon(GRAND));
+});
+
+test('the first trophy from before there was one for the adventure is not lost', async () => {
+  const kept = new Map([['perimeter-trophies', '[3,1]']]);
+  globalThis.localStorage = { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value) };
+  const old = await import('../src/trophies.js?old');
+  assert.deepEqual([0, 1, 2, 3, FINISH].map(old.isWon), [false, true, false, false, true]);
+  old.award(3);
+  const now = await import('../src/trophies.js?now');
+  assert.deepEqual([0, 1, 2, 3, FINISH].map(now.isWon), [false, true, false, true, true]);
+  delete globalThis.localStorage;
 });

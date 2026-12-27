@@ -19,7 +19,7 @@ const PAGES = {
   },
   new: { heading: 'Start the adventure over?', buttons: [['🗺️', 'Yes, start over', 'adventure'], ['💚', 'No, keep it', 'back']], at: 1, back: 'back' },
   // Only after the adventure has been finished once
-  pick: { heading: 'Who is the hero this time?', buttons: ({ heroes }) => heroes.map(({ name, heart, won }, i) => [heart, `${name}${won ? ' 🏆' : ''}`, `lead${i}`]), back: 'title' },
+  pick: { heading: 'All together, or as one hero?', buttons: ({ heroes }) => [['🌈', 'All together', 'together'], ...heroes.map(({ name, heart, won }, i) => [heart, `Only ${name}${won ? ' 🏆' : ''}`, `lead${i}`])], back: 'title' },
   pause: { buttons: [['▶️', 'Keep playing', 'resume'], ['👋', 'Leave the game', 'leave'], ['🏠', 'Menu', 'askMenu']], back: 'resume' },
   controls: { buttons: [['👍', 'Got it', 'back']], back: 'back' },
   quit: { heading: 'Are you sure?', buttons: [['🚪', 'Yes, quit', 'quit'], ['💚', 'No, stay', 'back']], at: 1, back: 'back' },
@@ -30,7 +30,7 @@ const PAGES = {
 
 /**
  * element: gets the pages. state(): { begun, done: about the adventure, heroes: [{ name, heart, won }], trophies: HTML }.
- * act: what to do for 'adventure', 'carryOn', 'lead' (with the number of a hero), 'start' (free play), 'go' (from a chapter card), 'resume', 'leave', 'menu' and 'quit', each called with
+ * act: what to do for 'adventure', 'together', 'carryOn', 'lead' (with the number of a hero), 'start' (free play), 'go' (from a chapter card), 'resume', 'leave', 'menu' and 'quit', each called with
  * the device that chose it (undefined for a mouse or finger).
  */
 export function createMenu(element, act, sound, state) {
