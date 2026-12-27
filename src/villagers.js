@@ -106,7 +106,7 @@ function item(name) {
 const ENDS = { cane: [0.4, 0.55], fork: [0.82, 0.58] };
 
 /** Colours the clothes, hair or skin of a sculpted body anew. Light and dark places stay lighter and darker. */
-function dye(geometry, dyes) {
+export function dye(geometry, dyes) {
   const g = new THREE.BufferGeometry();
   for (const [name, attribute] of Object.entries(geometry.attributes)) g.setAttribute(name, attribute); // shared
   g.setIndex(geometry.index);
@@ -179,7 +179,7 @@ export function createVillager(index) {
   const plumes = person.feathers && base.plumes(person.feathers);
   const dyes = Object.fromEntries(Object.entries({ cloth, leather, hair, [folk === KOBOLD ? 'scales' : 'skin']: skin }).filter(([, color]) => color));
   const rig = createRig(folk, cloth, {
-    size, clay: base.clay, fit: base.fit, lids: base.lids,
+    folk: true, size, clay: base.clay, fit: base.fit, lids: base.lids,
     rigid: plumes ? plumes.rigid : base.tufts ? { ...base.rigid, head: base.tufts(hair) } : base.rigid,
     geometry: dye(base.geometry, dyes),
     hatGeometry: base.hatGeometry && dye(base.hatGeometry, { cloth: person.hair === '#f2ede2' ? '#b83a2c' : cloth }),

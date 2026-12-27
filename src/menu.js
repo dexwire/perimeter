@@ -4,7 +4,7 @@ import { rings, startButton, stick } from './buttons.js';
 
 const CONTROLS = [
   ['walk', stick('all'), 'Walk'],
-  ['jump', rings('jump'), 'Jump or roll'],
+  ['jump', rings('jump'), 'Jump, roll or hop'],
   ['attack', rings('attack'), 'Attack, talk'],
   ['special', rings('block'), 'Special move'],
   ['swap', rings('swap'), 'Change hero'],

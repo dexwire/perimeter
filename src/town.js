@@ -7,6 +7,8 @@ const GATES = [-5, 90, 140, 208, 302];
 export const WALL = { r: 37, deep: 2.2, top: 4.6, gate: 3.4, arch: 3.9, tower: 2, step: 0.28, tread: 0.55, wide: 1.5 };
 /** The castle: its hall is open to the south. */
 export const KEEP = { x: 0, z: -25, w: 17, d: 12, thick: 1.2, arch: 2.7, bottom: 5.6, top: 6.5, tower: 1.9, back: { w: 7, d: 5, top: 13 }, dais: [[6, 3.4, 0.28], [4.4, 2.5, 0.56]] };
+/** The magic mirror in the hall, where players make a character. They stand on a low step in front of it, with their back to the glass. */
+export const MIRROR = { x: 5.4, z: -23.2, yaw: Math.PI / 2, r: 1, up: 0.18, glass: 1.35 };
 
 const RAD = Math.PI / 180;
 const HOUSES = [-31, 22, 45, 67, 114, 164, 185, 233];
@@ -28,6 +30,14 @@ const PEOPLE = [
   { x: 8.5, z: 17, folk: 'kobold', roam: 5 },
   { x: -4.8, z: -21.6, yaw: Math.PI, folk: 'owl', stays: true }, // at court
 ];
+
+/** Puts the mirror into the hall. Comes after everything else, so that nothing else in the valley moves. */
+export function layMirror(put, colliders) {
+  const { x, z, yaw, r, up, glass } = MIRROR;
+  const floor = put({ kind: 'mirror', x, z, yaw }, { r, tall: up });
+  colliders.push({ x: x + Math.sin(yaw) * glass, z: z + Math.cos(yaw) * glass, w: 1.9, d: 0.3, yaw, top: floor + 3.2 });
+  return { ...MIRROR, y: floor + up };
+}
 
 /**
  * put(prop, collider): stands something on the ground, and returns the height there.

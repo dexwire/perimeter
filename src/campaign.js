@@ -17,7 +17,7 @@ const [BLINX, SLEDGE, RANG, MUDDLETOP] = [0, 1, 2, 3];
 export const CHAPTERS = [
   {
     hero: MUDDLETOP, opens: ['hills', 'forest', 'shrooms'], signs: '🌼 🌳 🍄', picture: 'nova',
-    start: { x: ISLE.x - 6, z: ISLE.z - 15, yaw: -0.2 }, lessons: ['walk', 'roll', 'nova', 'magic'], practice: { x: ISLE.x - 4, z: ISLE.z - 27, yaw: Math.PI, calm: true },
+    start: { x: ISLE.x - 6, z: ISLE.z - 15, yaw: -0.2 }, lessons: ['walk', 'hop', 'nova', 'magic'], practice: { x: ISLE.x - 4, z: ISLE.z - 27, yaw: Math.PI, calm: true },
     tasks: [[14, 'forest', 'mushroom', 3], [14, 'forest', null, 1]],
   },
   {
@@ -43,6 +43,7 @@ export const BADGES = ['🌳', '🏰', '🏜️', '🌋', '🏝️'];
 export const LESSONS = {
   walk: { button: 'stick', sign: '🚶', need: 9, dots: 3 },
   roll: { button: 'jump', sign: '🌀', need: 2, on: 'roll' },
+  hop: { button: 'jump', sign: '🐇', need: 2, on: 'hop' },
   jump: { button: 'jump', twice: true, sign: '⬆️', need: 2, on: 'airjump' },
   fly: { button: 'jump', twice: true, sign: '🦉', need: 1, on: 'airjump' },
   magic: { button: 'attack', sign: '✨', need: 3, on: 'hit' },

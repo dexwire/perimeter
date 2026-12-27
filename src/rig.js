@@ -1,7 +1,7 @@
 // Moves a hero. Every number of a pose is a small spring that chases the pose the hero should be in now.
 // That gives weight: moves start gently, overshoot a little and settle, and a blow simply kicks the springs.
 import * as THREE from '../vendor/three.module.js';
-import { DASH, BOMB, NOVA, SPIN, STORM, ROLL, swingOf } from './sim.js';
+import { DASH, HOP, BOMB, NOVA, SPIN, STORM, ROLL, swingOf } from './sim.js';
 import { DRESSED, SKIN } from './sculpt.js';
 import { itemById } from './cosmetics.js';
 import { KEYS, POSES } from './poses.js';
@@ -127,7 +127,7 @@ export function createRig(index, color, model) {
   };
   /** Fixes a rigid thing, drawn where it belongs on the sculpture, to a bone. */
   const attach = (kit, name, mirrored = false) => {
-    const thing = kit.build(DRESSED, !model.poses); // the body alone is shadow enough for a villager
+    const thing = kit.build(DRESSED, !model.folk); // the body alone is shadow enough for a villager
     const holder = new THREE.Group();
     holder.position.set(...clay.bones[name].at.map((v) => -v));
     if (mirrored) thing.scale.x = -1;
@@ -154,6 +154,7 @@ export function createRig(index, color, model) {
     return group;
   };
   const weapon = held(model.weapon);
+  weapon.scale.setScalar(model.weaponScale ?? 1);
   const map = model.map && held(model.map);
   const bomb = model.bomb && held(model.bomb);
   const bands = model.fork && createBands(model.fork);
@@ -176,8 +177,10 @@ export function createRig(index, color, model) {
   if (dome) root.add(dome.mesh);
   const bolts = model.lightning && createLightning();
   bolts?.forEach((bolt) => { bolt.position.set(...model.lightning); weapon.add(bolt); });
-  const ribbon = model.edge && createRibbon(color, model.edge, weapon, root);
-  const streak = index === 0 && model.edge ? createStreak(color) : null;
+  const ribbon = model.edge && createRibbon(model.glow ?? color, model.edge, weapon, root);
+  // The dash is Blinx's own, unless the model says otherwise.
+  const streakColor = model.streak ?? (index === 0 && model.edge ? color : null);
+  const streak = streakColor ? createStreak(streakColor) : null;
   if (streak) root.add(streak.group);
 
   // Arms bend down and out, legs bend forward.
@@ -300,7 +303,7 @@ export function createRig(index, color, model) {
       const step = Math.sin(walk);
 
       // ---- Which pose to go for
-      const rolling = f.dash > 0 && index >= 2;
+      const rolling = f.dash > 0 && f.dashKind === 'roll', hopping = f.dash > 0 && f.dashKind === 'hop', dashing = f.dash > 0 && f.dashKind === 'dash';
       const onGuard = smooth(fight * 2);
       goal.set(poses.idle);
       blend(poses.ready, onGuard);
@@ -315,7 +318,14 @@ export function createRig(index, color, model) {
         goal[N.np] += Math.sin(time * 6) * 0.07 * talk;
       }
       let strength = 13, bounce = 0.72;
-      if (f.dash > 0 && !rolling) { goal.set(poses.dash); strength = 42; bounce = 0.9; }
+      if (dashing) { goal.set(poses.dash); strength = 42; bounce = 0.9; }
+      if (hopping) {
+        // Leans into it with the arms back, then reaches out with the feet
+        const t = 1 - f.dash / HOP.time;
+        blend(poses.air, 1);
+        goal[N.cp] -= 0.35 * (1 - t); goal[N.hp] -= 0.2 - t * 0.45; goal[N.np] += 0.25; goal[N.lz] += 0.16; goal[N.rz] -= t * 0.16; goal[N.fz] -= t * 0.24;
+        strength = 30; bounce = 0.8;
+      }
       if (f.blocking) { strength = 26; bounce = 0.75; }
 
       let through = -1; // how far into the strike, 0 to 1
@@ -326,7 +336,7 @@ export function createRig(index, color, model) {
         const swing = poses.swings[f.combo];
         const feet = goal.slice(N.rx);
         // The weapon starts to move just before the blow counts, so it is on the target when it lands.
-        const lead = index >= 2 ? 0 : swing.heavy ? 0.14 : 0.08;
+        const lead = swingOf(f).shot ? 0 : swing.heavy ? 0.14 : 0.08;
         const length = swing.heavy ? lead + 0.03 : lead + active;
         if (f.attackTime < windup - lead) {
           goal.set(swing.windup);
@@ -385,6 +395,7 @@ export function createRig(index, color, model) {
       airJumps = f.airJumps;
       flip = f.grounded ? 0 : Math.max(0, flip - dt);
       middle.rotation.set(0, spin, 0);
+      if (hopping) middle.rotation.x = -0.32 * Math.cos(Math.PI * (1 - f.dash / HOP.time)); // forward, and back for the landing
       if (flip > 0 && !wings) middle.rotation.x = -Math.PI * 2 * smooth(1 - flip / FLIP);
       const curl = rolling ? Math.sin(Math.PI * Math.min(1, (f.dash / ROLL.time) * 1.15)) : 0;
       middle.position.set(shiver, centre * size * (1 - curl * 0.38), 0);
@@ -396,7 +407,7 @@ export function createRig(index, color, model) {
         axis.set(-Math.cos(angle), 0, Math.sin(angle));
         middle.quaternion.setFromAxisAngle(axis, Math.PI * 2 * (1 - f.dash / ROLL.time));
       }
-      dash = ease(dash, f.dash > 0 && !rolling ? 1 : 0, dt, f.dash > 0 ? 40 : 9);
+      dash = ease(dash, dashing ? 1 : 0, dt, dashing ? 40 : 9);
       if (wings) {
         fly = ease(fly, f.gliding ? 1 : 0, dt, f.gliding ? 11 : 9);
         level = ease(level, smooth((9 - f.vy) / 10), dt, 6);
@@ -533,7 +544,7 @@ export function createRig(index, color, model) {
         }
         middle.position.y += fly * falling * depth * 0.1;
       }
-      ribbon?.update(frozen ? 0 : dt, (through >= 0 && through < 1.05) || f.dash > 0 || whirling, whirling || (attacking && f.combo === 2));
+      ribbon?.update(frozen ? 0 : dt, (through >= 0 && through < 1.05) || dashing || whirling, whirling || (attacking && f.combo === 2));
       if (streak) {
         streak.group.visible = dash > 0.03;
         streak.power.value = dash * 0.9;
@@ -544,8 +555,8 @@ export function createRig(index, color, model) {
         mesh.visible = guard > 0.02;
         // It hums louder and shakes more, the closer it is to going off.
         const full = charge / NOVA.hold, pulse = 0.5 + 0.5 * Math.sin(time * (6 + full * 26));
-        mesh.scale.setScalar((0.3 + guard * 0.85) * (1 + full * 0.1 + full * full * pulse * 0.05));
-        mesh.position.y = 0.42;
+        mesh.scale.setScalar((model.domeSize ?? 1) * (0.3 + guard * 0.85) * (1 + full * 0.1 + full * full * pulse * 0.05));
+        mesh.position.y = 0.42 * (model.domeSize ?? 1);
         uniforms.uTime.value = time;
         uniforms.uPower.value = guard;
         uniforms.uFlash.value = f.blockedFlash * 4 + full * full * (0.12 + pulse * 0.4);
