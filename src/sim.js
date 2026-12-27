@@ -937,6 +937,7 @@ function notice(rock, by) {
 }
 
 // Heroes come back at the closest camp. Monsters pull themselves together where they fell.
+const NOT_HERE = 9; // metres
 function comeBack(f, land) {
   const { x, y, z, yaw } = f;
   Object.assign(f, createFighter(f.kind, f.spawn, f.hero, f.build), { safe: 2, player: f.player });
@@ -946,14 +947,20 @@ function comeBack(f, land) {
     return;
   }
   const under = land.under(x, y, z);
-  // Someone in a cave wakes up in a cave, and someone outside wakes up outside.
-  const far = (c) => Math.hypot(c.x - x, c.z - z) + ((c.under ?? false) === under ? 0 : 1000);
-  const camp = land.camps.filter((c) => !land.gates || land.gates.isOpen(c.x, land.height(c.x, c.z, c.under), c.z)).reduce((a, b) => (far(a) <= far(b) ? a : b));
-  const a = (f.player ?? 0) * 1.57 + 0.8; // each player has a side of the fire
-  f.x = camp.x + Math.sin(a) * 2;
-  f.z = camp.z + Math.cos(a) * 2;
-  f.y = land.height(f.x, f.z, camp.under);
-  f.yaw = a + Math.PI; // back to the fire, facing out
+  // Someone in a cave wakes up in a cave that is joined to it, by the way on foot, and someone outside wakes up outside.
+  const far = (c) => {
+    const straight = Math.hypot(c.x - x, c.z - z);
+    if ((c.under ?? false) !== under) return straight + 1000;
+    if (c.fire === false && straight < NOT_HERE) return straight + 500; // whoever won that fight is still there
+    return under ? Math.min(900, land.caves.far(f, { x: c.x, y: land.height(c.x, c.z, true), z: c.z })) : straight;
+  };
+  const open = land.wakes.filter((c) => !land.gates || land.gates.isOpen(c.x, land.height(c.x, c.z, c.under), c.z));
+  const [spot] = open.map((c) => [c, far(c)]).reduce((a, b) => (a[1] <= b[1] ? a : b));
+  const a = (f.player ?? 0) * 1.57 + 0.8, out = spot.fire === false ? 1.1 : 2; // each player has a side of the fire
+  f.x = spot.x + Math.sin(a) * out;
+  f.z = spot.z + Math.cos(a) * out;
+  f.y = land.height(f.x, f.z, spot.under);
+  f.yaw = spot.fire === false ? Math.atan2(f.x - x, f.z - z) : a + Math.PI; // looks back to where it happened, or away from the fire
 }
 
 // Villagers stroll about near home, and stop to face a hero who comes close.
