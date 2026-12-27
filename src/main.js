@@ -1,3 +1,4 @@
+import { splash, splashShown } from './splash.js'; // first, so that it can tell of faults in the others
 import * as THREE from '../vendor/three.module.js';
 import { changeHero, createFighter, createWorld, step } from './sim.js';
 import { createLand, placeAt, PLACES } from './land.js';
@@ -26,6 +27,7 @@ import { createTrophyHall, trophyRow } from './trophyhall.js';
 import { saveWallets, walletOf } from './wallet.js';
 import { createAudio } from './audio.js';
 
+await splashShown();
 const land = createLand();
 trailsOf(land); // takes a moment, so better now than in the middle of the game
 const MAX_PLAYERS = land.spawns.length;
@@ -695,8 +697,9 @@ function visitVillage(player, state, dt) {
   return state;
 }
 
+const NOBODY = new Map();
 function update(dt, seconds) {
-  const inputs = pollInputs();
+  const polled = pollInputs(), inputs = splash.up ? NOBODY : polled;
   if (theater.playing) {
     theater.update(inputs, dt, seconds);
     views.forEach((v, i) => { if (world.fighters[i].kind !== 'player') v.update(dt, seconds); });
@@ -952,14 +955,6 @@ installButton.addEventListener('click', () => {
   installer?.prompt();
 });
 
-// Shows a fault on screen, so that it can be reported instead of looking like a mystery freeze.
-addEventListener('error', ({ message, filename, lineno }) => {
-  const note = document.querySelector('#fault');
-  if (!note.hidden || !message) return;
-  note.textContent = `Something broke. Reload to play on. (${message}, ${filename?.split('/').pop()}:${lineno})`;
-  note.hidden = false;
-});
-
 let slow = 0;
 let last = performance.now();
 renderer.setAnimationLoop((time) => {
@@ -967,7 +962,9 @@ renderer.setAnimationLoop((time) => {
   last = time;
   update(dt, time / 1000);
   draw(dt, time);
+  if (splash.up) settle = 30;
   adaptSharpness(dt);
+  splash.drawn(performance.now());
 });
 layout();
 
