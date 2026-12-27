@@ -293,7 +293,7 @@ test('changing hero in the middle of a throw does not set off the other one', ()
 test('a bomb flies in an arc and hurts every monster near the blast', () => {
   const [p, a, b, far] = [player(9, 9, 0, GIMPERS), rock(9, 0), rock(11.5, 0), rock(9, -9)];
   run([p, a, b, far], [{ block: true }], BOMB.flight + 0.3);
-  assert.deepEqual([a, b, far].map((r) => r.hearts), [3, 3, 6]);
+  assert.deepEqual([a, b, far].map((r) => r.hearts), [2, 2, 6]);
   // Holding the button does not throw another.
   assert.equal(p.hearts, STATS.player.hearts);
 });
@@ -333,8 +333,22 @@ test('nothing hurts a hero in a roll or a hop', () => {
   }
 });
 
-test('Blinx dashes through a monster and cuts it once', () => {
-  const [p, r] = [player(9, 9), rock(9, 6)];
+test('Blinx stops at the monster he dashes into, cuts it once and whirls', () => {
+  const [p, r] = [player(9, 9), rock(9, 5)];
+  r.stun = 9;
+  const world = { fighters: [p, r], events: [], shots: [], land: field };
+  for (let t = 0; t < 12; t++) step(world, new Map([[p, { ...idle, block: true }]]), 1 / 60);
+  assert.ok(p.dash === 0 && p.spin > 0, 'whirls long before the dash would be over');
+  assert.ok(p.z > 6.5 && p.z < 7.5, `in front of it: ${p.z}`);
+  assert.equal(r.hearts, STATS.rock.hearts - DASH.hurts);
+  for (let t = 0; t < 180; t++) step(world, new Map(), 1 / 60);
+  assert.equal(r.hearts, STATS.rock.hearts - DASH.hurts - SPIN.hurts - FIRE.times);
+  assert.equal(world.events.filter((e) => e.type === 'spin').length, 1);
+});
+
+test('a monster behind Blinx does not stop his dash', () => {
+  const [p, r] = [player(9, 9), rock(9, 10.3)];
+  r.stun = 9;
   run([p, r], [{ block: true }], DASH.time);
   assert.ok(p.z < 5);
   assert.equal(r.hearts, STATS.rock.hearts - DASH.hurts);
@@ -373,12 +387,16 @@ test('holding the dome sets off a blast around Muddletop, letting go starts over
   assert.equal(near[0].hearts, STATS.rock.hearts);
   run(all, [{ block: true }], 0.2);
   for (const r of near) assert.equal(r.hearts, STATS.rock.hearts - NOVA.hurts);
-  assert.deepEqual([far.hearts, friend.hearts, p.blocking], [STATS.rock.hearts, STATS.player.hearts, true]);
+  assert.deepEqual([far.hearts, friend.hearts, p.blocking], [STATS.rock.hearts, STATS.player.hearts, false]);
+  run(all, [{ block: true }], NOVA.gone - 0.3);
+  assert.equal(p.blocking, false, 'the dome is gone for a while');
+  run(all, [{ block: true }], 0.3);
+  assert.equal(p.blocking, true, 'and comes back while the button is held');
   run(all, [{}], 0.1);
-  run(all, [{ block: true }], NOVA.hold + 0.1);
-  assert.equal(near[0].hearts, STATS.rock.hearts - NOVA.hurts, 'has to rest, also after letting go');
+  run(all, [{ block: true }], NOVA.hold - 0.1);
+  assert.equal(near[0].hearts, STATS.rock.hearts - NOVA.hurts, 'letting go starts over');
   Object.assign(near[0], { x: 5, z: 10 }); // it was pushed away
-  run(all, [{ block: true }], NOVA.rest - NOVA.hold);
+  run(all, [{ block: true }], 0.2);
   assert.ok(near[0].down > 0);
 });
 
@@ -518,17 +536,17 @@ test('monsters leave a hero in the village alone and cannot walk in', () => {
   assert.equal(p.hearts, STATS.player.hearts);
 });
 
-test('a normal hit takes one heart, the third attack and the specials take more', () => {
+test('a normal hit takes one heart, the later attacks and the specials take more', () => {
   for (let hero = 0; hero < 4; hero++) {
     const hearts = (input, combo) => {
       const p = player(9, 9, 0, hero), r = Object.assign(rock(9, hero < 2 ? 6.7 : 4.5), { hearts: 20, stun: 99 });
       if (hero === MUDDLETOP && input.block) r.z = 6.7;
-      if (combo) Object.assign(p, { combo: 1, comboTime: 1 });
+      if (combo) Object.assign(p, { combo: combo - 1, comboTime: 1 });
       const world = { fighters: [p, r], events: [], shots: [], land: field };
       for (let t = 0; t < 180; t++) step(world, new Map([[p, { ...idle, attack: Boolean(input.attack) && t === 0, block: Boolean(input.block) && t < 70 }]]), 1 / 60);
       return 20 - r.hearts;
     };
-    assert.deepEqual([hearts({ attack: true }), hearts({ attack: true }, true), hearts({ block: true })], [1, [2, 3, 3, 4][hero], hero === BLINX ? 5 : 3], `hero ${hero}`);
+    assert.deepEqual([hearts({ attack: true }), hearts({ attack: true }, 1), hearts({ attack: true }, 2), hearts({ block: true })], [1, [2, 2, 1, 2][hero], [3, 3, 3, 4][hero], [5, 4, 4, 3][hero]], `hero ${hero}`);
   }
 });
 
