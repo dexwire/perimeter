@@ -90,7 +90,7 @@ test('the arrow leads to the owls who pay, and from there back to the ground', (
   const villagers = world.fighters.filter((f) => f.kind === 'villager');
   for (const quest of createQuests()) {
     const giver = villagers[quest.giver];
-    if (giver.spawn.folk !== 'owl') continue;
+    if (!land.aloft(giver.x, giver.y, giver.z)) continue;
     quest.state = 'ready';
     for (const [x, z] of [[0, 14], [-40, 20], [30, 40]]) {
       const f = hero(x, z);
@@ -112,7 +112,7 @@ test('the arrow leads to the owls who pay, and from there back to the ground', (
 test('owls stay on their island', () => {
   const world = createWorld(land);
   run(world, 90);
-  const owls = world.fighters.filter((f) => f.spawn.folk === 'owl');
+  const owls = world.fighters.filter((f) => f.spawn.folk === 'owl' && f.spawn.y === ISLE.top);
   assert.equal(owls.length, 5);
   owls.forEach((f) => assert.ok(isUp(f)));
 });

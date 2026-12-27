@@ -25,7 +25,7 @@ export function noise(x, y, z = 0) {
   const layer = (k) => mix(
     mix(hash(X, Y, k), hash(X + 1, Y, k), u),
     mix(hash(X, Y + 1, k), hash(X + 1, Y + 1, k), u), v);
-  return mix(layer(Z), layer(Z + 1), w);
+  return w === 0 ? layer(Z) : mix(layer(Z), layer(Z + 1), w);
 }
 
 /** 0 below a, 1 above b, smooth between. Works with a > b too. */

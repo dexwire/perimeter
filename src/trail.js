@@ -1,4 +1,4 @@
-// Finds the way on foot over the hills: around cliffs, lava, trees, houses and the whirlwind. No drawing.
+// Finds the way on foot over the hills: around cliffs, lava, trees, houses, walls and the whirlwind. No drawing.
 import { WHIRL } from './island.js';
 
 const RISE = 0.7; // the most a hero is led uphill per metre
@@ -34,7 +34,8 @@ function createTrails(land) {
     }
   }
 
-  // How far it is to the goal from everywhere, spreading out from the goal in rings of a quarter metre.
+  // How far it is to the goal, spreading out from the goal in rings of a quarter metre.
+  // It only spreads as far as someone needs: see reach().
   function spread(goal) {
     const dist = new Float32Array(n * n).fill(FAR);
     const rings = [];
@@ -51,7 +52,15 @@ function createTrails(land) {
         if (inside(goal.x + dx, goal.z + dz) && free[cell(goal.x + dx, goal.z + dz)]) add(cell(goal.x + dx, goal.z + dz), Math.hypot(dx, dz) * 1.5);
       }
     }
-    for (let r = 0; r < rings.length; r++) {
+    return { x: goal.x, z: goal.z, dist, rings, add, done: 0 };
+  }
+
+  /** Spreads a way out until it is known everywhere around a cell, or there is nowhere left to go. */
+  function reach(way, cell) {
+    const { dist, rings, add } = way;
+    const enough = () => (dist[cell] === FAR ? Infinity : (dist[cell] + 12) * 4);
+    for (; way.done < rings.length && way.done < enough(); way.done++) {
+      const r = way.done;
       for (const at of rings[r] ?? []) { // grows while it runs
         const d = dist[at];
         if (Math.floor(d * 4) < r) continue; // found a shorter way since
@@ -62,8 +71,9 @@ function createTrails(land) {
           if (up <= RISE * long && up >= -DROP) add(from, d + long);
         }
       }
+      rings[r] = undefined;
     }
-    return { x: goal.x, z: goal.z, dist };
+    return dist;
   }
 
   let ways = [];
@@ -99,7 +109,8 @@ function createTrails(land) {
     /** Metres to walk, or Infinity where no way leads. */
     far(hero, goal) {
       refresh();
-      const d = inside(hero.x, hero.z) ? wayTo(goal).dist[cell(hero.x, hero.z)] : FAR;
+      const at = cell(hero.x, hero.z);
+      const d = inside(hero.x, hero.z) ? reach(wayTo(goal), at)[at] : FAR;
       return d === FAR ? Infinity : d;
     },
     /** Where to walk now: a point a few steps further along the way, or the goal itself when it is close. */
@@ -108,8 +119,8 @@ function createTrails(land) {
       if (!inside(hero.x, hero.z)) return goal;
       const straight = Math.hypot(goal.x - hero.x, goal.z - hero.z);
       if (straight < 1.6 || (straight < AHEAD && open(hero, goal))) return goal;
-      const { dist } = wayTo(goal);
       let at = cell(hero.x, hero.z);
+      const dist = reach(wayTo(goal), at);
       if (dist[at] === FAR) {
         // In a bush or up on something: first to the closest ground that leads there.
         let best = FAR;

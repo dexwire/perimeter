@@ -108,20 +108,21 @@ test('nothing goes up to the island while it is closed', () => {
 });
 
 test('every hero can finish their lessons', () => {
+  const { x, z } = CHAPTERS[0].start;
   for (const { hero: index, lessons: names, practice } of CHAPTERS) {
-    const f = hero(6, 50, index ?? 0);
-    const rock = practice && createFighter('rock', { x: 6, y: land.height(6, 45), z: 45, yaw: 0, calm: true });
+    const f = hero(x, z, index ?? 0);
+    const rock = practice && createFighter('rock', { x, y: land.height(x, z - 5), z: z - 5, yaw: 0, calm: true });
     const world = { fighters: practice ? [f, rock] : [f], events: [], shots: [], balloon: null, land };
     const lessons = createLessons(names);
     for (let t = 0; t < 40 * 60 && lessonOf(lessons); t++) {
       const { button, flying, charge } = lessonOf(lessons), press = t % 24 === 0;
       if (button === 'stick') f.yaw = t * 0.02;
-      else Object.assign(f, { x: 6, z: 50, yaw: 0 });
+      else Object.assign(f, { x, z, yaw: 0 });
       world.events.length = 0;
       step(world, new Map([[f, { x: 0, y: button === 'stick' ? -1 : 0, jump: (button === 'jump' || flying) && press, attack: button === 'attack' && press, block: button === 'block' && (charge || t % 100 < 90) }]]), 1 / 60);
       learn(lessons, f, world.events, 1 / 60);
     }
     assert.equal(lessonOf(lessons), null, `${names[lessons.at]} of hero ${index}`);
-    if (rock) assert.ok(Math.hypot(rock.x - 6, rock.z - 45) < 4 && f.hearts === 3, 'the practice monster keeps calm');
+    if (rock) assert.ok(Math.hypot(rock.x - x, rock.z - z + 5) < 4 && f.hearts === 3, 'the practice monster keeps calm');
   }
 });

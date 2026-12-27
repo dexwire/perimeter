@@ -19,9 +19,9 @@ The menu offers both. **Adventure** is chosen at first, until someone has finish
 
 | Chapter | Hero | Opens |
 | --- | --- | --- |
-| 1 | Muddletop | The field, where a calm rock monster is there to practise on, and the forest |
-| 2 | Rang | The goblin village and the snow |
-| 3 | Blinx | The caves: the kobold colony and the crystals |
+| 1 | Muddletop | The hills with the goblin village, where a calm rock monster is there to practise on, and the forest with the mushroom caverns below it |
+| 2 | Rang | The castle town, and the snow with the ice caverns below it |
+| 3 | Blinx | The desert, and the kobold colony and the crystals below it |
 | 4 | Sledge | The volcano |
 | 5 | Any | The way up to the owls' island. Getting there ends the adventure |
 
@@ -31,15 +31,21 @@ Walls of light stand around the closed sections, and the round map shows them da
 
 ## The map
 
-- **Grubble Green**, the goblin village in the middle. The goblins stop and talk to heroes who come close, in emoji only. Rock monsters can't get in.
-- **The Old Oakwood**, to the west: big oaks to walk under, and old ruins to climb. The gnomes live in **Acorn Keep**, a giant oak with two floors around it. The stairs start on the path side. It is safe there too.
-- **Frostpeak**, to the north: a snowy mountain with a frozen lake.
-- **Cinder Mountain**, to the east: a volcano. Lava throws heroes back out and costs a heart.
-- **The Crystal Hollow**, underground: a cavern full of glowing crystals, with monsters of its own. One tunnel leads there from Frostpeak and one from Cinder Mountain, so it is also a way from one to the other.
-- **Emberden**, the kobold colony in the cavern next door, a safe place with a campfire. It has two small tunnels of its own to the meadow, and a passage straight to the crystals.
-- **Moonfeather Isle**, a floating island high over the open field in the south, where the owls live. There are two ways up: walk into the **whirlwind** in the field, or climb into the **balloon** in the goblin village with the left button. The balloon waits a moment so that others can climb in, holds all four, and comes back when someone waits at its landing place. To get down, jump off the edge (falling does not hurt) or take the balloon.
+The valley is a round of 400 metres. The town lies in the middle, and five biomes around it. A gate of the town and a path lead to each.
 
-Heroes can stand on the roofs of the goblin huts, the kobold burrows and the owl houses. A double jump is enough for a goblin roof. The big **drums** beside the huts and owl houses throw anyone up there, also those who roll instead of jumping. The one beside the **windmill** throws them higher, onto its roof. Steps lead up to the rim of the **well**, and heroes can stand in its water. There the bottom button is a jump for everyone.
+- **Kingshearth**, the castle town in the middle: a round wall with five gates and a walk on top, a market, houses, and a castle whose hall is open to everyone. Goblins, kobolds, gnomes and owls live here together. The king sits on the throne. They all stop and talk to heroes who come close, in emoji only. Rock monsters can't get in.
+- **The Old Oakwood**, to the west: big oaks to walk under, and old ruins to climb. The gnomes live in **Acorn Keep**, a giant oak with two floors around it. The stairs start on the path side. It is safe there too.
+- **The Glowcap Caverns**, below the forest: mushrooms as big as trees, all aglow, with monsters between them. The flat caps throw heroes into the air. Two openings lead down.
+- **Frostpeak**, to the north: a snowy mountain with a frozen lake.
+- **The Frozen Halls**, below Frostpeak: two caverns with pillars of ice from the floor to the ceiling. There are two openings, and a long tunnel to the Crystal Hollow.
+- **The Sunscorch Desert**, to the east: dunes, tables of red rock, an oasis, and a pyramid to climb step by step.
+- **The Crystal Hollow**, below the desert: a cavern full of glowing crystals, with monsters of its own.
+- **Emberden**, the kobold colony in the cavern next door, a safe place with a campfire. It has two small tunnels of its own to the desert, a passage to the crystals, and one to the diggings, where the kobolds keep their treasure.
+- **Cinder Mountain**, to the south, between the desert and the hills: a volcano. Lava throws heroes back out and costs a heart.
+- **The Tumbledown Hills**, to the southwest: round green hills, with **Grubble Green**, the goblin village, between them. Rock monsters can't get in there either.
+- **Moonfeather Isle**, a floating island high over the hills, where the owls live. There are two ways up: walk into the **whirlwind** in the open field below it, or climb into the **balloon** in the goblin village with the left button. The balloon waits a moment so that others can climb in, holds all four, and comes back when someone waits at its landing place. To get down, jump off the edge (falling does not hurt) or take the balloon.
+
+Heroes can stand on the roofs of the goblin huts, the kobold burrows and the owl houses. A double jump is enough for a goblin roof. The big **drums** beside the huts and owl houses throw anyone up there, also those who roll instead of jumping. The one beside the castle reaches its roof. The one beside the **windmill** throws them higher, onto its roof. Steps lead up to the rim of the **well**, and heroes can stand in its water. There the bottom button is a jump for everyone.
 
 The round map shows the whirlwind, the balloon, and the tunnels and caverns through the hills.
 
@@ -47,11 +53,16 @@ A hero who runs out of hearts wakes up at the closest campfire.
 
 ## Quests, gold and the shop
 
-Twelve villagers have a ❗ over their head. Walk up and press the left button to take their quest. There are two kinds: beat 1 to 3 rock monsters in one place, or gather 2 to 4 things that lie around there, by walking into them.
+Eighteen villagers have a ❗ over their head. Walk up and press the left button to take their quest. There are two kinds: beat 1 to 3 rock monsters in one place, or gather 2 to 4 things that lie around there, by walking into them.
 
 | Who | Quest | Gold for each |
 | --- | --- | --- |
-| Goblins, in the village | Monsters in the forest, the snow and at the volcano | 10, 15, 25 |
+| The king, in the castle | Monsters in the desert | 17 |
+| The people of the town | Monsters in the ice caverns and the mushroom caverns | 19, 13 |
+| | Flowers from the desert 🌺 | 8 |
+| | Fish from the ice caverns 🐟 | 10 |
+| | Snails from the mushroom caverns 🐌 | 8 |
+| Goblins, in their village | Monsters in the forest, the snow and at the volcano | 10, 15, 25 |
 | Kobolds, in the colony | Monsters in the crystal cavern | 20 |
 | | Fire stones from the volcano 🔥 | 11 |
 | | Lost rings in the crystal cavern 💍 | 9 |
@@ -68,7 +79,7 @@ The tailor by the purple and yellow stall (🛍️) sells hats, glasses, neckwea
 
 ## Rock monsters
 
-Rock monsters are bigger and slower than the heroes. They chase anyone close by, raise both fists (the glow flares) and slam. Muddletop's dome blocks the slam, which dazes them. So do Sledge's lightning and the blast of the dome, for a second. Raising the dome also makes the closest monster go for Muddletop, for as long as the dome is held and 4 seconds more. A mark over its head shows who drew it. A monster hit from far away also comes after whoever did it. Those in the forest have 6 hearts, in the snow 8, in the crystal cavern 10, and at the volcano 12. Then they fall into a heap for a minute, and longer if a hero is standing close by.
+Rock monsters are bigger and slower than the heroes. They chase anyone close by, raise both fists (the glow flares) and slam. Muddletop's dome blocks the slam, which dazes them. So do Sledge's lightning and the blast of the dome, for a second. Raising the dome also makes the closest monster go for Muddletop, for as long as the dome is held and 4 seconds more. A mark over its head shows who drew it. A monster hit from far away also comes after whoever did it. Those in the forest have 6 hearts, in the mushroom caverns 7, in the snow 8, in the desert 9, in the ice and crystal caverns 10, and at the volcano 12. Then they fall into a heap for a minute, and longer if a hero is standing close by.
 
 ## Controls
 
@@ -104,7 +115,8 @@ The game lowers its sharpness by itself when a device can't keep up.
 ## Where things are
 
 - `src/sim.js`: the rules. Speeds are in `TUNING`; each hero's A and B moves in `MOVES`; hearts, reach and timing are in `STATS`, and the swings in `COMBOS`.
-- `src/land.js`: the shape of the map, and where everything stands. No drawing.
+- `src/atlas.js`: how big the map is, and where each place lies on it. No drawing.
+- `src/land.js`: the shape of the map, and where everything stands. `src/town.js`: the castle town. No drawing.
 - `src/caves.js`: the tunnels and caverns below: where they run, how high they are, and the way through them. No drawing.
 - `src/island.js`: the owls' island: its shape, what stands on it, and the paths of the whirlwind and the balloon. `src/rides.js`: who rides them and when they leave. No drawing.
 - `src/input.js`: controllers and keyboard.
@@ -113,7 +125,7 @@ The game lowers its sharpness by itself when a device can't keep up.
 - `src/bodies.bin`: the finished bodies, so the game starts fast. After a change to `heroes.js` or `sculpt.js`, run `npm run bake`. A test fails if you forget. `src/bodies.js` reads the file.
 - `src/rockmonster.js`, `src/villagers.js`: monsters and villagers. The goblins, kobolds, gnomes and owls are simpler, dyed versions of the heroes' bodies.
 - `src/environment.js`, `src/props.js`, `src/effects.js`: the ground, trees, houses, light, weather, dust and sparks.
-- `src/underground.js`: draws the caves and the light in them. `src/dwellings.js`: goblin huts, kobold burrows, the gnomes' oak, crystals and cave openings. `src/owlery.js`: the floating rock and the owl houses. `src/skyride.js`: the whirlwind, the balloon and the clouds.
+- `src/underground.js`: draws the caves and the light in them. `src/dwellings.js`: goblin huts, kobold burrows, the gnomes' oak, crystals and cave openings. `src/masonry.js`: the castle, its wall and the town houses. `src/wilds.js`: cactuses, palms, the pyramid, ice and giant mushrooms. `src/owlery.js`: the floating rock and the owl houses. `src/skyride.js`: the whirlwind, the balloon and the clouds.
 - `src/minimap.js`: the small round map.
 - `src/pickups.js`: the things to gather.
 - `src/shots.js`: stones, magic balls and bombs in flight.

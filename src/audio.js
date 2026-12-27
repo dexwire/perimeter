@@ -18,6 +18,9 @@ const TUNES = {
   volcano: { notes: [0, 3, 5, 7, 10, 12, 15], bass: [0, 3, -2, 0], beat: 0.5, voice: 'string', rest: [4, 8] },
   crystal: { notes: [7, 11, 14, 16, 19, 23, 26, 28], bass: [0, 4, -3, 2], beat: 0.7, voice: 'bell', rest: [3, 6] },
   colony: { notes: [0, 3, 5, 7, 10, 12, 15, 17], bass: [0, 5, 3, 7], beat: 0.3, voice: 'string', rest: [2, 5] },
+  desert: { notes: [0, 1, 4, 5, 7, 8, 12, 13, 16], bass: [0, 5, 1, 0], beat: 0.38, voice: 'string', rest: [3, 6] },
+  icecave: { notes: [7, 9, 14, 16, 21, 23, 26, 28], bass: [4, 0, 9, 7], beat: 0.8, voice: 'bell', rest: [3, 7] },
+  shrooms: { notes: [2, 6, 7, 9, 13, 14, 18, 21], bass: [2, 7, 9, 2], beat: 0.44, voice: 'bell', rest: [2, 5] },
   sky: { notes: [4, 7, 9, 12, 14, 16, 19, 21, 24], bass: [5, 0, 9, 7], beat: 0.5, voice: 'bell', rest: [2, 5] },
 };
 
@@ -214,9 +217,13 @@ export function createAudio(button, land) {
         sound('splash', f, { gain: 0.3, pitch: 1.3, spread: 0.15 });
         continue;
       }
-      const { snow, volcano } = biomes(f.x, f.z);
+      const { snow, volcano, desert } = biomes(f.x, f.z);
       const below = buried(f), up = land.aloft(f.x, f.y, f.z);
-      const paved = up ? false : below || f.y > land.height(f.x, f.z) + 0.15 || Math.hypot(f.x - land.village.x, f.z - land.village.z) < 6;
+      const paved = up ? false : below || f.y > land.height(f.x, f.z) + 0.15 || Math.hypot(f.x - land.village.x, f.z - land.village.z) < 13;
+      if (desert > 0.5 && !paved && !up) {
+        sound('stepSnow', f, { gain: 0.6, pitch: 0.75, spread: 0.1, wet: 0 });
+        continue;
+      }
       sound(snow > 0.5 && !below && !up ? 'stepSnow' : (volcano > 0.5 && !up) || paved ? 'stepStone' : 'stepGrass', f, { gain: f.kind === 'villager' ? 0.5 : 1, spread: 0.1, wet: 0 });
     }
   }
@@ -235,20 +242,20 @@ export function createAudio(button, land) {
 
   let bird = 2, bubble = 1, drip = 1, settle = 0;
   function surroundings(dt, here) {
-    const below = here.crystal + here.colony + here.tunnel;
+    const below = here.crystal + here.colony + here.icecave + here.shrooms + here.tunnel;
     settle -= dt;
     if (settle <= 0) {
       settle = 0.25;
       let whirl = Infinity;
       if (land.ways) for (const f of listeners) if (!buried(f)) whirl = Math.min(whirl, f.ride?.kind === 'whirl' ? 0 : Math.hypot(f.x - land.ways.whirl[0].x, f.z - land.ways.whirl[0].z));
-      place('wind', (0.25 + 0.4 * here.forest + 0.35 * here.sky) * (1 - below) + 1.1 * Math.max(0, 1 - whirl / 22));
-      place('coldwind', here.snow);
+      place('wind', (0.25 + 0.4 * here.forest + 0.35 * here.sky + 0.3 * here.desert) * (1 - below) + 1.1 * Math.max(0, 1 - whirl / 22));
+      place('coldwind', here.snow + 0.3 * here.icecave);
       place('rumble', here.volcano + below * 0.3);
       let camp = Infinity;
       for (const c of land.camps) for (const f of listeners) if (Boolean(c.under) === buried(f)) camp = Math.min(camp, Math.hypot(f.x - c.x, f.z - c.z));
       place('fire', Math.max(0, 1 - camp / 9));
     }
-    const calm = 1 - here.snow - here.volcano - below;
+    const calm = 1 - here.snow - here.volcano - 0.8 * here.desert - below;
     drip -= dt * below;
     if (drip < 0) {
       drip = 0.8 + Math.random() * 3;
@@ -277,7 +284,7 @@ export function createAudio(button, land) {
     tune.heat = Math.max(0, tune.heat - dt / 6);
     tune.wait -= dt;
     if (tune.wait > 0) return;
-    const name = ['sky', 'snow', 'volcano', 'forest', 'crystal', 'colony'].find((b) => here[b] > 0.5) ?? 'village';
+    const name = ['sky', 'snow', 'volcano', 'desert', 'forest', 'crystal', 'colony', 'icecave', 'shrooms'].find((b) => here[b] > 0.5) ?? 'village';
     const { notes, bass, beat, voice, rest } = TUNES[name];
     const quiet = 1 - 0.65 * Math.min(1, tune.heat);
     if (tune.left === 0) {
@@ -327,10 +334,10 @@ export function createAudio(button, land) {
       listeners = fighters;
       if (ctx.state !== 'running') return;
       walk(world, dt);
-      const here = { forest: 0, snow: 0, volcano: 0, crystal: 0, colony: 0, tunnel: 0, sky: 0 }; // shares, 0 to 1
+      const here = { forest: 0, snow: 0, desert: 0, volcano: 0, crystal: 0, colony: 0, icecave: 0, shrooms: 0, tunnel: 0, sky: 0 }; // shares, 0 to 1
       for (const f of fighters) {
         const b = buried(f) ? land.caves.shares(f.x, f.z) : land.aloft(f.x, f.y, f.z) ? { sky: 1 } : biomes(f.x, f.z);
-        if (buried(f)) b.tunnel = Math.max(0, 1 - b.crystal - b.colony);
+        if (buried(f)) b.tunnel = Math.max(0, 1 - Object.values(b).reduce((sum, s) => sum + s, 0));
         for (const k in here) here[k] += (b[k] ?? 0) / fighters.length;
       }
       surroundings(dt, here);

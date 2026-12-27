@@ -457,7 +457,7 @@ test('every path can be walked from the village to its end', () => {
 });
 
 test('walking downhill keeps the feet on the ground', () => {
-  const p = createFighter('player', { x: 74, z: 8, y: real.height(74, 8), yaw: 0 });
+  const p = createFighter('player', { x: 25, z: 96, y: real.height(25, 96), yaw: 0 });
   for (let i = 0; i < 90; i++) {
     run([p], [{ y: -1 }], 1 / 60, real);
     if (i > 5) assert.ok(p.grounded);

@@ -57,6 +57,34 @@ Object.assign(MODELS, {
   },
 });
 
+// From the desert, the mushroom caverns and the ice
+Object.assign(MODELS, {
+  blossom: () => {
+    const kit = new Kit().add(ball(14, 10), '#4a8450', { at: [0, -0.28, 0], scale: [0.16, 0.14, 0.16], top: '#a0c878' });
+    for (let ring = 0; ring < 2; ring++) for (let i = 0; i < 8; i++) kit.add(plume(0.4), '#d82f6a', { at: [0, -0.18 + ring * 0.05, 0], rot: [1.05 - ring * 0.5, ((i + ring * 0.5) / 8) * Math.PI * 2, 0], order: 'YXZ', scale: [0.17, 0.4 - ring * 0.04, 0.3], top: '#ffa0c4', finish: 'cloth' });
+    return kit.add(ball(12, 8), '#ffd83c', { at: [0, 0, 0], scale: [0.09, 0.12, 0.09], finish: 'glow' });
+  },
+  snail: () => {
+    const kit = new Kit().add(limb([[0, -0.26, 0.36], [0, -0.24, 0.1], [0, -0.22, -0.2], [0, 0, -0.36]], [0.04, 0.1, 0.1, 0.09], 12), '#d8b088', { top: '#f8e0c0' });
+    // The shell: a coil that gets smaller towards the middle
+    for (let i = 0; i < 22; i++) {
+      const a = i * 0.52, r = 0.2 * 0.93 ** i;
+      kit.add(ball(12, 8), i % 4 < 2 ? '#2f9a8a' : '#7ae0c0', { at: [0, 0.06 + Math.sin(a) * r, 0.06 + Math.cos(a) * r], scale: [0.15 * 0.97 ** i, 0.11 * 0.95 ** i, 0.11 * 0.95 ** i], finish: 'gloss' });
+    }
+    for (const s of [-1, 1]) kit.add(limb([[s * 0.04, 0.04, -0.38], [s * 0.09, 0.2, -0.44]], [0.02, 0.012], 6), '#d8b088').add(ball(10, 8), '#ffffff', { at: [s * 0.09, 0.22, -0.44], scale: 0.05 }).add(ball(8, 6), '#2b2a24', { at: [s * 0.09, 0.225, -0.48], scale: 0.026 });
+    return kit;
+  },
+  fish: () => {
+    const kit = new Kit().add(ball(20, 14), '#2f8ad0', { scale: [0.13, 0.21, 0.36], top: '#b8f0ff', finish: 'gloss' });
+    for (const s of [-1, 1]) {
+      kit.add(plume(0.1), '#f08a3c', { at: [0, 0, 0.28], rot: [Math.PI / 2 - s * 0.55, 0, 0], scale: [0.12, 0.34, 0.3], top: '#ffd08a', finish: 'cloth' });
+      kit.add(plume(0.1), '#f08a3c', { at: [s * 0.11, -0.04, 0], rot: [0.9, 0, -s * 1.1], scale: [0.12, 0.2, 0.2], top: '#ffd08a', finish: 'cloth' });
+      kit.add(ball(10, 8), '#ffffff', { at: [s * 0.1, 0.05, -0.2], scale: 0.055 }).add(ball(8, 6), '#1f2a3a', { at: [s * 0.135, 0.05, -0.215], scale: 0.032 });
+    }
+    return kit.add(plume(0.1), '#f08a3c', { at: [0, 0.12, 0.05], rot: [0.7, 0, 0], scale: [0.14, 0.28, 0.2], top: '#ffd08a', finish: 'cloth' });
+  },
+});
+
 export function createPickups(scene, land) {
   const halo = new THREE.MeshBasicMaterial({ color: '#ffd760', transparent: true, opacity: 0.6, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
   const disc = new THREE.RingGeometry(0.42, 0.55, 32).rotateX(-Math.PI / 2);

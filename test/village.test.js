@@ -4,6 +4,8 @@ import { createLand, placeAt } from '../src/land.js';
 import { createWorld, createFighter, step } from '../src/sim.js';
 import { createQuests, gather, goalOf, payOf, stepQuests, talkTo, wordsOf } from '../src/quests.js';
 import { ITEMS } from '../src/cosmetics.js';
+import { WHIRL } from '../src/island.js';
+import { KEEP, WALL } from '../src/town.js';
 import { choose } from '../src/wallet.js';
 import { MUSIC_PITCH, RATE, SOUNDS, makeSound } from '../src/sounds.js';
 
@@ -81,9 +83,9 @@ test('things to gather lie in their own biome, apart from each other, and the ar
       assert.deepEqual(gather(quests, [hero], land), []);
       assert.equal(quest.items.length, quest.need);
       for (const { x, y, z } of quest.items) {
-        const below = quest.biome === 'crystal';
+        const below = ['crystal', 'icecave', 'shrooms'].includes(quest.biome);
         assert.equal(land.under(x, y, z), below);
-        assert.equal(placeAt(x, z, below ? land.caves : null) ?? 'meadow', quest.biome);
+        assert.equal(placeAt(x, z, below ? land.caves : null), quest.biome === 'meadow' ? 'hills' : quest.biome);
         assert.ok(!land.solid(x, y + 0.7, z, 0.5) && !land.lava(x, y, z));
       }
       const [a, b] = quest.items;
@@ -106,12 +108,12 @@ test('goblins, kobolds, gnomes and owls all have quests, and owls only want thin
   const count = {};
   for (const { giver, thing } of createQuests()) if (villagers[giver].folk === 'owl') assert.ok(thing);
   for (const { giver } of createQuests()) count[villagers[giver].folk] = (count[villagers[giver].folk] ?? 0) + 1;
-  assert.deepEqual(count, { goblin: 3, kobold: 3, gnome: 3, owl: 3 });
+  assert.deepEqual(count, { goblin: 5, kobold: 4, gnome: 5, owl: 4 });
 });
 
 test('the shopkeeper stays at the stall', () => {
   const world = createWorld(createLand());
-  const keeper = world.fighters.find((f) => f.spawn.stays);
+  const keeper = world.fighters.find((f) => f.spawn.shop);
   const { x, z } = keeper;
   for (let i = 0; i < 1200; i++) step(world, new Map(), 1 / 60);
   assert.ok(Math.hypot(keeper.x - x, keeper.z - z) < 1);
@@ -184,7 +186,7 @@ test('one talk is enough: the arrow leads to every last thing, and never up the 
         before = { x: f.x, z: f.z };
       }
       f.yaw = Math.atan2(f.x - goal.via.x, f.z - goal.via.z) + (aside-- > 0 ? 1.2 : 0);
-      assert.ok(Math.hypot(f.x + 10, f.z - 55) > 1.7 || f.y > 20, 'blown away');
+      assert.ok(Math.hypot(f.x - WHIRL.x, f.z - WHIRL.z) > WHIRL.r || f.y > 20, 'blown away');
       step(alone, new Map([[f, { x: 0, y: -1 }]]), 1 / 60);
     }
     assert.equal(quest.state, 'ready', `${thing}: ${quest.done} of ${quest.need}, stuck at ${f.x.toFixed()} ${f.y.toFixed()} ${f.z.toFixed()}`);
@@ -198,7 +200,7 @@ test('the arrow stays with the quest a hero took up', () => {
   const [near, far] = [quests.find((q) => q.biome === 'forest' && !q.thing), quests.find((q) => q.biome === 'volcano' && !q.thing)];
   talkTo(near);
   talkTo(far);
-  const f = createFighter('player', { x: -50, y: land.height(-50, 28), z: 28, yaw: 0 }, 0);
+  const f = createFighter('player', { x: -80, y: land.height(-80, -30), z: -30, yaw: 0 }, 0);
   assert.equal(goalOf(quests, f, world.fighters, land).quest, near);
   f.quest = far;
   assert.equal(goalOf(quests, f, world.fighters, land).quest, far);
@@ -207,8 +209,8 @@ test('the arrow stays with the quest a hero took up', () => {
 test('every hero gets onto the roofs with a drum, and can stand and walk there', () => {
   const land = createLand();
   const roofs = land.colliders.filter((c) => c.peak !== undefined && !c.under);
-  assert.equal(roofs.length, 11, 'six huts, the windmill and four owl houses');
-  for (const drum of land.drums) {
+  assert.equal(roofs.length, 19, 'eight houses in the town, six huts, the windmill and four owl houses');
+  for (const drum of land.drums.filter((d) => d.roof)) {
     const roof = roofs.reduce((a, b) => (Math.hypot(a.x - drum.x, a.z - drum.z) < Math.hypot(b.x - drum.x, b.z - drum.z) ? a : b));
     for (let hero = 0; hero < 4; hero++) {
       const yaw = Math.atan2(drum.x - roof.x, drum.z - roof.z);
@@ -252,5 +254,40 @@ test('a double jump is enough for a goblin roof, and nobody gets through its wal
     for (let t = 0; t < 200; t++) step(world, new Map([[f, { x: 0, y: Math.hypot(f.x - roof.x, f.z - roof.z) < 0.6 ? 0 : -1, jump: jumps && (t === 5 || t === 25) }]]), 1 / 60);
     assert.equal(f.y > roof.top, jumps);
     if (!jumps) assert.ok(Math.hypot(f.x - roof.x, f.z - roof.z) >= roof.r);
+  }
+});
+
+test('the drum beside the castle throws heroes onto its roof', () => {
+  const land = createLand();
+  const drum = land.drums.find((d) => !d.roof && Math.hypot(d.x - KEEP.x, d.z - KEEP.z) < 20);
+  for (let hero = 0; hero < 4; hero++) {
+    const f = createFighter('player', { x: drum.x, y: drum.y, z: drum.z, yaw: Math.PI / 2 }, hero);
+    const world = { fighters: [f], events: [], shots: [], balloon: null, land };
+    for (let t = 0; t < 200; t++) step(world, new Map([[f, { x: 0, y: f.x > 5.5 ? -1 : 0 }]]), 1 / 60);
+    assert.ok(f.grounded && Math.abs(f.y - KEEP.top) < 0.05, `hero ${hero} at ${f.x.toFixed(1)}, ${f.y.toFixed(1)}, ${f.z.toFixed(1)}`);
+  }
+});
+
+test('heroes can walk up to the king, and up the stairs onto the wall', () => {
+  const land = createLand();
+  const world = { fighters: [createFighter('player', land.spawns[1], 0)], events: [], shots: [], balloon: null, land };
+  const [f] = world.fighters;
+  const go = (x, z) => {
+    for (let t = 0; t < 900 && Math.hypot(x - f.x, z - f.z) > 0.6; t++) {
+      f.yaw = Math.atan2(f.x - x, f.z - z);
+      step(world, new Map([[f, { x: 0, y: -1 }]]), 1 / 60);
+    }
+    assert.ok(Math.hypot(x - f.x, z - f.z) <= 0.6, `stuck at ${f.x.toFixed(1)}, ${f.z.toFixed(1)}`);
+  };
+  go(3, 4); go(3, -14); go(0, -20); go(0, -27.4);
+  assert.ok(f.y > 0.2 && land.solid(f.x, KEEP.bottom + 0.3, f.z, 0.1), 'under the roof of the hall');
+  for (const stairs of land.props.filter((p) => p.kind === 'wallstairs')) {
+    const a = Math.atan2(stairs.z, stairs.x), at = (s) => [stairs.x - Math.sin(a) * s, stairs.z + Math.cos(a) * s];
+    const [x, z] = at(-6.3);
+    Object.assign(f, { x, z, y: 0 });
+    go(...at(4.2));
+    assert.ok(Math.abs(f.y - WALL.top) < 0.3, `on the stairs at ${f.y}`);
+    go(Math.cos(a + 0.12) * WALL.r, Math.sin(a + 0.12) * WALL.r);
+    assert.ok(Math.abs(f.y - WALL.top) < 0.05, `on the wall at ${f.y}`);
   }
 });

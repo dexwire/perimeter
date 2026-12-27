@@ -1,0 +1,102 @@
+// The castle town in the middle of the valley: the wall with its five gates, the castle, the houses, and who lives there.
+// Only where things are. No drawing: masonry.js has the models.
+
+/** Angles of the gates, in degrees from east over south: desert, volcano, hills, forest, snow. */
+const GATES = [-5, 90, 140, 208, 302];
+/** r: metres from the well. top: height of the walk. gate: half the width of a gate. */
+export const WALL = { r: 37, deep: 2.2, top: 4.6, gate: 3.4, arch: 3.9, tower: 2, step: 0.28, tread: 0.55, wide: 1.5 };
+/** The castle: its hall is open to the south. */
+export const KEEP = { x: 0, z: -25, w: 17, d: 12, thick: 1.2, arch: 2.7, bottom: 5.6, top: 6.5, tower: 1.9, back: { w: 7, d: 5, top: 13 }, dais: [[6, 3.4, 0.28], [4.4, 2.5, 0.56]] };
+
+const RAD = Math.PI / 180;
+const HOUSES = [-31, 22, 45, 67, 114, 164, 185, 233];
+
+/** People of the town, numbered after everyone else in land.js. See PEOPLE in villagers.js and the quests. */
+const PEOPLE = [
+  { x: 0, z: -27.6, y: 0.56, yaw: Math.PI, folk: 'gnome', stays: true }, // the king
+  { x: 6.2, z: -3.4, folk: 'goblin', roam: 1.5 }, // captain of the guard
+  { x: 13.6, z: 4.6, folk: 'kobold', roam: 1.5 }, // the trader
+  { x: -11, z: 11, folk: 'owl', roam: 3 }, // the scholar
+  { x: 10.6, z: -7, folk: 'gnome', roam: 1.5 }, // the cook
+  { x: -6.5, z: 14.5, folk: 'goblin', roam: 5 },
+  { x: 5.2, z: 31, yaw: Math.PI, folk: 'kobold', stays: true }, // guards at the south gate
+  { x: -5.2, z: 31, yaw: Math.PI, folk: 'goblin', stays: true },
+  { x: 24, z: -6.4, folk: 'gnome', roam: 4 },
+  { x: -23, z: -4, folk: 'kobold', roam: 5 },
+  { x: 17, z: 14, folk: 'owl', roam: 4 },
+  { x: -15.5, z: -11.5, folk: 'owl', roam: 3 },
+  { x: 8.5, z: 17, folk: 'kobold', roam: 5 },
+  { x: -4.8, z: -21.6, yaw: Math.PI, folk: 'owl', stays: true }, // at court
+];
+
+/**
+ * put(prop, collider): stands something on the ground, and returns the height there.
+ * Returns { houses, drum: beside the castle, people }.
+ */
+export function layTown(put, colliders) {
+  const { r, deep, top, gate, arch, tower } = WALL;
+
+  // The wall: straight pieces from gate to gate, with a tower on each side of every gate
+  const half = Math.asin(gate / r), long = r * 2;
+  GATES.forEach((from, i) => {
+    const a = from * RAD + half, b = (GATES[i + 1] ?? GATES[0] + 360) * RAD - half;
+    const count = Math.ceil(((b - a) * r) / 6.6), turn = (b - a) / count;
+    const w = long * Math.sin(turn / 2);
+    for (let k = 0; k < count; k++) {
+      const m = a + turn * (k + 0.5), out = r * Math.cos(turn / 2);
+      const x = Math.cos(m) * out, z = Math.sin(m) * out, yaw = Math.PI / 2 - m;
+      put({ kind: 'castlewall', x, z, yaw, w: Number((w + 0.5).toFixed(2)), seed: k % 2 }, { w: w + 0.5, d: deep, yaw, tall: top });
+      // The battlements, on the outside
+      const edge = out + deep / 2 - 0.2;
+      colliders.push({ x: Math.cos(m) * edge, z: Math.sin(m) * edge, w: w + 0.5, d: 0.4, yaw, top: top + 1, bottom: top - 0.5, thin: true });
+      if (k !== Math.floor(count / 2) || i % 2) continue;
+      // Stairs up to the walk, along the inside
+      const steps = Math.ceil(top / WALL.step), inner = out - deep / 2 - WALL.wide / 2;
+      const along = { x: -Math.sin(m), z: Math.cos(m) };
+      put({ kind: 'wallstairs', x: Math.cos(m) * inner, z: Math.sin(m) * inner, yaw });
+      for (let s = 0; s < steps; s++) {
+        const at = (s - (steps - 1) / 2) * WALL.tread, up = ((s + 1) * top) / steps;
+        colliders.push({ x: Math.cos(m) * inner + along.x * at, z: Math.sin(m) * inner + along.z * at, w: WALL.tread, d: WALL.wide, yaw, top: up, thin: true });
+      }
+    }
+    const g = from * RAD, yaw = Math.PI / 2 - g, x = Math.cos(g) * r, z = Math.sin(g) * r;
+    put({ kind: 'gatehouse', x, z, yaw, seed: i });
+    colliders.push({ x, z, w: gate * 2 + 1, d: deep, yaw, top, bottom: arch, thin: true });
+    for (const side of [-1, 1]) {
+      const out = r + 2.4, aside = (gate + tower + 0.2) * side;
+      colliders.push({ x: Math.cos(g) * out - Math.sin(g) * aside, z: Math.sin(g) * out + Math.cos(g) * aside, r: tower, top: 9 });
+    }
+  });
+
+  // The castle. Walls around an open hall, with a roof to walk on
+  const { x, z, w, d, thick, bottom, back } = KEEP;
+  put({ kind: 'castle', x, z, yaw: 0 });
+  const wall = (dx, dz, sx, sz, more = {}) => colliders.push({ x: x + dx, z: z + dz, w: sx, d: sz, top: KEEP.top, ...more });
+  wall(0, -(d - thick) / 2, w, thick);
+  for (const s of [-1, 1]) {
+    wall((s * (w - thick)) / 2, 0, thick, d);
+    const front = w / 2 - KEEP.arch;
+    wall(s * (KEEP.arch + front / 2), (d - thick) / 2, front, thick);
+    for (const e of [-1, 1]) colliders.push({ x: x + (s * w) / 2, z: z + (e * d) / 2, r: KEEP.tower, top: 10.5 });
+  }
+  wall(0, 0, w, d, { bottom });
+  wall(0, -(d - back.d) / 2, back.w, back.d, { bottom, top: back.top });
+  for (const [sx, sz, up] of KEEP.dais) wall(0, -d / 2 + thick + sz / 2, sx, sz, { top: up });
+  wall(0, -d / 2 + thick + 0.5, 1.3, 0.8, { top: 2.4 }); // the throne
+
+  const houses = HOUSES.map((degrees, i) => {
+    const a = degrees * RAD, out = 26.5;
+    const house = { kind: 'cottage', x: Math.cos(a) * out, z: Math.sin(a) * out, yaw: Math.atan2(Math.cos(a), Math.sin(a)), scale: 1 + (i % 3) * 0.08, seed: i % 4 };
+    put(house, { r: 2.6 * house.scale, roof: [2.6 * house.scale, 5.2 * house.scale] });
+    return house;
+  });
+
+  // The market. The first stall is the shop.
+  for (const [sx, sz, yaw, seed] of [[-8.5, -8, 0.8, 0], [8.5, -9.5, -0.7, 1], [15.5, 7, -2.1, 2], [-16.5, 3.5, 1.7, 3]]) put({ kind: 'stall', x: sx, z: sz, yaw, seed }, { w: 3, d: 1.5, yaw, tall: 1.05 });
+  for (const [bx, bz, s] of [[13.2, 9.8, 1], [14, 10.8, 0.8], [-17.8, 6.2, 0.9], [-11.5, -10.4, 0.9], [20.6, -9.6, 1], [21.5, -8.9, 0.75], [-28.6, 9, 0.9]]) put({ kind: 'barrel', x: bx, z: bz, scale: s }, { r: 0.45 * s, tall: s });
+  for (const [lx, lz] of [[-6, 6], [6, 6], [-6, -4.5], [4.5, -9], [-19, 8], [19.5, 2], [-4.4, 21], [4.4, 21], [-20, -14], [16, -19]]) put({ kind: 'lantern', x: lx, z: lz, yaw: 0 }, { r: 0.18 });
+  for (const s of [-1, 1]) for (const bz of [-12.5, -16.5]) put({ kind: 'banner', x: s * 4.2, z: bz, yaw: 0, seed: bz < -15 ? 1 : 0 }, { r: 0.18 });
+  for (const [tx, tz, s] of [[-10.5, -17.5, 0.7], [12.5, -17, 0.72], [-22, 13, 0.75], [10.5, 26, 0.72], [-11, 28.5, 0.7], [29.8, 2.6, 0.7]]) put({ kind: 'tree', x: tx, z: tz, scale: s, seed: Math.abs(Math.round(tx)) % 4 }, { r: 0.35 * s });
+
+  return { houses, drum: { x: 12.6, z: -23.5, speed: 19.5 }, people: PEOPLE.map((p, i) => ({ yaw: i * 1.9, ...p })) };
+}

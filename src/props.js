@@ -5,6 +5,8 @@ import { Kit, ball, boulder, box, brick, cone, limb, plume, ring, rod } from './
 import { noise, random } from './noise.js';
 import { hatKit } from './cosmetics.js';
 import { DWELLINGS } from './dwellings.js';
+import { MASONRY } from './masonry.js';
+import { WILDS } from './wilds.js';
 import { OWLERY } from './owlery.js';
 import { WELL } from './land.js';
 
@@ -123,7 +125,7 @@ function ice({ seed }) {
 }
 
 function rockPile({ seed, look }) {
-  const [stone, cover, from] = { moss: ['#8a857b', MOSS, 0.6], snow: ['#8793a3', SNOW, 0.35], volcano: ['#3f383b', new THREE.Color('#5f5254'), 0.75] }[look];
+  const [stone, cover, from] = { moss: ['#8a857b', MOSS, 0.6], snow: ['#8793a3', SNOW, 0.35], volcano: ['#3f383b', new THREE.Color('#5f5254'), 0.75], desert: ['#b5794a', new THREE.Color('#e4c48a'), 0.6] }[look];
   return new Kit()
     .add(boulder(seed * 9 + 2, 2, 0.45), stone, { at: [0, 0.15, 0], scale: [1, 0.72, 1], finish: 'stone', paint: covered(cover, from) })
     .add(boulder(seed * 9 + 5, 1, 0.4), stone, { at: [0.85, 0, 0.3], scale: 0.38, finish: 'stone', paint: covered(cover, from) });
@@ -256,7 +258,7 @@ function stall({ seed }) {
   const kit = new Kit().add(box(), TIMBER_LIGHT, { at: [0, 0.98, 0], scale: [3, 0.12, 1.5], top: '#b58a5c' });
   kit.add(box(), TIMBER, { at: [0, 0.48, 0], scale: [2.8, 0.95, 1.3] });
   for (const x of [-1.4, 1.4]) for (const z of [-0.65, 0.65]) kit.add(rod(0.06, 0.06, 2.8, 7), TIMBER, { at: [x, 1.4, z] });
-  const cloth = seed ? ['#4c8fa8', '#f3ead2'] : ['#7a4f9a', '#f2c14e'];
+  const cloth = [['#7a4f9a', '#f2c14e'], ['#4c8fa8', '#f3ead2'], ['#4f8a4a', '#f3ead2'], ['#c4503a', '#f3ead2']][seed];
   for (let i = 0; i < 8; i++) {
     const x = -1.58 + (i + 0.5) * 0.395;
     kit.add(box(), cloth[i % 2], { at: [x, 2.85, 0], rot: [-0.16, 0, 0], scale: [0.395, 0.05, 1.9] });
@@ -269,6 +271,23 @@ function stall({ seed }) {
       kit.add(rod(0.03, 0.03, 0.4, 6), TIMBER, { at: [x, 1.2, 0] }).add(ball(12, 8), '#e6cfa8', { at: [x, 1.42, 0], scale: [0.13, 0.12, 0.13] });
       kit.include(hatKit(name), { at: [x, 1.48, 0], scale: 0.145 });
     });
+    return kit;
+  }
+  if (seed === 2) {
+    // Fruit in crates
+    ['#d8362c', '#f0a02c', '#8fb83c', '#7a3a8a'].forEach((color, k) => {
+      const x = -1.08 + k * 0.72;
+      kit.add(box(), TIMBER, { at: [x, 1.1, 0], scale: [0.64, 0.16, 1.1], top: TIMBER_LIGHT });
+      for (let i = 0; i < 15; i++) kit.add(ball(9, 7), color, { at: [x - 0.2 + (i % 3) * 0.2, 1.23 + (i % 2) * 0.04, -0.42 + Math.floor(i / 3) * 0.21], scale: 0.11, top: '#fff0c0' });
+    });
+    return kit;
+  }
+  if (seed === 3) {
+    // Pots and bottles
+    for (let i = 0; i < 12; i++) {
+      const x = -1.2 + (i % 6) * 0.48, z = i < 6 ? -0.3 : 0.3, color = ['#c4703c', '#3f8ab8', '#4fa86a', '#b83a7a'][i % 4];
+      kit.add(limb([[x, 1.04, z], [x, 1.22, z], [x, 1.4, z], [x, 1.55, z]], [0.1, 0.17, 0.08, 0.09], 12), color, { top: '#ffe8c8', finish: 'gloss' });
+    }
     return kit;
   }
   for (let i = 0; i < 26; i++) {
@@ -310,4 +329,4 @@ function campfire() {
   return kit;
 }
 
-export const PROPS = { oak, tree, pine, snowpine: pine, deadtree, basalt, ice, boulder: rockPile, log, mushroom, bush, ruin, windmill, well, stall, barrel, lantern, fence, campfire, ...DWELLINGS, ...OWLERY };
+export const PROPS = { oak, tree, pine, snowpine: pine, deadtree, basalt, ice, boulder: rockPile, log, mushroom, bush, ruin, windmill, well, stall, barrel, lantern, fence, campfire, ...DWELLINGS, ...OWLERY, ...MASONRY, ...WILDS };

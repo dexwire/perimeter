@@ -2,40 +2,65 @@
 // Seen from above, no two of them cross, so every spot has at most one floor and one ceiling below the ground.
 import { mix, noise, smooth } from './noise.js';
 
-// r: half the width. h: height in the middle. y: the floor.
+// r: half the width. h: height in the middle. y: the floor. kind: how it looks. zone: the section of the map, see zones.js.
 export const ROOMS = [
-  { name: 'crystal', x: 63, z: -51, r: 16, y: -10, h: 12 },
-  { name: 'colony', x: 36, z: -24, r: 9.5, y: -4.5, h: 6.2 },
+  // Below the desert: the kobolds and their neighbours
+  { name: 'crystal', kind: 'crystal', zone: 'crystal', x: 98, z: -44, r: 22, y: -12, h: 13 },
+  { name: 'colony', kind: 'colony', zone: 'crystal', x: 128, z: 6, r: 15, y: -7, h: 8 },
+  { name: 'mine', kind: 'colony', zone: 'crystal', x: 150, z: -34, r: 11, y: -9, h: 7 },
+  // Below Frostpeak
+  { name: 'icecave', kind: 'icecave', zone: 'icecave', x: 16, z: -116, r: 22, y: -2, h: 14 },
+  { name: 'gallery', kind: 'icecave', zone: 'icecave', x: -30, z: -144, r: 13, y: 2, h: 9 },
+  // Below the forest
+  { name: 'shrooms', kind: 'shrooms', zone: 'shrooms', x: -112, z: -62, r: 22, y: -10, h: 12 },
+  { name: 'grove', kind: 'shrooms', zone: 'shrooms', x: -152, z: -34, r: 12, y: -8, h: 8 },
 ];
+export const KINDS = [...new Set(ROOMS.map((r) => r.kind))];
+const ZONES = [...new Set(ROOMS.map((r) => r.zone))];
 // x, z: the middle of the opening. dx, dz: the way in.
 const opening = (x, z, tx, tz, r) => { const l = Math.hypot(tx - x, tz - z); return { x, z, dx: (tx - x) / l, dz: (tz - z) / l, r }; };
 export const MOUTHS = [
-  { ...opening(31, -44, 38, -52, 2.9), look: 'snow' },
-  { ...opening(78, -13, 80.5, -23, 2.9), look: 'volcano' },
-  { ...opening(20, -21, 28, -23, 1.75), look: 'kobold' },
-  { ...opening(38, -5, 37, -15, 1.75), look: 'kobold' },
+  { ...opening(22, -76, 19, -87, 2.9), look: 'snow', zone: 'icecave' },
+  { ...opening(84, 8, 86, -4, 2.9), look: 'desert', zone: 'crystal' },
+  { ...opening(104, 32, 111, 23, 1.75), look: 'kobold', zone: 'crystal' },
+  { ...opening(154, 28, 147, 19, 1.75), look: 'kobold', zone: 'crystal' },
+  { ...opening(-54, -122, -45, -128, 2.9), look: 'snow', zone: 'icecave' },
+  { ...opening(-68, -42, -80, -43, 2.9), look: 'forest', zone: 'shrooms' },
+  { ...opening(-138, -6, -145, -16, 2.9), look: 'forest', zone: 'shrooms' },
 ];
 // from and to: number of a mouth, or the name of a room. Heights in between are spread evenly.
 const TUNNELS = [
-  { from: 0, to: 'crystal', r: 2.9, h: 5.2, via: [[38, -52], [44, -56]] },
-  { from: 1, to: 'crystal', r: 2.9, h: 5.2, via: [[80.5, -23], [77, -32], [71, -38]] },
-  { from: 2, to: 'colony', r: 1.75, h: 3.1, via: [[25, -23.5]] },
-  { from: 3, to: 'colony', r: 1.75, h: 3.1, via: [[37, -12]] },
-  { from: 'colony', to: 'crystal', r: 2.1, h: 3.8, via: [[45, -28], [51, -33], [53, -39]] },
+  { from: 0, to: 'icecave', r: 2.9, h: 5.2, via: [[19, -87]] },
+  { from: 1, to: 'crystal', r: 2.9, h: 5.2, via: [[86, -4], [79, -17]] },
+  { from: 2, to: 'colony', r: 1.75, h: 3.1, via: [[111, 23]] },
+  { from: 3, to: 'colony', r: 1.75, h: 3.1, via: [[147, 19]] },
+  { from: 4, to: 'gallery', r: 2.9, h: 5.2, via: [[-45, -128]] },
+  { from: 5, to: 'shrooms', r: 2.9, h: 5.2, via: [[-80, -43], [-90, -50]] },
+  { from: 6, to: 'grove', r: 2.9, h: 5.2, via: [[-145, -16]] },
+  { from: 'colony', to: 'crystal', r: 2.1, h: 3.8, via: [[120, -14], [115, -26]] },
+  { from: 'colony', to: 'mine', r: 2.1, h: 3.8, via: [[141, -9], [148, -19]] },
+  { from: 'mine', to: 'crystal', r: 2.1, h: 3.8, via: [[134, -42], [124, -40]] },
+  { from: 'gallery', to: 'icecave', r: 2.9, h: 5, via: [[-14, -138], [-4, -130]] },
+  { from: 'grove', to: 'shrooms', r: 2.9, h: 5, via: [[-140, -46]] },
+  // The long way from the ice to the crystals
+  { from: 'icecave', to: 'crystal', r: 2.9, h: 5, via: [[42, -106], [66, -90], [80, -68]], door: 1 },
 ];
 
 const STEP = 0.5;
-const BOX = { x0: 8, x1: 96, z0: -78, z1: 8 };
+const BOX = { x0: -186, x1: 186, z0: -176, z1: 48 };
 const ROOF = 1.2; // least thickness of the ground over a ceiling
+const REACH = 14; // metres around the caves that matter
 const NOWHERE = { d: 99, floor: 0, ceil: 0, roofed: false, inside: 0 };
 
 /** surface(x, z): the height of the hills before the caves are dug. */
 export function createCaves(surface) {
   const mouths = MOUTHS.map((m) => ({ ...m, y: surface(m.x - m.dx * 4, m.z - m.dz * 4) }));
+  const roomOf = (name) => ROOMS.find((r) => r.name === name);
+  const doors = []; // where one section of the map ends and another begins, in the middle of a tunnel
   const roads = TUNNELS.map((t) => {
     const end = (e, towards) => {
       if (typeof e === 'number') return { x: mouths[e].x, z: mouths[e].z, y: mouths[e].y };
-      const room = ROOMS.find((r) => r.name === e);
+      const room = roomOf(e);
       const l = Math.hypot(towards[0] - room.x, towards[1] - room.z);
       const k = (room.r - 3) / l; // flat from the edge of the room on
       return { x: mix(room.x, towards[0], k), z: mix(room.z, towards[1], k), y: room.y };
@@ -45,30 +70,53 @@ export function createCaves(surface) {
     points.forEach((p, i) => { along += i ? Math.hypot(p.x - points[i - 1].x, p.z - points[i - 1].z) : 0; p.s = along; });
     const flat = typeof t.from === 'number' ? 2 : 0; // level just inside an opening
     for (const p of points) p.y = mix(points[0].y, points.at(-1).y, Math.max(0, (p.s - flat) / (along - flat)));
+    const zone = ZONES.indexOf(roomOf(t.to).zone);
+    const before = typeof t.from === 'number' ? zone : ZONES.indexOf(roomOf(t.from).zone);
+    if (t.door !== undefined) {
+      const a = points[t.door], b = points[t.door + 1], l = Math.hypot(b.x - a.x, b.z - a.z);
+      doors.push({ x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, y: (a.y + b.y) / 2, dx: (b.x - a.x) / l, dz: (b.z - a.z) / l, r: t.r, between: [ZONES[before], ZONES[zone]] });
+    }
     // Runs on into the open air, so the ground in front is level with it.
     if (typeof t.from === 'number') {
       const m = mouths[t.from];
       points.unshift({ x: m.x - m.dx * 4.5, z: m.z - m.dz * 4.5, y: m.y });
     }
-    return { ...t, points };
+    return { ...t, points, zones: [before, zone] };
   });
 
   const nx = (BOX.x1 - BOX.x0) / STEP + 1, nz = (BOX.z1 - BOX.z0) / STEP + 1;
   const edge = new Float32Array(nx * nz).fill(99), floors = new Float32Array(nx * nz), ceils = new Float32Array(nx * nz), depth = new Float32Array(nx * nz);
-  for (let j = 0; j < nz; j++) {
-    for (let i = 0; i < nx; i++) {
+  const zoned = new Uint8Array(nx * nz);
+  const toRoad = (t, x, z) => {
+    let best = Infinity;
+    for (let k = 1; k < t.points.length; k++) {
+      const a = t.points[k - 1], b = t.points[k], vx = b.x - a.x, vz = b.z - a.z;
+      const u = Math.min(1, Math.max(0, ((x - a.x) * vx + (z - a.z) * vz) / (vx * vx + vz * vz)));
+      best = Math.min(best, Math.hypot(x - a.x - vx * u, z - a.z - vz * u));
+    }
+    return best;
+  };
+  // The map is looked over in blocks, each with only the rooms and tunnels close to it. Most have none.
+  const BLOCK = 16;
+  for (let bj = 0; bj < nz; bj += BLOCK) for (let bi = 0; bi < nx; bi += BLOCK) {
+    const mx = BOX.x0 + (bi + BLOCK / 2) * STEP, mz = BOX.z0 + (bj + BLOCK / 2) * STEP;
+    const far = REACH + 10 + BLOCK * STEP;
+    const rooms = ROOMS.filter((c) => Math.hypot(mx - c.x, mz - c.z) - c.r < far);
+    const tunnels = roads.filter((t) => toRoad(t, mx, mz) - t.r < far);
+    if (rooms.length + tunnels.length === 0) continue;
+    for (let j = bj; j < Math.min(nz, bj + BLOCK); j++) for (let i = bi; i < Math.min(nx, bi + BLOCK); i++) {
       const x = BOX.x0 + i * STEP, z = BOX.z0 + j * STEP;
       let d = 99, sum = 0, y = 0, h = 0, r = 0;
-      let least = 99, mouth; // the opening of the closest tunnel, if it has one
-      const add = (e, fy, fh, fr, from) => {
-        if (e < least) { least = e; mouth = mouths[from]; }
+      let least = 99, mouth, zone = 0; // the opening of the closest tunnel, if it has one
+      const add = (e, fy, fh, fr, from, section) => {
+        if (e < least) { least = e; mouth = mouths[from]; zone = section; }
         const k = Math.max(3 - Math.abs(d - e), 0) / 3;
         d = Math.min(d, e) - k * k * 0.75 * (d < 90 ? 1 : 0);
         const w = Math.exp(-Math.max(-20, Math.min(20, e)) * 1.3);
         sum += w; y += fy * w; h += fh * w; r += fr * w;
       };
-      for (const c of ROOMS) add(Math.hypot(x - c.x, z - c.z) - c.r + (noise(x * 0.16 + 9, z * 0.16 + 200) - 0.5) * 3.4, c.y, c.h, c.r);
-      for (const t of roads) {
+      for (const c of rooms) add(Math.hypot(x - c.x, z - c.z) - c.r + (noise(x * 0.16 + 90, z * 0.16 + 200) - 0.5) * 3.4, c.y, c.h, c.r, undefined, ZONES.indexOf(c.zone));
+      for (const t of tunnels) {
         // Heights of all parts of the tunnel count, the close ones most. So there is no step on the inside of a bend.
         let best = Infinity, by = 0, all = 0;
         for (let k = 1; k < t.points.length; k++) {
@@ -77,14 +125,20 @@ export function createCaves(surface) {
           const u = Math.min(1, Math.max(0, ((x - a.x) * vx + (z - a.z) * vz) / (vx * vx + vz * vz)));
           const e = Math.hypot(x - a.x - vx * u, z - a.z - vz * u);
           best = Math.min(best, e);
-          const w = Math.exp(-2.2 * e);
+          const w = Math.exp(-2.2 * Math.min(e, 60));
           all += w; by += w * mix(a.y, b.y, u);
         }
-        add(best - t.r + (noise(x * 0.4 + 50, z * 0.4 + 250) - 0.5) * t.r * 0.16, by / all, t.h, t.r, t.from);
+        let section = t.zones[1];
+        if (t.zones[0] !== section) {
+          const door = doors.find((o) => o.between[0] === ZONES[t.zones[0]] && o.between[1] === ZONES[section]);
+          if ((x - door.x) * door.dx + (z - door.z) * door.dz < 0) section = t.zones[0];
+        }
+        add(best - t.r + (noise(x * 0.4 + 100, z * 0.4 + 250) - 0.5) * t.r * 0.16, by / all, t.h, t.r, t.from, section);
       }
-      if (d > 14) continue;
+      if (d > REACH) continue;
       const k = j * nx + i;
       edge[k] = d;
+      zoned[k] = zone;
       floors[k] = y / sum;
       h /= sum; r /= sum;
       const to = Math.min(1, Math.max(0, -d / Math.min(r, h)));
@@ -147,10 +201,8 @@ export function createCaves(surface) {
     });
     return best;
   };
-  /** The next corner on the way from one spot below to another. */
-  function next(from, to) {
-    if (open(from, to)) return to;
-    const start = closest(from), goal = closest(to);
+  // From every corner to every other: how far it is, and which one comes next. Two caves that are not joined are Infinity apart.
+  const ways = nodes.map((_, goal) => {
     const far = nodes.map(() => Infinity), after = nodes.map(() => null), left = new Set(nodes.keys());
     far[goal] = 0; // from the goal back, so every corner knows what comes after it
     while (left.size) {
@@ -162,6 +214,20 @@ export function createCaves(surface) {
         if (l < far[b]) { far[b] = l; after[b] = a; }
       }
     }
+    return { far, after };
+  });
+  /** Metres from one spot below to another. Infinity between caves that are not joined. */
+  function far(from, to) {
+    const a = closest(from), b = closest(to), way = ways[b].far[a];
+    if (way === Infinity) return way;
+    const straight = Math.hypot(from.x - to.x, from.z - to.z);
+    if (a === b || open(from, to)) return straight;
+    return Math.max(straight, way + Math.hypot(nodes[a].x - from.x, nodes[a].z - from.z) + Math.hypot(nodes[b].x - to.x, nodes[b].z - to.z));
+  }
+  /** The next corner on the way from one spot below to another. */
+  function next(from, to) {
+    if (open(from, to)) return to;
+    const start = closest(from), { after } = ways[closest(to)];
     let at = start;
     while (after[at] !== null && open(from, nodes[after[at]])) at = after[at];
     return Math.hypot(nodes[at].x - from.x, nodes[at].z - from.z) < 2 && after[at] !== null ? nodes[after[at]] : nodes[at];
@@ -186,7 +252,9 @@ export function createCaves(surface) {
   });
 
   return {
-    mouths, rooms: ROOMS, roads, lamps, sample, away, next, box: BOX,
+    mouths, rooms: ROOMS, doors, roads, lamps, sample, away, next, far, box: BOX,
+    /** The section of the map that a spot below belongs to. */
+    zoneAt: (x, z) => ZONES[zoned[Math.round((z - BOX.z0) / STEP) * nx + Math.round((x - BOX.x0) / STEP)] ?? 0],
     /** True for a point between the floor and the ceiling. Nothing on the hills ever is. */
     holds(x, y, z) {
       const c = sample(x, z);
@@ -195,15 +263,16 @@ export function createCaves(surface) {
     /** The height of the hills once the caves are dug: level in front of the openings, thick enough everywhere else. */
     cover(x, z, h) {
       const c = sample(x, z);
-      if (c.d > 14) return h;
-      if (!c.roofed) return mix(c.floor, h, smooth(0, 5, c.d));
+      if (c.d > REACH) return h;
+      if (!c.roofed) return mix(c.floor, h, smooth(0, 12, c.d));
       const roof = c.ceil + ROOF - Math.max(0, c.d - 1) * 1.05;
       return Math.max(h, roof);
     },
-    /** The biome of a spot below: how much crystal cavern and how much colony. The rest is plain tunnel. */
+    /** The biome of a spot below: how much it belongs to each kind of room. The rest is plain tunnel. */
     shares(x, z) {
-      const near = (room) => smooth(room.r + 5, room.r - 3, Math.hypot(x - room.x, z - room.z));
-      return { crystal: near(ROOMS[0]), colony: near(ROOMS[1]) };
+      const share = Object.fromEntries(KINDS.map((kind) => [kind, 0]));
+      for (const c of ROOMS) share[c.kind] = Math.max(share[c.kind], smooth(c.r + 5, c.r - 3, Math.hypot(x - c.x, z - c.z)));
+      return share;
     },
   };
 }

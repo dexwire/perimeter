@@ -1,7 +1,7 @@
 // The caves, the kobold colony and the gnomes' oak: can heroes get everywhere, and do monsters stay where they belong?
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createLand, OAK_FORT, placeAt } from '../src/land.js';
+import { createLand, OAK_FORT, PLACES, placeAt } from '../src/land.js';
 import { createQuests, goalOf } from '../src/quests.js';
 import { createFighter, createWorld, step } from '../src/sim.js';
 
@@ -38,13 +38,13 @@ test('every tunnel can be walked, in and out', () => {
   }
 });
 
-test('the way from the snow to the volcano leads through the crystal cavern', () => {
-  const [snow, volcano] = caves.mouths;
-  assert.deepEqual([snow.look, volcano.look], ['snow', 'volcano']);
+test('the way from the snow to the desert leads through the ice and the crystal cavern', () => {
+  const [snow, desert] = caves.mouths;
+  assert.deepEqual([snow.look, desert.look], ['snow', 'desert']);
   const p = hero(snow.x, snow.z, snow.y);
-  const goal = { x: volcano.x, y: volcano.y, z: volcano.z };
+  const goal = { x: desert.x, y: desert.y, z: desert.z };
   const been = walk(p, (f) => (Math.hypot(goal.x - f.x, goal.z - f.z) < 2 ? null : caves.next(f, goal)));
-  assert.ok(been.some((b) => b.place === 'crystal'));
+  assert.ok(been.some((b) => b.place === 'icecave') && been.some((b) => b.place === 'crystal'));
   assert.ok(been.every((b) => b.under));
 });
 
@@ -98,7 +98,7 @@ test('the arrow leads up the stairs to the gnomes who pay', () => {
     const giver = world.fighters.filter((f) => f.kind === 'villager')[quest.giver];
     if (giver.spawn.folk !== 'gnome') continue;
     quest.state = 'ready';
-    for (const [x, z] of [[-52, 24], [-75, 50], [-50, 45], [-66.5, 38]]) walk(hero(x, z), (f) => { const goal = goalOf([quest], f, world.fighters, land); return goal.dist < 2 && Math.abs(goal.y - f.y) < 1 ? null : goal.via; });
+    for (const [x, z] of [[10, -18], [-13, 8], [12, 3], [-4.5, -4]]) walk(hero(PLACES.treehouse.x + x, PLACES.treehouse.z + z), (f) => { const goal = goalOf([quest], f, world.fighters, land); return goal.dist < 2 && Math.abs(goal.y - f.y) < 1 ? null : goal.via; });
   }
 });
 
@@ -109,9 +109,11 @@ test('the arrow leads to the crystal monsters and back to the kobold who pays', 
   const giver = world.fighters.filter((f) => f.kind === 'villager')[quest.giver];
   assert.ok(land.under(giver.x, giver.y, giver.z));
   quest.state = 'active';
-  for (const mouth of caves.mouths) {
+  const doors = caves.mouths.filter((m) => m.zone === 'crystal');
+  for (const mouth of doors) {
     const p = hero(mouth.x - mouth.dx * 12, mouth.z - mouth.dz * 12);
-    assert.deepEqual(goalOf(quests, p, world.fighters, land).beam, { x: mouth.x - mouth.dx * 4.5, y: mouth.y, z: mouth.z - mouth.dz * 4.5 });
+    const { beam } = goalOf(quests, p, world.fighters, land);
+    assert.ok(doors.some((m) => Math.hypot(m.x - m.dx * 4.5 - beam.x, m.z - m.dz * 4.5 - beam.z) < 0.01));
     const guided = (near) => (f) => { const goal = goalOf(quests, f, world.fighters, land); return near(f, goal) ? null : goal.via; };
     walk(p, guided((f, goal) => Math.hypot(goal.x - f.x, goal.z - f.z) < 4));
     assert.equal(placeAt(p.x, p.z, caves), 'crystal');
@@ -133,10 +135,32 @@ test('monsters of the crystal cavern stay out of the colony', () => {
   const colony = caves.rooms.find((r) => r.name === 'colony');
   const p = hero(colony.x, colony.z, colony.y);
   world.fighters.push(p);
-  for (const f of world.fighters) if (f.biome === 'crystal') Object.assign(f, { taunter: p, taunt: 99, x: 50 + Math.random(), z: -31 - Math.random(), y: -7 });
+  for (const f of world.fighters) if (f.biome === 'crystal') Object.assign(f, { taunter: p, taunt: 99, x: 115 + Math.random(), z: -26 - Math.random(), y: -10 });
   for (let t = 0; t < 60 * 20; t++) {
     step(world, new Map(), 1 / 60);
     for (const f of world.fighters) if (f.kind === 'rock') assert.ok(!land.safe(f.x, f.y, f.z), f.biome);
   }
   assert.equal(p.hearts, p.stats.hearts);
+});
+
+test('from one cave to another that it is not joined to, the arrow leads out and in again', () => {
+  const world = createWorld(land);
+  const quest = createQuests(() => 0).find((q) => q.biome === 'shrooms' && !q.thing);
+  quest.state = 'active';
+  const { x, y, z } = caves.rooms.find((r) => r.name === 'gallery');
+  const been = walk(hero(x, z, y), (f) => { const goal = goalOf([quest], f, world.fighters, land); return Math.hypot(goal.x - f.x, goal.z - f.z) < 4 ? null : goal.via; });
+  assert.ok(been.some((b) => !b.under));
+  assert.equal(been.at(-1).place, 'shrooms');
+});
+
+test('the flat mushrooms below the forest throw heroes up, and down they come again', () => {
+  const caps = land.drums.filter((d) => land.under(d.x, d.y, d.z));
+  assert.ok(caps.length >= 4);
+  for (const cap of caps) {
+    const p = hero(cap.x, cap.z, cap.y);
+    const world = { fighters: [p], events: [], shots: [], balloon: null, land };
+    let top = p.y;
+    for (let t = 0; t < 60; t++) { step(world, new Map(), 1 / 60); top = Math.max(top, p.y); }
+    assert.ok(top > cap.y + 2.5 && land.under(p.x, p.y, p.z));
+  }
 });

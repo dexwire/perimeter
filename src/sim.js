@@ -98,7 +98,7 @@ const COYOTE = 0.1; // a jump slightly after leaving a ledge still counts
 const STEEPEST = 1.25; // rise over run that can still be walked up
 
 // Tougher monsters further from home.
-const ROCK_HEARTS = { forest: 6, snow: 8, crystal: 10, volcano: 12 };
+const ROCK_HEARTS = { forest: 6, shrooms: 7, snow: 8, desert: 9, icecave: 10, crystal: 10, volcano: 12 };
 
 const NEUTRAL = { x: 0, y: 0, jump: false, attack: false, block: false };
 

@@ -1,5 +1,6 @@
 // Draws the caves of caves.js: one skin of rock for walls, floors and ceilings, lit by the crystals and fires in it.
 import * as THREE from '../vendor/three.module.js';
+import { KINDS } from './caves.js';
 import { noise, smooth } from './noise.js';
 
 /** Colours of the crystals, by the seed of a cluster: deep, bright. */
@@ -16,6 +17,11 @@ export function caveLights(land) {
     else if (p.kind === 'campfire') lights.push({ x: p.x, y: p.y + 1, z: p.z, color: new THREE.Color('#ff8a34'), reach: 11 * p.scale, power: 1.7 });
     else if (p.kind === 'forge') lights.push({ x: p.x - 0.7, y: p.y + 1.1, z: p.z, color: new THREE.Color('#ff5a1c'), reach: 6, power: 1.7 });
     else if (p.kind === 'glowshroom') lights.push({ x: p.x, y: p.y + 0.7, z: p.z, color: new THREE.Color(p.seed ? '#7affc0' : '#8ac8ff'), reach: 3.6, power: 0.8 });
+    else if (p.kind === 'icespikes') lights.push({ x: p.x, y: p.y + p.scale, z: p.z, color: new THREE.Color(['#4fb4ff', '#8ae4ff', '#8a9cff'][p.seed]), reach: 2.6 + 3.6 * p.scale, power: 0.35 + p.scale * 0.5 });
+    else if (p.kind === 'icepillar') lights.push({ x: p.x, y: p.y + 3, z: p.z, color: new THREE.Color('#7ad4ff'), reach: 9, power: 0.9 });
+    else if (p.kind === 'giantshroom') lights.push({ x: p.x, y: p.y + 3.7 * p.scale, z: p.z, color: new THREE.Color(['#ff7ab0', '#5ce0ff', '#b48aff'][p.seed]), reach: 3.5 + 6 * p.scale, power: 0.6 + p.scale * 0.7 });
+    else if (p.kind === 'glowvine') lights.push({ x: p.x, y: p.y - 2 * p.scale, z: p.z, color: new THREE.Color(['#7affc0', '#8ac8ff', '#ff9ad0', '#ffe07a', '#c0a0ff'][p.seed]), reach: 6, power: 1 });
+    else if (p.kind === 'bouncecap') lights.push({ x: p.x, y: p.y + 0.9, z: p.z, color: new THREE.Color('#ffc070'), reach: 3.4, power: 0.6 });
     else if (p.kind === 'burrow') lights.push({ x: p.x - Math.sin(p.yaw) * 2, y: p.y + 1, z: p.z - Math.cos(p.yaw) * 2, color: new THREE.Color('#ffb85c'), reach: 3.4, power: 0.8 });
   }
   for (const l of lights) if (l.color.b < 0.12) l.color.lerp(new THREE.Color('#ffffff'), 0.16); // firelight, not red light
@@ -24,7 +30,8 @@ export function caveLights(land) {
 
 const ROCK = {
   tunnel: [new THREE.Color('#5a5058'), new THREE.Color('#7d7078')], crystal: [new THREE.Color('#453e66'), new THREE.Color('#6d6496')],
-  colony: [new THREE.Color('#6a5646'), new THREE.Color('#9c866c')], snow: new THREE.Color('#c8d8ea'), volcano: new THREE.Color('#3f2c28'), kobold: new THREE.Color('#6f6148'), dust: new THREE.Color('#8a7466'),
+  colony: [new THREE.Color('#6a5646'), new THREE.Color('#9c866c')], icecave: [new THREE.Color('#4a86b0'), new THREE.Color('#b8def0')], shrooms: [new THREE.Color('#3f4a4a'), new THREE.Color('#6a7a5c')],
+  desert: new THREE.Color('#c4965c'), forest: new THREE.Color('#5a6a3c'), snow: new THREE.Color('#c8d8ea'), volcano: new THREE.Color('#3f2c28'), kobold: new THREE.Color('#a87e50'), dust: new THREE.Color('#8a7466'),
 };
 const CELL = 0.7;
 
@@ -33,39 +40,52 @@ export function createCaveRock(land, lights, map, survey) {
   const { caves } = land;
   const { x0, x1, z0, z1 } = caves.box;
   const nx = Math.ceil((x1 - x0) / CELL), nz = Math.ceil((z1 - z0) / CELL);
-  const low = -12.5, ny = Math.ceil(27 / CELL);
-  const at = (i, j, k) => (k * nz + j) * nx + i;
-  const values = new Float32Array(nx * ny * nz).fill(1);
-  // Above 0 is rock. Rough walls, but an even floor, because heroes walk on the exact height of the cave.
+  // Only the columns of the grid that a cave comes close to are kept. Column 0 is solid rock and stands for all others.
+  const columns = new Int32Array((nx + 1) * (nz + 1)), kept = [null];
+  const column = (i, j) => (i < 0 || j < 0 ? 0 : columns[j * nx + i]);
+  let low = Infinity, high = -Infinity;
   for (let j = 0; j < nz; j++) {
     for (let i = 0; i < nx; i++) {
-      const x = x0 + i * CELL, z = z0 + j * CELL;
-      const c = caves.sample(x, z);
+      const c = caves.sample(x0 + i * CELL, z0 + j * CELL);
       if (c.d > 2) continue;
-      for (let k = 0; k < ny; k++) {
-        const y = low + k * CELL;
-        if (y < c.floor - 2 || y > c.ceil + 2.5) continue;
-        const rough = (noise(x * 0.5 + 30, y * 0.5 + 60, z * 0.5 + 90) - 0.5) * 0.9 + (noise(x * 1.3 + 30, y * 1.3 + 60, z * 1.3 + 90) - 0.5) * 0.35;
-        const wall = c.d + 0.12 + rough * smooth(0, 1.5, y - c.floor), below = c.floor - y, above = y - c.ceil + rough * 0.9;
-        const m = Math.max(wall, above);
-        const f = Math.max(0.7 - Math.abs(m - below), 0) / 0.7;
-        values[at(i, j, k)] = Math.max(m, below) + (m > -0.7 ? f * f * 0.17 : 0);
-      }
+      columns[j * nx + i] = kept.length;
+      kept.push({ i, j, c });
+      low = Math.min(low, c.floor);
+      high = Math.max(high, c.ceil);
+    }
+  }
+  low -= 3;
+  const ny = Math.ceil((high + 4 - low) / CELL);
+  const values = new Float32Array(kept.length * ny).fill(1);
+  // Above 0 is rock. Rough walls, but an even floor, because heroes walk on the exact height of the cave.
+  for (let o = 1; o < kept.length; o++) {
+    const { i, j, c } = kept[o], x = x0 + i * CELL, z = z0 + j * CELL;
+    for (let k = 0; k < ny; k++) {
+      const y = low + k * CELL;
+      if (y < c.floor - 2 || y > c.ceil + 2.5) continue;
+      const rough = (noise(x * 0.5 + 100, y * 0.5 + 60, z * 0.5 + 100) - 0.5) * 0.9 + (noise(x * 1.3 + 250, y * 1.3 + 60, z * 1.3 + 250) - 0.5) * 0.35;
+      const wall = c.d + 0.12 + rough * smooth(0, 1.5, y - c.floor), below = c.floor - y, above = y - c.ceil + rough * 0.9;
+      const m = Math.max(wall, above);
+      const f = Math.max(0.7 - Math.abs(m - below), 0) / 0.7;
+      values[o * ny + k] = Math.max(m, below) + (m > -0.7 ? f * f * 0.17 : 0);
     }
   }
   // Surface nets: a point in every cell that the skin passes through.
   const ids = new Int32Array(values.length).fill(-1);
-  const positions = [], index = [];
-  const step = [1, nx * nz, nx]; // towards x, y and z
-  for (let k = 0; k < ny - 1; k++) for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) {
-    const o = at(i, j, k);
+  const positions = [];
+  let index;
+  const corner = new Float32Array(8);
+  for (let q = 1; q < kept.length; q++) for (let k = 0; k < ny - 1; k++) {
+    const { i, j } = kept[q];
+    const o = q * ny + k, near = [q, column(i + 1, j), column(i, j + 1), column(i + 1, j + 1)];
+    for (let a = 0; a < 8; a++) corner[a] = values[near[(a & 1) + (a >> 2) * 2] * ny + k + ((a >> 1) & 1)];
     let n = 0, sx = 0, sy = 0, sz = 0;
     for (let a = 0; a < 8; a++) {
-      const va = values[o + (a & 1 ? step[0] : 0) + (a & 2 ? step[1] : 0) + (a & 4 ? step[2] : 0)];
+      const va = corner[a];
       for (let axis = 0; axis < 3; axis++) {
         if (a & (1 << axis)) continue;
         const b = a | (1 << axis);
-        const vb = values[o + (b & 1 ? step[0] : 0) + (b & 2 ? step[1] : 0) + (b & 4 ? step[2] : 0)];
+        const vb = corner[b];
         if ((va < 0) === (vb < 0)) continue;
         const t = va / (va - vb);
         sx += (a & 1) + (axis === 0 ? t : 0); sy += ((a >> 1) & 1) + (axis === 1 ? t : 0); sz += ((a >> 2) & 1) + (axis === 2 ? t : 0);
@@ -82,25 +102,41 @@ export function createCaveRock(land, lights, map, survey) {
     cut[i] = c.inside < (positions[i * 3 + 1] < c.floor + 0.35 ? -2.6 : -1.1) ? 1 : 0; // the floor runs on under the grass
   }
   const quad = (a, b, c, d) => { if (!(cut[a] || cut[b] || cut[c] || cut[d]) && a >= 0 && b >= 0 && c >= 0 && d >= 0) index.push(a, b, c, a, c, d); };
-  for (let k = 1; k < ny - 1; k++) for (let j = 1; j < nz - 1; j++) for (let i = 1; i < nx - 1; i++) {
-    const o = at(i, j, k);
+  // Cut into pieces, so each view only draws the ones it can see
+  const PIECE = 48, pieces = new Map();
+  for (let q = 1; q < kept.length; q++) for (let k = 1; k < ny - 1; k++) {
+    const { i, j } = kept[q], o = q * ny + k;
+    const piece = `${Math.floor((i * CELL) / PIECE)},${Math.floor((j * CELL) / PIECE)}`;
+    if (!pieces.has(piece)) pieces.set(piece, []);
+    index = pieces.get(piece);
+    // The neighbours towards x, y and z, and the ones on the other side
+    const next = [column(i + 1, j) * ny + k, o + 1, column(i, j + 1) * ny + k];
+    const [w, n, nw] = [column(i - 1, j), column(i, j - 1), column(i - 1, j - 1)].map((c) => c * ny + k);
+    const back = [[o - 1, n - 1, n], [n, nw, w], [w, w - 1, o - 1]]; // around the edges along x, y and z
     for (let axis = 0; axis < 3; axis++) {
       const inRock = values[o] >= 0;
-      if (inRock === (values[o + step[axis]] >= 0)) continue;
-      const u = step[(axis + 1) % 3], v = step[(axis + 2) % 3];
-      const [p, q, r, s] = [ids[o], ids[o - u], ids[o - u - v], ids[o - v]];
-      if (inRock) quad(p, q, r, s); // the skin faces the air
-      else quad(p, s, r, q);
+      if (inRock === (values[next[axis]] >= 0)) continue;
+      const [r, s, t] = back[axis].map((c) => ids[c]);
+      if (inRock) quad(ids[o], r, s, t); // the skin faces the air
+      else quad(ids[o], t, s, r);
     }
   }
 
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  g.setIndex(index);
+  g.setIndex([...pieces.values()].flat());
   g.computeVertexNormals();
   const normals = g.attributes.normal.array;
   const colors = new Float32Array(positions.length), shine = new Float32Array(positions.length);
   const c = new THREE.Color(), d = new THREE.Color();
+  // The lights by squares of the map, each with all that reach into it
+  const SQUARE = 8, squares = new Map();
+  for (const l of lights) for (let i = Math.floor((l.x - l.reach) / SQUARE); i <= (l.x + l.reach) / SQUARE; i++) for (let j = Math.floor((l.z - l.reach) / SQUARE); j <= (l.z + l.reach) / SQUARE; j++) {
+    const key = i * 1000 + j;
+    if (!squares.has(key)) squares.set(key, []);
+    squares.get(key).push(l);
+  }
+  const close = (x, z) => squares.get(Math.floor(x / SQUARE) * 1000 + Math.floor(z / SQUARE)) ?? [];
   for (let i = 0; i < positions.length; i += 3) {
     const [x, y, z] = [positions[i], positions[i + 1], positions[i + 2]];
     const [ax, ay, az] = [normals[i], normals[i + 1], normals[i + 2]];
@@ -108,7 +144,7 @@ export function createCaveRock(land, lights, map, survey) {
     const patch = noise(x * 0.5 + 10, y * 0.8 + 40, z * 0.5 + 70), band = 0.5 + 0.5 * Math.sin(y * 2.6 + noise(x * 0.2, z * 0.2) * 9);
     const tone = patch * 0.65 + band * 0.35;
     c.copy(ROCK.tunnel[0]).lerp(ROCK.tunnel[1], tone);
-    for (const room of ['crystal', 'colony']) c.lerp(d.copy(ROCK[room][0]).lerp(ROCK[room][1], tone), share[room]);
+    for (const room of KINDS) if (share[room] > 0) c.lerp(d.copy(ROCK[room][0]).lerp(ROCK[room][1], tone), share[room]);
     if (ay > 0.7) c.lerp(ROCK.dust, 0.35 * patch + 0.15); // a trodden floor
     for (const m of caves.mouths) {
       const from = Math.hypot(x - m.x, z - m.z);
@@ -122,7 +158,7 @@ export function createCaveRock(land, lights, map, survey) {
     c.toArray(colors, i);
     // The light of every crystal and fire close by
     d.setRGB(0.03, 0.03, 0.04);
-    for (const l of lights) {
+    for (const l of close(x, z)) {
       const vx = l.x - x, vy = l.y - y, vz = l.z - z;
       const far = Math.hypot(vx, vy, vz);
       if (far > l.reach) continue;
@@ -148,7 +184,18 @@ export function createCaveRock(land, lights, map, survey) {
       side /= side.x + side.y + side.z;
       diffuseColor *= texture2D(map, vAt.zy * 0.3) * side.x + texture2D(map, vAt.xz * 0.3) * side.y + texture2D(map, vAt.xy * 0.3) * side.z;`).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vShine * 2.6;');
   };
-  const mesh = new THREE.Mesh(g, material);
-  mesh.receiveShadow = true;
-  return mesh;
+  const group = new THREE.Group(), at = new THREE.Vector3();
+  for (const index of pieces.values()) {
+    if (!index.length) continue;
+    const part = new THREE.BufferGeometry();
+    for (const [name, attribute] of Object.entries(g.attributes)) part.setAttribute(name, attribute); // shared by all
+    part.setIndex(index);
+    const box = new THREE.Box3();
+    for (const i of index) box.expandByPoint(at.fromBufferAttribute(g.attributes.position, i));
+    part.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+    const mesh = new THREE.Mesh(part, material);
+    mesh.receiveShadow = true;
+    group.add(mesh);
+  }
+  return group;
 }
