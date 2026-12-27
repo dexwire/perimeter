@@ -13,13 +13,14 @@ import { createPickups } from './pickups.js';
 import { createMenu } from './menu.js';
 import { rings, stick } from './buttons.js';
 import { trailsOf } from './trail.js';
-import { BADGES, CHAPTERS, advance, createLessons, learn, lessonOf, loadProgress, openIn, saveProgress, taskOf } from './campaign.js';
+import { BADGES, CHAPTERS, advance, createLessons, filmBefore, learn, lessonOf, loadProgress, openIn, saveProgress, taskOf } from './campaign.js';
 import { createVeils } from './veil.js';
 import { CHAPTER_SCENES } from './scenes.js';
 import { createTheater } from './theater.js';
 import { createShop } from './shop.js';
 import { createBuilder } from './builder.js';
-import { likeHero, loadBuild, saveBuild } from './builds.js';
+import { PARTS, STARTER, loadBuild, partOf, saveBuild } from './builds.js';
+import { isUnlocked, pictureOf, unlock } from './unlocks.js';
 import { saveWallets, walletOf } from './wallet.js';
 import { createAudio } from './audio.js';
 
@@ -63,11 +64,14 @@ joinHint.innerHTML = `${rings('jump')} ➕🎮`;
 function createHud() {
   const el = document.createElement('div');
   el.className = 'view';
-  el.innerHTML = `<div class="tag"><b></b><span class="hearts"></span><span class="gold"></span></div><div class="quests"></div><p class="talk" hidden>${rings('attack')} <span></span></p><p class="place" hidden></p><p class="moves"></p><p class="lesson" hidden></p><p class="barred" hidden>🔒</p><p class="lost" hidden>🎮 Controller lost. Turn it on and press ${rings('jump')}</p><pre hidden></pre>`;
+  el.innerHTML = `<div class="tag"><b></b><span class="hearts"></span><span class="gold"></span></div><div class="quests"></div><p class="talk" hidden>${rings('attack')} <span></span></p><p class="place" hidden></p><p class="prize" hidden></p><p class="moves"></p><p class="lesson" hidden></p><p class="barred" hidden>🔒</p><p class="lost" hidden>🎮 Controller lost. Turn it on and press ${rings('jump')}</p><pre hidden></pre>`;
   el.querySelector('pre').hidden = !debug;
   hudRoot.append(el);
-  return { el, name: el.querySelector('b'), hearts: el.querySelector('.hearts'), lost: el.querySelector('.lost'), pre: el.querySelector('pre'), moves: el.querySelector('.moves'), place: el.querySelector('.place'), placeName: 'town', gold: el.querySelector('.gold'), quests: el.querySelector('.quests'), talk: el.querySelector('.talk'), lesson: el.querySelector('.lesson'), barred: el.querySelector('.barred') };
+  return { el, name: el.querySelector('b'), hearts: el.querySelector('.hearts'), lost: el.querySelector('.lost'), pre: el.querySelector('pre'), moves: el.querySelector('.moves'), place: el.querySelector('.place'), placeName: 'town', prize: el.querySelector('.prize'), gold: el.querySelector('.gold'), quests: el.querySelector('.quests'), talk: el.querySelector('.talk'), lesson: el.querySelector('.lesson'), barred: el.querySelector('.barred') };
 }
+
+/** What a quest would still unlock. */
+const prizesOf = (quest) => quest.gives.filter((id) => !isUnlocked(id));
 
 /** Their own characters have a star for a name. */
 const nameOf = ({ player, hero, build }) => `P${player + 1} ${build ? '⭐' : HEROES[hero].name}`;
@@ -132,7 +136,7 @@ function openBuilder(player) {
   const { hero, build } = fighter;
   if (players.every((p) => p === player || !p.builder.open)) Object.assign(fighter, { x: land.mirror.x, y: land.mirror.y, z: land.mirror.z });
   Object.assign(fighter, { yaw: land.mirror.yaw, pushX: 0, pushZ: 0, vy: 0 });
-  const start = build ?? player.own ?? likeHero(hero);
+  const start = build ?? player.own ?? STARTER;
   becomeHero(player, start.creature, start);
   player.builder.enter(start, (made) => {
     if (!made) {
@@ -151,8 +155,8 @@ function openBuilder(player) {
 
 // What the players are in the middle of. tale: null in free play, or { chapter, step }.
 let tale = null;
-let turning = 0; // seconds until the next chapter card
-let arrived = false; // someone reached the owls, which ends the adventure
+let turning = 0; // seconds until the next film or chapter card
+let ended = false; // the last quest of all is done
 let practice = null; // the calm monster of the first lessons: its fighter
 const saved = loadProgress();
 
@@ -172,10 +176,9 @@ const keep = () => saveProgress(Object.assign(saved, tale));
 
 // Opens and closes the sections, and brings the quests that belong to it.
 function setUp() {
-  land.gates.set(tale && openIn(tale.chapter));
+  land.gates.set(tale && openIn(tale.chapter, tale.step));
   minimap.shade(land.gates);
-  const tasks = tale ? CHAPTERS[tale.chapter].tasks : null;
-  quests.splice(0, quests.length, ...(!tale ? createQuests() : tasks.length ? [taskOf(tale)] : []));
+  quests.splice(0, quests.length, ...(tale ? [taskOf(tale)] : createQuests()));
   villagerViews.forEach((v) => v.say(null));
   signs.forEach((sign, i) => sign.update(villagers[i], null, 0));
   const spot = tale && tale.step === 0 && CHAPTERS[tale.chapter].practice;
@@ -220,11 +223,14 @@ function showCard() {
 
 function nextChapter() {
   audio.ui('ready');
-  if (arrived) { // up on the island: that was all
+  if (ended) {
     tale = null;
-    saveProgress(Object.assign(saved, { chapter: 0, step: 0, done: true }));
     menu.prefer(1);
     showScene('ending', setUp, () => menu.open('chapter', { heading: '🎉 🏆 🎉', body: `<figure class="scene"><img src="./pictures/swap.webp" alt="" width="480" height="300"><figcaption>🌈 🗺️ 🔓</figcaption></figure><p class="badges">${BADGES.map((b) => `<b class="won">${b}</b>`).join('')}</p>` }));
+    return;
+  }
+  if (tale.step > 0) { // in the middle of a chapter: something new opens, and on they go from where they are
+    showScene(filmBefore(tale), setUp, () => players.forEach((p) => { p.held = p.leaving = true; }));
     return;
   }
   const { hero, start } = CHAPTERS[tale.chapter];
@@ -243,16 +249,12 @@ function nextChapter() {
   }
 }
 
-// Counts what the players learn, and notices the end of a chapter.
+// Counts what the players learn, and goes on with the story a moment after a quest is paid.
 function followTale(dt) {
   if (!tale) return;
   for (const player of players) {
     const { fighter, lessons } = player;
     if (learn(lessons, fighter, world.events, dt)) audio.ui(lessonOf(lessons) ? 'pickup' : 'ready');
-  }
-  if (CHAPTERS[tale.chapter].tasks.length === 0 && turning === 0 && players.some(({ fighter: f }) => land.aloft(f.x, f.y, f.z) && f.grounded && !f.ride)) {
-    turning = 1.5;
-    arrived = true;
   }
   if (turning === 0) return;
   turning = Math.max(0, turning - dt);
@@ -264,7 +266,6 @@ function goalFor({ fighter: f, shop, builder, lessons }) {
   if (shop.open || builder.open || f.ride || turning > 0) return null;
   const lesson = lessonOf(lessons);
   if (lesson) return lesson.on === 'hit' && practice?.down === 0 ? goalAt(f, { x: practice.x, y: practice.y, z: practice.z }, land) : null;
-  if (tale && !CHAPTERS[tale.chapter].tasks.length) return land.aloft(f.x, f.y, f.z) ? null : goalAt(f, { ...land.ways.middle, y: land.ways.whirl[1].y }, land);
   return goalOf(quests, f, world.fighters, land);
 }
 
@@ -348,20 +349,22 @@ function createPlayer(slot) {
   const chase = createChaseCamera(fighter, land);
   const hud = createHud();
   const own = loadBuild(slot);
+  // Whoever made a character before its parts had a price keeps them.
+  if (own) for (const { part } of PARTS) wallet.owned.add(partOf(part, own[part]).id);
   const player = { slot, looks: {}, own, favourite: own ? OWN : slot, lessons: createLessons([]), device: null, fighter, chase, hud, wallet, outfit: wallet.wearing, walked: 0, held: false, leaving: false, guide: createGuide(slot, chase.camera, scene, land) };
   player.dress = (wearing) => {
     player.outfit = wearing;
     views[world.fighters.indexOf(fighter)].wear(wearing);
   };
-  player.shop = createShop(hud.el, wallet, player.dress, (sound) => audio.ui(sound));
-  player.builder = createBuilder(hud.el, (build) => becomeHero(player, build.creature, build), (sound) => audio.ui(sound));
+  player.shop = createShop(hud.el, wallet, player.dress, (sound) => audio.ui(sound), land.villagers);
+  player.builder = createBuilder(hud.el, wallet, (build) => becomeHero(player, build.creature, build), (sound) => audio.ui(sound), land.villagers);
   return player;
 }
 
 // From the title into the game
 function begin(device) {
   turning = 0;
-  arrived = false;
+  ended = false;
   setUp();
   // With a mouse or a finger, the first controller gets to play, or else the keyboard.
   const inputs = pollInputs();
@@ -379,7 +382,7 @@ const menu = createMenu(document.querySelector('#menu'), {
     menu.close();
     const chapter = () => showScene(CHAPTER_SCENES[tale.chapter], setUp, showCard);
     if (tale.chapter > 0) {
-      land.gates.set(openIn(tale.chapter - 1)); // it opens during the scene
+      land.gates.set(openIn(tale.chapter - 1)); // more of it opens during the scene
       chapter();
     } else {
       land.gates.set(null);
@@ -504,7 +507,7 @@ function doBusiness(player, { villager, quest, ride, build, shop }) {
     player.shop.enter(shop);
     return;
   }
-  const pay = payOf(quest);
+  const pay = payOf(quest), fresh = quest.state === 'ready' ? unlock(quest) : [];
   const result = talkTo(quest);
   player.fighter.quest = result === 'accept' ? quest : null;
   audio.ui(result);
@@ -516,12 +519,27 @@ function doBusiness(player, { villager, quest, ride, build, shop }) {
     p.hud.gold.classList.remove('up');
     void p.hud.gold.offsetWidth; // restarts the bounce
     p.hud.gold.classList.add('up');
+    if (fresh.length) showPrize(p.hud, fresh);
   }
   saveWallets();
   if (!tale) return;
-  if (advance(tale)) turning = 2.2; // time to see the gold
-  else setUp();
-  keep();
+  const next = advance(tale);
+  if (next === 'end') {
+    ended = true;
+    saveProgress(Object.assign(saved, { chapter: 0, step: 0, done: true }));
+  } else keep();
+  if (next === 'task' && !filmBefore(tale)) setUp();
+  else turning = 2.6; // time to see the gold and what is new
+}
+
+// What a quest unlocked, for a few seconds. It is waiting at a stall in the town or at the magic mirror.
+function showPrize(hud, ids) {
+  const at = [...new Set(ids.map((id) => (id.includes(':') ? '🎭' : '🛍️')))].join('');
+  const fresh = hud.prize.cloneNode();
+  fresh.hidden = false;
+  fresh.innerHTML = `🔓 ${ids.map(pictureOf).join(' ')} <small>${at} 🏰</small>`;
+  hud.prize.replaceWith(fresh); // a new element starts its fade again
+  hud.prize = fresh;
 }
 
 const STILL = { x: 0, y: 0, jump: false, attack: false, block: false, swap: false };
@@ -657,7 +675,7 @@ function update(dt, seconds) {
     const giver = villagers[quest.giver];
     const sign = quest.state === 'open' ? '❗' : quest.state === 'ready' ? '💰' : null;
     signs[quest.giver].update(giver, sign, seconds, villagerViews[quest.giver].tall);
-    villagerViews[quest.giver].say(wordsOf(quest));
+    villagerViews[quest.giver].say(wordsOf(quest, prizesOf(quest).length > 0));
     if (sign) marks.push({ x: giver.x, z: giver.z, sign });
     if (quest.state !== 'active') continue;
     quest.items?.forEach((item) => marks.push({ x: item.x, z: item.z, sign: signOf(quest) }));
@@ -683,11 +701,13 @@ function updateHud({ fighter: f, hud, wallet }, input) {
   const gold = `💰 ${wallet.gold}`;
   if (hud.gold.textContent !== gold) hud.gold.textContent = gold;
   // The one the arrow follows comes first.
+  // Beside each what it unlocks.
+  const prize = (q) => { const ids = prizesOf(q); return ids.length ? ` <small>🔓 ${ids.map(pictureOf).join(' ')}</small>` : ''; };
   const list = quests.filter((q) => q.state === 'active' || q.state === 'ready' || (q.once && q.state === 'open')).sort((a, b) => (b === f.quest) - (a === f.quest))
-    .map((q) => (q.state === 'ready' ? `${BIOME_SIGNS[q.biome]} ${signOf(q)} ✅ 💰` : q.state === 'open' ? '👉 ❗' : `${BIOME_SIGNS[q.biome]} ${signOf(q)} ${q.done}/${q.need}`));
+    .map((q) => `${q.state === 'ready' ? `${BIOME_SIGNS[q.biome]} ${signOf(q)} ✅ 💰` : q.state === 'open' ? '👉 ❗' : `${BIOME_SIGNS[q.biome]} ${signOf(q)} ${q.done}/${q.need}`}${prize(q)}`);
   if (hud.quests.dataset.list !== list.join()) {
     hud.quests.dataset.list = list.join();
-    hud.quests.replaceChildren(...list.map((text) => Object.assign(document.createElement('span'), { textContent: text })));
+    hud.quests.replaceChildren(...list.map((text) => Object.assign(document.createElement('span'), { innerHTML: text })));
   }
   const hearts = '♥'.repeat(Math.max(0, f.hearts)).padEnd(f.stats.hearts, '♡');
   if (hud.hearts.textContent !== hearts) hud.hearts.textContent = hearts;

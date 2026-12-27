@@ -1,10 +1,11 @@
 // The shop panel of one player, with the goods of the seller they talk to. The hero tries on whatever is selected.
 import { ITEMS } from './cosmetics.js';
 import { rings, stick } from './buttons.js';
+import { hintOf, isUnlocked } from './unlocks.js';
 import { choose, saveWallets } from './wallet.js';
 
-/** element: the player's view. dress(wearing) changes what the hero wears. */
-export function createShop(element, wallet, dress, sound) {
+/** element: the player's view. dress(wearing) changes what the hero wears. villagers: see land.js. */
+export function createShop(element, wallet, dress, sound, villagers) {
   const panel = document.createElement('div');
   panel.className = 'shop';
   panel.hidden = true;
@@ -21,12 +22,13 @@ export function createShop(element, wallet, dress, sound) {
     cells.forEach((cell, i) => {
       const { id, slot, price } = goods[i];
       const owned = wallet.owned.has(id);
-      cell.className = `${i === at ? 'on' : ''} ${owned || wallet.gold >= price ? '' : 'poor'}`;
-      cell.lastChild.textContent = wallet.wearing[slot] === id ? '✅' : owned ? '👜' : `💰${price}`;
+      const open = isUnlocked(id);
+      cell.className = `${i === at ? 'on' : ''} ${owned || (open && wallet.gold >= price) ? '' : 'poor'}`;
+      cell.lastChild.textContent = wallet.wearing[slot] === id ? '✅' : owned ? '👜' : open ? `💰${price}` : '🔒';
     });
     row.scrollLeft = cells[at].offsetLeft - row.clientWidth / 2 + cells[at].offsetWidth / 2;
     const { id, slot, price } = goods[at];
-    deal.textContent = wallet.wearing[slot] === id ? '❌' : wallet.owned.has(id) ? '👕' : `💰${price}`;
+    deal.textContent = wallet.wearing[slot] === id ? '❌' : wallet.owned.has(id) ? '👕' : isUnlocked(id) ? `💰${price}` : `🔒 👉 ${hintOf(id, villagers)}`;
     dress({ ...wallet.wearing, [slot]: id });
   };
   const close = () => {
@@ -62,9 +64,9 @@ export function createShop(element, wallet, dress, sound) {
       }
       leaning = lean;
       if (input.jump) {
-        const result = choose(wallet, goods[at]);
-        sound(result);
-        if (result === 'poor') {
+        const result = choose(wallet, goods[at], isUnlocked(goods[at].id));
+        sound(result === 'locked' ? 'poor' : result);
+        if (result === 'poor' || result === 'locked') {
           cells[at].classList.remove('no');
           void cells[at].offsetWidth; // restarts the shake
           cells[at].classList.add('no');

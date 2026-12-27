@@ -55,6 +55,11 @@ figcaption .rings, figcaption .stick, figcaption .start-button { font-size: clam
 .place { position: absolute; top: 22%; left: 0; width: 100%; margin: 0; color: #fff6df; font: 700 clamp(24px, 4.5vmin, 44px)/1.1 "Bookman Old Style", "Palatino Linotype", Palatino, Georgia, serif; text-align: center; text-shadow: 0 2px 0 #3a2616, 0 3px 14px #2b1c0f; opacity: 0; animation: arrive 4s ease-in-out; }
 @keyframes arrive { 0%, 100% { opacity: 0; } 15%, 75% { opacity: 1; } }
 
+.prize { position: absolute; top: 36%; left: 50%; display: flex; align-items: center; gap: 12px; width: max-content; max-width: 94%; margin: 0; padding: 8px 24px; transform: translateX(-50%); border: 4px solid #ffc43d; border-radius: 99px; background: #fbf4e2; font-size: clamp(24px, 6vmin, 46px); opacity: 0; animation: arrive 5s ease-in-out; }
+.prize small { font-size: 0.6em; }
+.quests small { font-size: 0.85em; }
+.dab { display: inline-block; width: 1em; height: 1em; border-radius: 50%; box-shadow: inset 0 0 0 2px #2b2a2440; vertical-align: -0.12em; }
+
 #join-hint { position: fixed; top: 12px; left: 50%; margin: 0; padding: 4px 14px 4px 8px; transform: translateX(-50%); border-radius: 99px; background: #ffffffd9; font-size: 15px; pointer-events: none; }
 #fullscreen, #sound, #install { position: fixed; top: 12px; right: 12px; z-index: 1; width: 44px; height: 44px; border: 0; border-radius: 12px; background: #ffffffd9; color: inherit; font-size: 22px; cursor: pointer; }
 /* The fourth player's name starts beside the round map, not under it. */
@@ -99,16 +104,18 @@ body:not([data-menu="title"]) #install { display: none; }
 /* The magic mirror: one line for each part of a character. Sized by the height of the view. */
 .builder { position: absolute; top: 58px; bottom: 10px; left: 14px; display: flex; flex-direction: column; justify-content: center; width: 200px; container-type: size; }
 .builder > * { width: max-content; background: #fbf4e2; }
-.builder .part { display: flex; align-items: center; justify-content: space-between; width: min(200px, 46cqh); height: min(66px, 16cqh); border: min(4px, 1cqh) solid transparent; padding: 0 6px; }
+.builder .part { display: flex; align-items: center; justify-content: space-between; width: min(200px, 46cqh); height: min(62px, 14.5cqh); border: min(4px, 1cqh) solid transparent; padding: 0 min(6px, 1cqh); }
 .builder .part:first-child { border-radius: 22px 22px 0 0; }
 .builder .part b { color: #e08a00; font-size: min(22px, 6cqh); visibility: hidden; }
 .builder .on { border-color: var(--player); border-radius: 16px; background: #fff; }
 .builder .on b { visibility: visible; }
-.builder .part span { display: flex; align-items: center; gap: 8px; }
+.builder .part span { display: flex; align-items: center; gap: min(8px, 1.4cqh); }
 .builder i { font-size: min(40px, 10.5cqh); font-style: normal; line-height: 1; }
-.builder small { font-size: min(24px, 6.5cqh); line-height: 1; }
-.builder .part .dab { width: 1em; height: 1em; border-radius: 50%; box-shadow: inset 0 0 0 2px #2b2a2440; }
+.builder small { font-size: min(24px, 5.4cqh); line-height: 1; }
+.builder .missing i { opacity: 0.55; }
+.builder .no { animation: shake 0.35s; }
 .builder p { width: min(200px, 46cqh); margin: 0; padding: min(8px, 2cqh) 0; border-radius: 0 0 22px 22px; font-size: min(20px, 4.6cqh); text-align: center; white-space: nowrap; }
+.builder .hint { display: block; height: 1.6em; font-size: min(24px, 6cqh); }
 .builder p :is(.rings, .stick) { font-size: min(36px, 8.4cqh); }
 [data-players="4"] .view:nth-of-type(4) .builder { margin-left: calc(clamp(108px, 21vmin, 208px) / 2 - 4px); }
 .view:has(.builder:not([hidden])) :is(.quests, .moves, .lesson, .place) { visibility: hidden; }

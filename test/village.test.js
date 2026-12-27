@@ -2,12 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createLand, placeAt } from '../src/land.js';
 import { createWorld, createFighter, step } from '../src/sim.js';
-import { createQuests, gather, goalOf, payOf, stepQuests, talkTo, wordsOf } from '../src/quests.js';
+import { QUESTS, createQuests, createTask, gather, goalOf, payOf, stepQuests, talkTo, wordsOf } from '../src/quests.js';
 import { ITEMS } from '../src/cosmetics.js';
 import { WHIRL } from '../src/island.js';
 import { KEEP, WALL } from '../src/town.js';
 import { choose } from '../src/wallet.js';
 import { MUSIC_PITCH, RATE, SOUNDS, makeSound } from '../src/sounds.js';
+
+/** All quests at once, also those that a villager has for later. */
+const allQuests = (more = Math.random) => QUESTS.map((q) => ({ ...createTask(q.giver, q.biome, q.thing, (q.thing ? 2 : 1) + Math.floor(more() * 3)), once: false }));
+
 
 const down = (biome) => ({ type: 'down', kind: biome ? 'rock' : 'player', fighter: { biome } });
 const most = () => 0.99; // asks for three
@@ -34,7 +38,7 @@ test('a quest counts monsters of its own biome, then pays once', () => {
 
 test('every quest asks for one to three monsters or two to four things, and says so in four emoji at most', () => {
   for (let i = 0; i < 200; i++) {
-    for (const quest of createQuests()) {
+    for (const quest of allQuests()) {
       const least = quest.thing ? 2 : 1;
       assert.ok(quest.need >= least && quest.need <= least + 2);
       for (const state of ['open', 'active', 'ready']) {
@@ -51,7 +55,7 @@ test('the guide points at living monsters, then a camp, then the villager with t
   const world = createWorld(land);
   const hero = createFighter('player', land.spawns[0], 0);
   world.fighters.push(hero);
-  const quests = createQuests(most);
+  const quests = allQuests(most);
   assert.equal(goalOf(quests, hero, world.fighters, land), null);
   for (const quest of quests.filter((q) => !q.thing)) {
     assert.equal(world.fighters.filter((f) => f.kind === 'rock' && f.biome === quest.biome).length >= 3, true);
@@ -76,7 +80,7 @@ test('things to gather lie in their own biome, apart from each other, and the ar
   const land = createLand();
   const world = createWorld(land);
   for (let round = 0; round < 40; round++) {
-    const quests = createQuests();
+    const quests = allQuests();
     for (const quest of quests.filter((q) => q.thing)) {
       const hero = createFighter('player', land.spawns[0], 0);
       talkTo(quest);
@@ -90,6 +94,7 @@ test('things to gather lie in their own biome, apart from each other, and the ar
       }
       const [a, b] = quest.items;
       assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > 4);
+      if (quest.edge) assert.ok(quest.items.some((i) => Math.hypot(i.x, i.z) > 145), 'one of them lies at the edge of the map');
       for (let left = quest.need; left > 0; left--) {
         assert.equal(quest.state, 'active');
         const goal = goalOf(quests, hero, world.fighters, land);
@@ -106,9 +111,9 @@ test('things to gather lie in their own biome, apart from each other, and the ar
 test('goblins, kobolds, gnomes and owls all have quests, and owls only want things gathered', () => {
   const { villagers } = createLand();
   const count = {};
-  for (const { giver, thing } of createQuests()) if (villagers[giver].folk === 'owl') assert.ok(thing);
-  for (const { giver } of createQuests()) count[villagers[giver].folk] = (count[villagers[giver].folk] ?? 0) + 1;
-  assert.deepEqual(count, { goblin: 7, kobold: 7, gnome: 6, owl: 6 });
+  for (const { giver, thing } of allQuests()) if (villagers[giver].folk === 'owl') assert.ok(thing);
+  for (const { giver } of allQuests()) count[villagers[giver].folk] = (count[villagers[giver].folk] ?? 0) + 1;
+  assert.deepEqual(count, { goblin: 9, kobold: 12, gnome: 8, owl: 7 });
 });
 
 test('three sellers stay at stalls of their own in the town, and between them they have everything', () => {
@@ -127,8 +132,8 @@ test('three sellers stay at stalls of their own in the town, and between them th
 
 test('there are as many quests for each new part of the valley as for the old ones', () => {
   const count = {};
-  for (const { biome } of createQuests()) count[biome] = (count[biome] ?? 0) + 1;
-  for (const biome of ['forest', 'snow', 'volcano', 'desert', 'shrooms', 'icecave', 'magma', 'meadow']) assert.equal(count[biome], 3, biome);
+  for (const { biome } of allQuests()) count[biome] = (count[biome] ?? 0) + 1;
+  for (const biome of ['forest', 'snow', 'volcano', 'desert', 'shrooms', 'icecave', 'magma', 'crystal', 'meadow']) assert.equal(count[biome], 4, biome);
 });
 
 test('things cost gold once, and can be put on and taken off', () => {
@@ -178,9 +183,9 @@ test('one talk is enough: the arrow leads to every last thing, and never up the 
   const land = createLand();
   let seed = 7;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (const { giver, thing } of createQuests().filter((q) => q.thing)) {
-    const quests = createQuests(most); // four of everything
-    const quest = quests.find((q) => q.giver === giver);
+  for (const { giver, biome, thing } of allQuests().filter((q) => q.thing)) {
+    const quests = allQuests(most); // four of everything
+    const quest = quests.find((q) => q.giver === giver && q.biome === biome && q.thing === thing);
     const world = createWorld(land);
     const from = world.fighters.filter((f) => f.kind === 'villager')[giver];
     const f = createFighter('player', { x: from.x + 1, y: from.y + 0.1, z: from.z + 1, yaw: 0 }, 0);
@@ -188,7 +193,7 @@ test('one talk is enough: the arrow leads to every last thing, and never up the 
     talkTo(quest);
     f.quest = quest;
     let before = null, aside = 0, turn = 1.2;
-    for (let t = 0; t < 240 * 60 && quest.state === 'active'; t++) {
+    for (let t = 0; t < 300 * 60 && quest.state === 'active'; t++) {
       gather(quests, [f], land, random);
       const goal = goalOf(quests, f, world.fighters, land);
       f.hearts = 3;
@@ -207,7 +212,7 @@ test('one talk is enough: the arrow leads to every last thing, and never up the 
 
 test('the arrow stays with the quest a hero took up', () => {
   const land = createLand();
-  const quests = createQuests(most);
+  const quests = allQuests(most);
   const world = createWorld(land);
   const [near, far] = [quests.find((q) => q.biome === 'forest' && !q.thing), quests.find((q) => q.biome === 'volcano' && !q.thing)];
   talkTo(near);

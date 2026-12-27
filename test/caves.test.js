@@ -2,8 +2,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createLand, OAK_FORT, PLACES, placeAt } from '../src/land.js';
-import { createQuests, goalOf } from '../src/quests.js';
+import { QUESTS, createTask, goalOf } from '../src/quests.js';
 import { createFighter, createWorld, step } from '../src/sim.js';
+
+/** All quests at once, also those that a villager has for later. */
+const allQuests = (more = Math.random) => QUESTS.map((q) => ({ ...createTask(q.giver, q.biome, q.thing, (q.thing ? 2 : 1) + Math.floor(more() * 3)), once: false }));
+
 
 const land = createLand();
 const { caves } = land;
@@ -94,7 +98,7 @@ test('the stairs of the oak lead up to both floors', () => {
 
 test('the arrow leads up the stairs to the gnomes who pay', () => {
   const world = createWorld(land);
-  for (const quest of createQuests()) {
+  for (const quest of allQuests()) {
     const giver = world.fighters.filter((f) => f.kind === 'villager')[quest.giver];
     if (giver.spawn.folk !== 'gnome') continue;
     quest.state = 'ready';
@@ -104,7 +108,7 @@ test('the arrow leads up the stairs to the gnomes who pay', () => {
 
 test('the arrow leads to the crystal monsters and back to the kobold who pays', () => {
   const world = createWorld(land);
-  const quests = createQuests(() => 0);
+  const quests = allQuests(() => 0);
   const quest = quests.find((q) => q.biome === 'crystal');
   const giver = world.fighters.filter((f) => f.kind === 'villager')[quest.giver];
   assert.ok(land.under(giver.x, giver.y, giver.z));
@@ -145,7 +149,7 @@ test('monsters of the crystal cavern stay out of the colony', () => {
 
 test('from one cave to another that it is not joined to, the arrow leads out and in again', () => {
   const world = createWorld(land);
-  const quest = createQuests(() => 0).find((q) => q.biome === 'shrooms' && !q.thing);
+  const quest = allQuests(() => 0).find((q) => q.biome === 'shrooms' && !q.thing);
   quest.state = 'active';
   const { x, y, z } = caves.rooms.find((r) => r.name === 'gallery');
   const been = walk(hero(x, z, y), (f) => { const goal = goalOf([quest], f, world.fighters, land); return Math.hypot(goal.x - f.x, goal.z - f.z) < 4 ? null : goal.via; });

@@ -18,16 +18,16 @@ const PEOPLE = [
   { x: 0, z: -27.6, y: 0.56, yaw: Math.PI, folk: 'gnome', stays: true }, // the king
   { x: 6.2, z: -3.4, folk: 'goblin', roam: 1.5 }, // captain of the guard
   { x: 13.6, z: 4.6, folk: 'kobold', roam: 1.5 }, // the trader
-  { x: -11, z: 11, folk: 'owl', roam: 3 }, // the scholar
+  { x: -18.5, z: 5.5, folk: 'owl', roam: 2 }, // the scholar
   { x: 10.6, z: -7, folk: 'gnome', roam: 1.5 }, // the cook
-  { x: -6.5, z: 14.5, folk: 'goblin', roam: 5 },
+  { x: -4, z: 17, folk: 'goblin', roam: 3 },
   { x: 5.2, z: 31, yaw: Math.PI, folk: 'kobold', stays: true }, // guards at the south gate
   { x: -5.2, z: 31, yaw: Math.PI, folk: 'goblin', stays: true },
   { x: 24, z: -6.4, folk: 'gnome', roam: 4 },
   { x: -23, z: -4, folk: 'kobold', roam: 5 },
-  { x: 17, z: 14, folk: 'owl', roam: 4 },
+  { x: 20.5, z: 10, folk: 'owl', roam: 2 },
   { x: -15.5, z: -11.5, folk: 'owl', roam: 3 },
-  { x: 8.5, z: 17, folk: 'kobold', roam: 5 },
+  { x: 4, z: 19, folk: 'kobold', roam: 3 },
   { x: -4.8, z: -21.6, yaw: Math.PI, folk: 'owl', stays: true }, // at court
   // The other two sellers. The first one has a stall with hats, see SHOPKEEPER in land.js. shop: which kinds of items
   { x: -10.3, z: 8.9, yaw: -2.2, folk: 'gnome', stays: true, shop: ['face', 'neck'] },
