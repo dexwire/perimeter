@@ -7,7 +7,7 @@ const FAR = 34; // metres. Nothing is heard beyond this.
 const MOST = 36; // sounds at once
 const STRIDE = { player: 1.65, villager: 1.1, rock: 2.1 };
 
-// Which hero makes which sound, by hero number: Blinx, Sledge, Rang, Muddletop.
+// Which hero makes which sound, by hero number: Blinx, Sledge, Gimpers, Muddletop.
 const HITS = ['hitSword', 'hitHammer', 'hitPebble', 'hitMagic'];
 
 // Notes in half steps above the low D, and how lively each place is. beat: seconds between notes.
@@ -15,6 +15,11 @@ const TUNES = {
   village: { notes: [0, 2, 4, 7, 9, 12, 14, 16, 19], bass: [0, 7, 9, 5], beat: 0.36, voice: 'string', rest: [2, 5] },
   forest: { notes: [0, 2, 5, 7, 9, 12, 14, 17, 19], bass: [0, 5, 7, 0], beat: 0.42, voice: 'string', rest: [3, 7] },
   snow: { notes: [12, 14, 16, 19, 21, 24, 26, 28], bass: [0, 4, 9, 7], beat: 0.6, voice: 'bell', rest: [4, 8] },
+  // Low and a little crooked
+  swamp: { notes: [0, 3, 5, 6, 7, 10, 12, 15, 17], bass: [0, 3, 5, -2], beat: 0.44, voice: 'string', rest: [2, 6] },
+  canyon: { notes: [0, 2, 5, 7, 10, 12, 14, 17], bass: [0, -2, 5, 0], beat: 0.34, voice: 'string', rest: [2, 5] },
+  // The battle for the castle
+  battle: { notes: [0, 3, 5, 7, 8, 12, 15, 17, 19], bass: [0, 0, 3, -2], beat: 0.24, voice: 'string', rest: [0.5, 1] },
   volcano: { notes: [0, 3, 5, 7, 10, 12, 15], bass: [0, 3, -2, 0], beat: 0.5, voice: 'string', rest: [4, 8] },
   crystal: { notes: [7, 11, 14, 16, 19, 23, 26, 28], bass: [0, 4, -3, 2], beat: 0.7, voice: 'bell', rest: [3, 6] },
   colony: { notes: [0, 3, 5, 7, 10, 12, 15, 17], bass: [0, 5, 3, 7], beat: 0.3, voice: 'string', rest: [2, 5] },
@@ -172,7 +177,10 @@ export function createAudio(button, land) {
     else if (type === 'roll' || type === 'dash' || type === 'throw' || type === 'boom' || type === 'slam' || type === 'burn' || type === 'change' || type === 'call' || type === 'storm' || type === 'blaze' || type === 'singe' || type === 'nova') sound(type, event);
     else if (type === 'charge') sound('charge', event, { pitch: event.count === 1 ? 1 : 1.26, spread: 0 });
     else if (type === 'splash') sound('splash', event, { gain: event.size });
-    else if (type === 'whirl') sound('whirl', event, { wet: 0.3 });
+    else if (type === 'spring') {
+      sound('splash', event, { gain: 1.4, pitch: 0.8 });
+      sound('whirl', event, { wet: 0.3 });
+    }
     else if (type === 'lift' || type === 'board') sound('burner', event);
     else if (type === 'dock') sound('land', event);
     else if (type === 'swing') sound(weapon === 1 ? 'swingHammer' : 'swingSword', event, { pitch: 1 - fighter.combo * 0.08 });
@@ -219,10 +227,10 @@ export function createAudio(button, land) {
         sound('splash', f, { gain: 0.3, pitch: 1.3, spread: 0.15 });
         continue;
       }
-      const { snow, volcano, desert } = biomes(f.x, f.z);
+      const { snow, volcano, desert, canyon } = biomes(f.x, f.z);
       const below = buried(f), up = land.aloft(f.x, f.y, f.z);
       const paved = up ? false : below || f.y > land.height(f.x, f.z) + 0.15 || Math.hypot(f.x - land.village.x, f.z - land.village.z) < 13;
-      if (desert > 0.5 && !paved && !up) {
+      if (desert + canyon > 0.5 && !paved && !up) {
         sound('stepSnow', f, { gain: 0.6, pitch: 0.75, spread: 0.1, wet: 0 });
         continue;
       }
@@ -249,16 +257,16 @@ export function createAudio(button, land) {
     settle -= dt;
     if (settle <= 0) {
       settle = 0.25;
-      let whirl = Infinity;
-      if (land.ways) for (const f of listeners) if (!buried(f)) whirl = Math.min(whirl, f.ride?.kind === 'whirl' ? 0 : Math.hypot(f.x - land.ways.whirl[0].x, f.z - land.ways.whirl[0].z));
-      place('wind', (0.25 + 0.4 * here.forest + 0.35 * here.sky + 0.3 * here.desert) * (1 - below) + 0.9 * Math.max(0, 1 - whirl / 22) ** 1.5, 2);
+      let spring = Infinity;
+      if (land.ways) for (const f of listeners) if (!buried(f)) spring = Math.min(spring, f.ride?.kind === 'spring' ? 0 : Math.hypot(f.x - land.ways.spring[0].x, f.z - land.ways.spring[0].z));
+      place('wind', (0.25 + 0.4 * here.forest + 0.35 * here.sky + 0.3 * here.desert + 0.35 * here.canyon) * (1 - below) + 0.7 * Math.max(0, 1 - spring / 18) ** 1.5, 2);
       place('coldwind', here.snow + 0.3 * here.icecave, 2);
       place('rumble', here.volcano + here.magma * 0.6 + below * 0.3);
       let camp = Infinity;
       for (const c of land.camps) for (const f of listeners) if (Boolean(c.under) === buried(f)) camp = Math.min(camp, Math.hypot(f.x - c.x, f.z - c.z));
       place('fire', Math.max(0, 1 - camp / 9));
     }
-    const calm = 1 - here.snow - here.volcano - 0.8 * here.desert - below;
+    const calm = 1 - here.snow - here.volcano - 0.8 * here.desert - 0.6 * here.canyon - 0.5 * here.swamp - below;
     drip -= dt * below;
     if (drip < 0) {
       drip = 0.8 + Math.random() * 3;
@@ -276,19 +284,21 @@ export function createAudio(button, land) {
     if (bubble < 0) {
       bubble = 0.3 + Math.random() * 1.1;
       const deep = listeners.some(buried), all = deep ? land.caves.lakes : land.pools;
-      const lava = all[Math.floor(Math.random() * all.length)];
+      const wet = !deep && here.swamp > 0.4 ? land.bogs : all;
+      const lava = wet[Math.floor(Math.random() * wet.length)]; // it also bubbles in the swamp
       if (lava) sound('bubble', deep ? { x: lava.x, y: lava.y, z: lava.z } : { x: lava.x, z: lava.z }, { spread: 0.3 });
     }
   }
 
   // Soft music that makes itself up: a short tune, a pause, another tune. Fights make it step back.
+  let battle = false;
   const tune = { wait: 2, left: 0, at: 3, bar: 0, count: 0, phrase: null, again: false, heat: 0 };
   const playNote = (voice, step, gain) => sound(voice, null, { pitch: 2 ** ((step - MUSIC_PITCH[voice]) / 12), gain, spread: 0.001, wet: 0.45 });
   function music(dt, here) {
     tune.heat = Math.max(0, tune.heat - dt / 6);
     tune.wait -= dt;
     if (tune.wait > 0) return;
-    const name = ['sky', 'snow', 'volcano', 'desert', 'forest', 'crystal', 'colony', 'icecave', 'shrooms', 'magma'].find((b) => here[b] > 0.5) ?? 'village';
+    const name = battle ? 'battle' : ['sky', 'snow', 'swamp', 'canyon', 'volcano', 'desert', 'forest', 'crystal', 'colony', 'icecave', 'shrooms', 'magma'].find((b) => here[b] > 0.5) ?? 'village';
     const { notes, bass, beat, voice, rest } = TUNES[name];
     const quiet = 1 - 0.65 * Math.min(1, tune.heat);
     if (tune.left === 0) {
@@ -332,13 +342,15 @@ export function createAudio(button, land) {
       if (name) sound(name, null, { spread: 0.01, wet: 0.2 });
     },
     /** fighters: the heroes of the players. */
+    /** On during the fight for the castle. */
+    battle(on) { battle = on; },
     update(dt, fighters, world) {
       if (!fighters.length) return;
       wake(); // a controller press doesn't tell the page, so keep trying now and then
       listeners = fighters;
       if (ctx.state !== 'running') return;
       walk(world, dt);
-      const here = { forest: 0, snow: 0, desert: 0, volcano: 0, crystal: 0, colony: 0, icecave: 0, shrooms: 0, magma: 0, tunnel: 0, sky: 0 }; // shares, 0 to 1
+      const here = { forest: 0, snow: 0, desert: 0, volcano: 0, crystal: 0, colony: 0, icecave: 0, shrooms: 0, magma: 0, tunnel: 0, sky: 0, swamp: 0, canyon: 0 }; // shares, 0 to 1
       for (const f of fighters) {
         const b = buried(f) ? land.caves.shares(f.x, f.z) : land.aloft(f.x, f.y, f.z) ? { sky: 1 } : biomes(f.x, f.z);
         if (buried(f)) b.tunnel = Math.max(0, 1 - Object.values(b).reduce((sum, s) => sum + s, 0));

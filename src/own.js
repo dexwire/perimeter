@@ -8,7 +8,7 @@ import { createRig } from './rig.js';
 import { SCALES } from './sim.js';
 import { dye } from './villagers.js';
 
-const [BLINX, SLEDGE, RANG, MUDDLETOP] = [0, 1, 2, 3];
+const [BLINX, SLEDGE, GIMPERS, MUDDLETOP] = [0, 1, 2, 3];
 
 // ---------------------------------------------------------------- Colour
 
@@ -130,7 +130,7 @@ export function createOwn(build) {
     weapon: arms.weapon, weaponScale: k, ends: arms.ends.map((v) => v * k), edge: arms.edge, lightning: arms.lightning,
     fork: arms.fork && { x: arms.fork.x * k, z: arms.fork.z * k },
     glow: HEROES[weapon].color,
-    bomb: special === RANG ? modelOf(RANG).bomb : undefined,
+    bomb: special === GIMPERS ? modelOf(GIMPERS).bomb : undefined,
     streak: special === BLINX ? HEROES[BLINX].color : undefined,
     dome: special === MUDDLETOP ? HEROES[MUDDLETOP].color : undefined,
     domeSize: Math.max(0.8, (tallOf(body) * scale) / tallOf(modelOf(MUDDLETOP))),

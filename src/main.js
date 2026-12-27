@@ -6,21 +6,22 @@ import { pollInputs } from './input.js';
 import { createChaseCamera, createFighterView, createRenderer, createStage } from './scene.js';
 import { HEROES, PLAYER_COLORS } from './heroes.js';
 import { splitScreen } from './layout.js';
-import { BIOME_SIGNS, createQuests, gather, goalAt, goalOf, payOf, signOf, stepQuests, talkTo, wordsOf } from './quests.js';
+import { BIOME_SIGNS, HEARTS, WAVES, createQuests, createSiege, gather, goalAt, goalOf, isFound, payOf, settle as settleQuest, signOf, stepQuests, talkTo, wordsOf } from './quests.js';
 import { board, canBoard } from './rides.js';
 import { createGuide, createSign } from './guide.js';
 import { createPickups } from './pickups.js';
 import { createMenu } from './menu.js';
 import { rings, stick } from './buttons.js';
 import { trailsOf } from './trail.js';
-import { BADGES, CHAPTERS, advance, createLessons, filmBefore, learn, lessonOf, loadProgress, openIn, saveProgress, taskOf } from './campaign.js';
+import { BADGES, CHAPTERS, FRIENDS, advance, createLessons, filmBefore, firstPage, friendsIn, isBegun, isFresh, learn, lessonOf, loadProgress, openIn, playedBy, saveProgress, taskOf } from './campaign.js';
 import { createVeils } from './veil.js';
-import { CHAPTER_SCENES } from './scenes.js';
 import { createTheater } from './theater.js';
 import { createShop } from './shop.js';
 import { createBuilder } from './builder.js';
 import { PARTS, STARTER, loadBuild, partOf, saveBuild } from './builds.js';
 import { isUnlocked, pictureOf, unlock } from './unlocks.js';
+import { GRAND, award, isWon } from './trophies.js';
+import { createTrophyHall, trophyRow } from './trophyhall.js';
 import { saveWallets, walletOf } from './wallet.js';
 import { createAudio } from './audio.js';
 
@@ -39,11 +40,15 @@ const villagers = world.fighters.filter((f) => f.kind === 'villager');
 const villagerViews = villagers.map((f) => views[world.fighters.indexOf(f)]);
 const sellers = villagers.filter((f) => f.spawn.shop); // each with one kind of goods
 const GOODS_SIGNS = { hat: '🎩', face: '👓', trail: '✨' };
-const quests = createQuests();
+const quests = createQuests(); // in the adventure, its own quest comes first, and then all others in the open parts of the map
+let sides = []; // those others, open or not
+const giverZones = land.villagers.map((v) => land.gates.zoneAt(v.x, v.y ?? land.height(v.x, v.z, v.under), v.z));
 const pickups = createPickups(scene, land);
 const signs = villagers.map(() => createSign(scene));
 const mirrorSign = createSign(scene);
 const lock = createSign(scene); // on the balloon, while it can't fly
+const trophyHall = createTrophyHall(scene, land.trophies, HEARTS);
+const heartSign = createSign(scene); // over a friend who waits to be found
 const veils = createVeils(scene, land);
 const audio = createAudio(document.querySelector('#sound'), land);
 
@@ -89,21 +94,21 @@ function showHero({ fighter, hud, slot }) {
 function swapHero(player) {
   const { fighter } = player;
   if (fighter.down > 0 || player.shop.open || player.builder.open) return;
-  // Round through the heroes and the player's own character. In a chapter, only between its hero and their own.
-  const only = heroOfAll();
-  const heroes = only === null ? HEROES.map((_, i) => i) : [only];
+  // Round through the heroes and the player's own character. In the adventure, only those who have been found.
+  if (isLead(player) || (tale && lessonOf(player.lessons))) return; // the lessons are about one hero
+  const heroes = heroesNow();
   const choices = player.own && ownAllowed(player) ? [...heroes, OWN] : heroes;
   if (choices.length < 2) return;
   const next = choices[(choices.indexOf(fighter.build ? OWN : fighter.hero) + 1) % choices.length];
   become(player, next);
-  if (only === null) player.favourite = next;
+  player.favourite = next;
 }
 
 const OWN = 'own'; // stands for a player's own character where others have the number of a hero
 const become = (player, who) => (who === OWN ? becomeHero(player, player.own.creature, player.own) : becomeHero(player, who));
 
 /** The lessons of a chapter are about its hero. After those, everyone may play as they like. */
-const ownAllowed = (player) => heroOfAll() === null || !lessonOf(player.lessons);
+const ownAllowed = (player) => !isLead(player) && (!tale || !lessonOf(player.lessons));
 
 /** build: for a character from the castle. */
 function becomeHero(player, hero, build = null) {
@@ -145,7 +150,7 @@ function openBuilder(player) {
     }
     player.own = made;
     saveBuild(player.slot, made);
-    if (heroOfAll() === null) player.favourite = OWN;
+    player.favourite = OWN;
     becomeHero(player, made.creature, made);
     effects.pay(fighter);
   });
@@ -158,65 +163,140 @@ let tale = null;
 let turning = 0; // seconds until the next film or chapter card
 let ended = false; // the last quest of all is done
 let practice = null; // the calm monster of the first lessons: its fighter
+let friend = null; // who waits to be found: a hero number
 const saved = loadProgress();
 
-/** The hero that everyone has to play now, or null for a free choice. */
-const heroOfAll = () => (tale ? CHAPTERS[tale.chapter].hero : null);
+/** The heroes that can be played now. */
+const heroesNow = () => (tale && !tale.again ? friendsIn(tale) : HEROES.map((_, i) => i));
+/** When the adventure is played again, the first player stays the hero it is about. The others can be anyone. */
+const isLead = (player) => Boolean(tale?.again) && (players[0] ?? player) === player;
+/** Who a player is when they come in. */
+const heroFor = (player) => {
+  if (isLead(player)) return tale.lead;
+  const heroes = heroesNow();
+  if (tale && !tale.again && isFresh(tale) && CHAPTERS[tale.chapter].hero !== null) return heroes.at(-1);
+  return player.favourite === OWN || heroes.includes(player.favourite) ? player.favourite : heroes.at(-1);
+};
 
 const startOf = (slot) => {
+  // Beside whoever is here already
+  const other = players.find((p) => p.slot !== slot && !p.fighter.ride && p.fighter.down === 0)?.fighter;
+  if (other) return { x: other.x + (slot - 1.5) * 0.3, y: other.y + 0.3, z: other.z + 0.3, yaw: other.yaw };
+  // An adventure goes on where it was left.
+  if (tale?.spot) return { yaw: 0, ...tale.spot };
   const start = tale && CHAPTERS[tale.chapter].start;
   if (!start) return land.spawns[slot];
   // Side by side
   const side = (slot - 1.5) * 1.7;
   const x = start.x + Math.cos(start.yaw) * side, z = start.z - Math.sin(start.yaw) * side;
-  return { x, y: land.height(x, z, start.under), z, yaw: start.yaw };
+  return { x, y: land.height(x, z), z, yaw: start.yaw };
 };
 
-const keep = () => saveProgress(Object.assign(saved, tale));
+function keep() {
+  const { fighter: f } = players.find((p) => !p.fighter.ride && p.fighter.down === 0) ?? players[0];
+  tale.spot = { x: f.x, y: f.y + 0.2, z: f.z, yaw: f.yaw };
+  saveProgress(Object.assign(saved, tale));
+}
+
+/** Takes a fighter who is not a player out of the world. */
+function dismiss(fighter) {
+  const at = world.fighters.indexOf(fighter);
+  if (at < 0) return;
+  world.fighters.splice(at, 1);
+  views.splice(at, 1)[0].remove();
+}
+function enlist(spawn, index = 0) {
+  const fighter = createFighter('rock', spawn);
+  world.fighters.push(fighter);
+  views.push(createFighterView(fighter, index, scene, land));
+  return fighter;
+}
 
 // Opens and closes the sections, and brings the quests that belong to it.
 function setUp() {
   land.gates.set(tale && openIn(tale.chapter, tale.step));
   minimap.shade(land.gates);
+  quests.forEach((q) => q.foes?.forEach(dismiss));
   quests.splice(0, quests.length, ...(tale ? [taskOf(tale)] : createQuests()));
+  if (tale && !sides.length) sides = createQuests();
+  if (!tale) sides = [];
+  offerSides();
+  audio.battle(Boolean(quests[0].battle));
+  if (!theater.playing) placeFriend();
   villagerViews.forEach((v) => v.say(null));
   signs.forEach((sign, i) => sign.update(villagers[i], null, 0));
   const spot = tale && tale.step === 0 && CHAPTERS[tale.chapter].practice;
   if (practice) {
-    const at = world.fighters.indexOf(practice);
-    world.fighters.splice(at, 1);
-    views.splice(at, 1)[0].remove();
+    dismiss(practice);
     practice = null;
   }
-  if (spot) {
-    practice = createFighter('rock', { ...spot, y: land.height(spot.x, spot.z) });
-    world.fighters.push(practice);
-    views.push(createFighterView(practice, 0, scene, land));
+  if (spot) practice = enlist({ ...spot, y: land.height(spot.x, spot.z) });
+}
+
+// A friend stands where they can be found. Not during a film, which needs the heroes for itself.
+function placeFriend() {
+  if (friend !== null) lineup[friend].remove();
+  friend = tale ? quests[0].find ?? null : null;
+  if (friend === null) return;
+  const { x, z, yaw, under } = quests[0].place;
+  Object.assign(posers[friend], createFighter('player', { x, y: land.height(x, z, under), z, yaw }, friend));
+  lineup[friend].show();
+}
+
+// In the adventure, everyone in the open parts of the map has quests too, as long as those lead to somewhere open.
+function offerSides() {
+  if (!tale) return;
+  const [main] = quests, { gates } = land;
+  const isOpen = (biome) => gates.has(biome === 'meadow' ? 'hills' : biome);
+  const shown = main.battle ? [] : sides.filter((q) => gates.has(giverZones[q.giver]) && settleQuest(q, isOpen) && (q.state !== 'open' || q.giver !== main.giver));
+  quests.splice(1, quests.length, ...shown);
+}
+
+// The fight for the castle: the next monsters come when the last ones are down.
+function followBattle(dt) {
+  const [battle] = quests;
+  if (!battle.battle || battle.state !== 'active') return;
+  for (const event of world.events) if (event.type === 'down' && event.fighter.spawn.siege) battle.done++;
+  battle.foes = battle.foes.filter((f) => {
+    if (f.down === 0 || f.stats.downTime - f.down < 2.6) return true;
+    dismiss(f); // these do not get up again
+    return false;
+  });
+  if (battle.done === battle.need) {
+    battle.state = 'done';
+    finishTask();
+  } else if (battle.done === WAVES.slice(0, battle.wave).flat().length) {
+    battle.foes.push(...createSiege(battle.wave, land).map(enlist));
+    battle.wave++;
+    audio.ui('growl');
   }
 }
 
 function beginLessons(player) {
-  player.lessons = createLessons(tale && tale.step === 0 ? CHAPTERS[tale.chapter].lessons : []);
+  player.lessons = createLessons(tale && !tale.again && isFresh(tale) ? CHAPTERS[tale.chapter].lessons : []);
 }
 
 // A short film without the players, and then what comes next. begin: opens the new part of the map, somewhere in the middle.
-function showScene(name, begin, done) {
+function showScene(name, begin, done, lead = tale?.lead) {
   const theirs = players.map((p) => views[world.fighters.indexOf(p.fighter)]);
   theirs.forEach((v) => v.remove());
   hudRoot.hidden = true;
+  if (friend !== null) lineup[friend].remove();
+  friend = null;
   theater.show(name, begin, () => {
+    placeFriend();
     theirs.forEach((v) => v.show());
     hudRoot.hidden = false;
     settle = 30;
     done();
-  });
+  }, lead);
 }
 
 function showCard() {
   const { hero, signs: news, picture } = CHAPTERS[tale.chapter];
   const badges = BADGES.map((sign, i) => `<b class="${i < tale.chapter ? 'won' : i === tale.chapter ? 'now' : ''}">${i > tale.chapter ? '🔒' : sign}</b>`).join('');
   menu.open('chapter', {
-    heading: hero === null ? '🔓' : HEROES[hero].name,
+    heading: hero === null ? '🔓' : HEROES[playedBy(hero, tale.lead)].name,
     body: `<figure class="scene"><img src="./pictures/${picture}.webp" alt="" width="480" height="300"><figcaption>🔓 ${news}</figcaption></figure><p class="badges">${badges}</p>`,
   });
 }
@@ -224,28 +304,25 @@ function showCard() {
 function nextChapter() {
   audio.ui('ready');
   if (ended) {
+    const { lead } = tale;
     tale = null;
-    menu.prefer(1);
-    showScene('ending', setUp, () => menu.open('chapter', { heading: '🎉 🏆 🎉', body: `<figure class="scene"><img src="./pictures/swap.webp" alt="" width="480" height="300"><figcaption>🌈 🗺️ 🔓</figcaption></figure><p class="badges">${BADGES.map((b) => `<b class="won">${b}</b>`).join('')}</p>` }));
+    trophyHall.polish();
+    showScene('ending', setUp, () => menu.open('chapter', { heading: `🎉 🏆 ${HEROES[lead].name} 🎉`, body: `<figure class="scene"><img src="./pictures/swap.webp" alt="" width="480" height="300"><figcaption>🏆 👉 🏰</figcaption></figure>${trophyRow()}` }), lead);
     return;
   }
-  if (tale.step > 0) { // in the middle of a chapter: something new opens, and on they go from where they are
-    showScene(filmBefore(tale), setUp, () => players.forEach((p) => { p.held = p.leaving = true; }));
-    return;
-  }
-  const { hero, start } = CHAPTERS[tale.chapter];
+  // On they go from where they are. If a friend was found, everyone gets to know their moves.
+  const fresh = isFresh(tale), { hero } = CHAPTERS[tale.chapter];
   for (const player of players) {
     if (player.shop.open) player.shop.close();
     if (player.builder.open) player.builder.close();
-    if (hero !== null) becomeHero(player, hero);
-    if (start) place(player);
+    if (fresh && hero !== null && !tale.again) becomeHero(player, hero);
     beginLessons(player);
   }
-  const film = CHAPTER_SCENES[tale.chapter];
-  if (film) showScene(film, setUp, showCard);
+  const film = filmBefore(tale), after = isFresh(tale) ? showCard : () => players.forEach((p) => { p.held = p.leaving = true; });
+  if (film) showScene(film, setUp, after);
   else {
     setUp();
-    showCard();
+    after();
   }
 }
 
@@ -256,17 +333,21 @@ function followTale(dt) {
     const { fighter, lessons } = player;
     if (learn(lessons, fighter, world.events, dt)) audio.ui(lessonOf(lessons) ? 'pickup' : 'ready');
   }
+  offerSides();
+  if (turning === 0 && quests[0].find !== undefined && isFound(quests[0], players.map((p) => p.fighter), land)) finishTask();
+  if (turning === 0) followBattle(dt);
   if (turning === 0) return;
   turning = Math.max(0, turning - dt);
   if (turning === 0) nextChapter();
 }
 
-// Where the arrow of a player leads.
-function goalFor({ fighter: f, shop, builder, lessons }) {
+// Where the arrows of a player lead: main is the blue one, for the adventure.
+function goalFor({ fighter: f, shop, builder, lessons }, main) {
   if (shop.open || builder.open || f.ride || turning > 0) return null;
   const lesson = lessonOf(lessons);
+  if (lesson && !main) return null;
   if (lesson) return lesson.on === 'hit' && practice?.down === 0 ? goalAt(f, { x: practice.x, y: practice.y, z: practice.z }, land) : null;
-  return goalOf(quests, f, world.fighters, land);
+  return goalOf(quests.filter((q) => Boolean(q.main) === main), f, world.fighters, land);
 }
 
 function showLesson({ hud, lessons }) {
@@ -300,7 +381,7 @@ function join(device, inputs) {
   const slot = land.spawns.findIndex((_, i) => players.every((p) => p.slot !== i));
   const player = benched[slot] ?? createPlayer(slot);
   const { fighter } = player;
-  const who = heroOfAll() ?? player.favourite;
+  const who = heroFor(player);
   fighter.build = who === OWN ? player.own : null;
   fighter.hero = fighter.build?.creature ?? who;
   place(player);
@@ -325,14 +406,19 @@ function leave(player) {
   if (player.shop.open) player.shop.close();
   if (player.builder.open) player.builder.close();
   player.guide.update(fighter, null, 0, 0);
+  player.mainGuide.update(fighter, null, 0, 0);
   const at = world.fighters.indexOf(fighter);
   world.fighters.splice(at, 1);
   views.splice(at, 1)[0].remove();
   for (const f of world.fighters) if (f.taunter === fighter) f.taunter = null;
   players.splice(players.indexOf(player), 1);
   benched[player.slot] = player;
+  if (players.length && isLead(players[0])) becomeHero(players[0], tale.lead); // someone has to be
   player.hud.el.remove();
   if (!players.length) {
+    quests.forEach((q) => q.foes?.splice(0).forEach(dismiss));
+    audio.battle(false);
+    friend = null;
     lineup.forEach((v, i) => {
       Object.assign(posers[i], lineUp(i));
       v.show();
@@ -351,7 +437,7 @@ function createPlayer(slot) {
   const own = loadBuild(slot);
   // Whoever made a character before its parts had a price keeps them.
   if (own) for (const { part } of PARTS) wallet.owned.add(partOf(part, own[part]).id);
-  const player = { slot, looks: {}, own, favourite: own ? OWN : slot, lessons: createLessons([]), device: null, fighter, chase, hud, wallet, outfit: wallet.wearing, walked: 0, held: false, leaving: false, guide: createGuide(slot, chase.camera, scene, land) };
+  const player = { slot, looks: {}, own, favourite: own ? OWN : slot, lessons: createLessons([]), device: null, fighter, chase, hud, wallet, outfit: wallet.wearing, walked: 0, held: false, leaving: false, guide: createGuide(slot, chase.camera, scene, land), mainGuide: createGuide(slot, chase.camera, scene, land, true) };
   player.dress = (wearing) => {
     player.outfit = wearing;
     views[world.fighters.indexOf(fighter)].wear(wearing);
@@ -365,29 +451,33 @@ function createPlayer(slot) {
 function begin(device) {
   turning = 0;
   ended = false;
+  sides = [];
   setUp();
   // With a mouse or a finger, the first controller gets to play, or else the keyboard.
   const inputs = pollInputs();
   join(device ?? inputs.keys().next().value, inputs);
 }
 
+function startAdventure(device, page) {
+  tale = page;
+  begin(device);
+  keep();
+  menu.close();
+  land.gates.set(null);
+  showScene('opening', setUp, () => showScene(filmBefore(tale), setUp, showCard));
+}
+
 const menu = createMenu(document.querySelector('#menu'), {
   adventure(device) {
-    tale = { chapter: saved.chapter, step: saved.step };
+    if (saved.done) menu.open('pick');
+    else startAdventure(device, firstPage());
+  },
+  lead: (device, hero) => startAdventure(device, firstPage(hero, true)),
+  carryOn(device) {
+    const { chapter, step, spot, lead, again } = saved;
+    tale = { chapter, step, spot, lead, again };
     begin(device);
-    if (tale.step > 0 || !CHAPTER_SCENES[tale.chapter]) {
-      showCard();
-      return;
-    }
-    menu.close();
-    const chapter = () => showScene(CHAPTER_SCENES[tale.chapter], setUp, showCard);
-    if (tale.chapter > 0) {
-      land.gates.set(openIn(tale.chapter - 1)); // more of it opens during the scene
-      chapter();
-    } else {
-      land.gates.set(null);
-      showScene('opening', setUp, chapter);
-    }
+    showCard();
   },
   go() {
     for (const p of players) p.held = p.leaving = true;
@@ -417,7 +507,9 @@ const menu = createMenu(document.querySelector('#menu'), {
     menu.open('bye');
     window.close(); // works in the installed app. A browser tab stays, with a goodbye.
   },
-}, (name) => audio.ui(name), { first: saved.done ? 1 : 0 }); // the first time, the adventure
+}, (name) => audio.ui(name), () => ({ begun: isBegun(saved), done: saved.done, trophies: trophyRow(), heroes: HEROES.map(({ name }, i) => ({ name, heart: HEARTS[i], won: isWon(i) })) }));
+if (saved.done && !HEROES.some((_, i) => isWon(i))) award(firstPage().lead); // finished before there were trophies: that was with Muddletop
+trophyHall.polish();
 menu.open('title');
 
 // Controller input does not count as activity, so the screen could otherwise turn off mid-game.
@@ -486,6 +578,7 @@ function businessOf(player) {
     found = { villager, ...what };
   };
   for (const quest of quests) {
+    if (quest.giver === undefined || (!quest.main && quest.giver === quests[0].giver && ['open', 'ready'].includes(quests[0].state))) continue;
     if (turning === 0 && (quest.state === 'open' || quest.state === 'ready')) offer(villagers[quest.giver], { quest });
   }
   if (land.gates.has('town')) for (const seller of sellers) offer(seller, { shop: seller.spawn.shop });
@@ -522,22 +615,41 @@ function doBusiness(player, { villager, quest, ride, build, shop }) {
     if (fresh.length) showPrize(p.hud, fresh);
   }
   saveWallets();
-  if (!tale) return;
-  const next = advance(tale);
+  if (fresh.length && isWon(GRAND)) celebrate();
+  if (quest.main) finishTask();
+}
+
+// Every quest in the valley has been done: the big cup in the castle turns to gold.
+function celebrate() {
+  trophyHall.polish();
+  audio.ui('ready');
+  for (const p of players) {
+    effects.pay(p.fighter);
+    announce(p.hud, '🏆 👑 💯 <small>👉 🏰</small>');
+  }
+}
+
+// The quest of the adventure is done. On to the next one, maybe with a film before it.
+function finishTask() {
+  const [task] = quests, next = advance(tale);
   if (next === 'end') {
     ended = true;
-    saveProgress(Object.assign(saved, { chapter: 0, step: 0, done: true }));
+    award(tale.lead);
+    saveProgress(Object.assign(saved, firstPage(), { done: true }));
   } else keep();
-  if (next === 'task' && !filmBefore(tale)) setUp();
-  else turning = 2.6; // time to see the gold and what is new
+  if (next !== 'end' && !filmBefore(tale)) setUp();
+  else turning = task.find === undefined ? 2.6 : 0.4; // time to see the gold and what is new
 }
 
 // What a quest unlocked, for a few seconds. It is waiting at a stall in the town or at the magic mirror.
 function showPrize(hud, ids) {
   const at = [...new Set(ids.map((id) => (id.includes(':') ? '🎭' : '🛍️')))].join('');
+  announce(hud, `🔓 ${ids.map(pictureOf).join(' ')} <small>${at} 🏰</small>`);
+}
+function announce(hud, html) {
   const fresh = hud.prize.cloneNode();
   fresh.hidden = false;
-  fresh.innerHTML = `🔓 ${ids.map(pictureOf).join(' ')} <small>${at} 🏰</small>`;
+  fresh.innerHTML = html;
   hud.prize.replaceWith(fresh); // a new element starts its fade again
   hud.prize = fresh;
 }
@@ -659,9 +771,10 @@ function update(dt, seconds) {
   for (const f of world.fighters) if (f.fire) effects.flames(f, dt);
   effects.update(dt);
   environment.update(seconds, world.balloon);
-  const [whirl] = land.ways.whirl;
-  const flying = land.gates.has('sky');
-  const marks = flying ? [{ x: whirl.x, z: whirl.z, sign: '🌪️' }, { x: world.balloon.x, z: world.balloon.z, sign: '🎈' }] : [];
+  const [spring] = land.ways.spring;
+  const flying = land.gates.has('snowsky');
+  const marks = flying ? [{ x: world.balloon.x, z: world.balloon.z, sign: '🎈' }] : [];
+  if (land.gates.has('sky')) marks.push({ x: spring.x, z: spring.z, sign: '♨️' });
   const mirrorOpen = land.gates.has('town') && !players.some((p) => p.builder.open);
   mirrorSign.update(land.mirror, mirrorOpen ? '🎭' : null, seconds, 3.7);
   if (mirrorOpen) marks.push({ x: land.mirror.x, z: land.mirror.z, sign: '🎭' });
@@ -671,21 +784,45 @@ function update(dt, seconds) {
     const at = villagers.indexOf(seller);
     signs[at].update(seller, GOODS_SIGNS[seller.spawn.shop[0]], seconds, villagerViews[at].tall);
   }
-  for (const quest of quests) {
-    const giver = villagers[quest.giver];
+  if (friend !== null) {
+    const { x, z } = posers[friend];
+    lineup[friend].update(dt, seconds);
+    marks.push({ x, z, sign: HEARTS[friend], main: true });
+  }
+  trophyHall.update(players.map((p) => p.fighter));
+  heartSign.update(friend === null ? posers[0] : posers[friend], friend === null ? null : HEARTS[friend], seconds, 2.2, true);
+  if (quests[0].battle) for (const f of quests[0].foes) if (f.down === 0) marks.push({ x: f.x, z: f.z, sign: '🗿', main: true });
+  // Whoever has nothing to offer any more
+  const talking = new Set(quests.map((q) => q.giver));
+  villagers.forEach((v, i) => {
+    if (talking.has(i) || sellers.includes(v)) return;
+    signs[i].update(v, null, seconds);
+    villagerViews[i].say(null);
+  });
+  // The quest of the adventure comes last, so that its sign counts.
+  for (const quest of [...quests].reverse()) {
+    if (quest.giver === undefined || (!quest.main && quest.giver === quests[0].giver && quests[0].main && quests[0].state !== 'active')) continue;
+    const giver = villagers[quest.giver], main = quest.main === true;
     const sign = quest.state === 'open' ? '❗' : quest.state === 'ready' ? '💰' : null;
-    signs[quest.giver].update(giver, sign, seconds, villagerViews[quest.giver].tall);
+    // While the players are out for the main quest, the same villager may offer another one.
+    if (main && !sign && quests.some((q) => !q.main && q.giver === quest.giver && q.state !== 'resting')) {
+      quest.items?.forEach((item) => marks.push({ x: item.x, z: item.z, sign: signOf(quest), main }));
+      continue;
+    }
+    signs[quest.giver].update(giver, sign, seconds, villagerViews[quest.giver].tall, main);
     villagerViews[quest.giver].say(wordsOf(quest, prizesOf(quest).length > 0));
-    if (sign) marks.push({ x: giver.x, z: giver.z, sign });
+    if (sign) marks.push({ x: giver.x, z: giver.z, sign, main });
     if (quest.state !== 'active') continue;
-    quest.items?.forEach((item) => marks.push({ x: item.x, z: item.z, sign: signOf(quest) }));
-    if (!quest.thing) for (const f of world.fighters) if (f.biome === quest.biome && f.down === 0) marks.push({ x: f.x, z: f.z, sign: '🗿' });
+    quest.items?.forEach((item) => marks.push({ x: item.x, z: item.z, sign: signOf(quest), main }));
+    if (!quest.thing) for (const f of world.fighters) if (f.biome === quest.biome && f.down === 0) marks.push({ x: f.x, z: f.z, sign: '🗿', main });
   }
   minimap.update(players, marks);
   for (const p of players) {
     updateHud(p, inputs.get(p.device));
     showLesson(p);
-    p.guide.update(p.fighter, goalFor(p), dt, seconds);
+    const main = goalFor(p, true);
+    p.mainGuide.update(p.fighter, main, dt, seconds);
+    p.guide.update(p.fighter, goalFor(p, false), dt, seconds, main !== null);
     // The trail follows the distance, not the time.
     p.walked += p.fighter.down > 0 || p.fighter.ride ? 0 : Math.abs(p.fighter.speed) * dt;
     const { trail } = p.outfit;
@@ -703,11 +840,11 @@ function updateHud({ fighter: f, hud, wallet }, input) {
   // The one the arrow follows comes first.
   // Beside each what it unlocks.
   const prize = (q) => { const ids = prizesOf(q); return ids.length ? ` <small>🔓 ${ids.map(pictureOf).join(' ')}</small>` : ''; };
-  const list = quests.filter((q) => q.state === 'active' || q.state === 'ready' || (q.once && q.state === 'open')).sort((a, b) => (b === f.quest) - (a === f.quest))
-    .map((q) => `${q.state === 'ready' ? `${BIOME_SIGNS[q.biome]} ${signOf(q)} ✅ 💰` : q.state === 'open' ? '👉 ❗' : `${BIOME_SIGNS[q.biome]} ${signOf(q)} ${q.done}/${q.need}`}${prize(q)}`);
+  const list = quests.filter((q) => q.state === 'active' || q.state === 'ready' || (q.once && q.state === 'open')).sort((a, b) => Boolean(b.main) - Boolean(a.main) || (b === f.quest) - (a === f.quest))
+    .map((q) => `${q.main ? '<b hidden></b>' : ''}${q.state === 'ready' ? `${BIOME_SIGNS[q.biome]} ${signOf(q)} ✅ 💰` : q.state === 'open' || q.find !== undefined ? `👉 ${q.find === undefined ? '❗' : HEARTS[q.find]}` : `${BIOME_SIGNS[q.biome]} ${signOf(q)} ${q.done}/${q.need}`}${prize(q)}`);
   if (hud.quests.dataset.list !== list.join()) {
     hud.quests.dataset.list = list.join();
-    hud.quests.replaceChildren(...list.map((text) => Object.assign(document.createElement('span'), { innerHTML: text })));
+    hud.quests.replaceChildren(...list.map((text) => Object.assign(document.createElement('span'), { innerHTML: text, className: text.startsWith('<b hidden') ? 'main' : '' })));
   }
   const hearts = '♥'.repeat(Math.max(0, f.hearts)).padEnd(f.stats.hearts, '♡');
   if (hud.hearts.textContent !== hearts) hud.hearts.textContent = hearts;
@@ -768,6 +905,7 @@ function draw(dt, time) {
       camera.updateProjectionMatrix();
     }
     views.forEach((v) => v.cull(camera, focus));
+    if (friend !== null) lineup[friend].cull(camera, focus);
     environment.prepare(camera, focus, dt, (r.h * renderer.getPixelRatio()) / 700);
     // WebGL measures from the bottom left.
     const bottom = innerHeight - r.y - r.h;

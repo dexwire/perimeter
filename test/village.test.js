@@ -4,7 +4,7 @@ import { createLand, placeAt } from '../src/land.js';
 import { createWorld, createFighter, step } from '../src/sim.js';
 import { QUESTS, createQuests, createTask, gather, goalOf, payOf, stepQuests, talkTo, wordsOf } from '../src/quests.js';
 import { ITEMS } from '../src/cosmetics.js';
-import { WHIRL } from '../src/island.js';
+import { SPRING } from '../src/island.js';
 import { KEEP, WALL } from '../src/town.js';
 import { choose } from '../src/wallet.js';
 import { MUSIC_PITCH, RATE, SOUNDS, makeSound } from '../src/sounds.js';
@@ -18,7 +18,7 @@ const most = () => 0.99; // asks for three
 
 test('a quest counts monsters of its own biome, then pays once', () => {
   const quests = createQuests(most);
-  const quest = quests.find((q) => q.biome === 'snow');
+  const quest = quests.find((q) => q.biome === 'snow' && !q.thing);
   stepQuests(quests, [down('snow')], 0.1);
   assert.equal(quest.done, 0, 'not before someone takes the quest');
   assert.equal(talkTo(quest), 'accept');
@@ -113,7 +113,7 @@ test('goblins, kobolds, gnomes and owls all have quests, and owls only want thin
   const count = {};
   for (const { giver, thing } of allQuests()) if (villagers[giver].folk === 'owl') assert.ok(thing);
   for (const { giver } of allQuests()) count[villagers[giver].folk] = (count[villagers[giver].folk] ?? 0) + 1;
-  assert.deepEqual(count, { goblin: 9, kobold: 12, gnome: 8, owl: 7 });
+  assert.deepEqual(count, { gnome: 9, goblin: 11, kobold: 15, owl: 9 });
 });
 
 test('three sellers stay at stalls of their own in the town, and between them they have everything', () => {
@@ -133,7 +133,7 @@ test('three sellers stay at stalls of their own in the town, and between them th
 test('there are as many quests for each new part of the valley as for the old ones', () => {
   const count = {};
   for (const { biome } of allQuests()) count[biome] = (count[biome] ?? 0) + 1;
-  for (const biome of ['forest', 'snow', 'volcano', 'desert', 'shrooms', 'icecave', 'magma', 'crystal', 'meadow']) assert.equal(count[biome], 4, biome);
+  for (const biome of ['forest', 'swamp', 'snow', 'canyon', 'volcano', 'desert', 'shrooms', 'icecave', 'magma', 'crystal', 'meadow']) assert.equal(count[biome], 4, biome);
 });
 
 test('things cost gold once, and can be put on and taken off', () => {
@@ -179,7 +179,7 @@ test('the music sounds are in tune with each other', () => {
   }
 });
 
-test('one talk is enough: the arrow leads to every last thing, and never up the whirlwind', () => {
+test('one talk is enough: the arrow leads to every last thing, and never up the hot spring', () => {
   const land = createLand();
   let seed = 7;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -203,7 +203,7 @@ test('one talk is enough: the arrow leads to every last thing, and never up the 
         before = { x: f.x, z: f.z };
       }
       f.yaw = Math.atan2(f.x - goal.via.x, f.z - goal.via.z) + (aside-- > 0 ? turn : 0);
-      assert.ok(Math.hypot(f.x - WHIRL.x, f.z - WHIRL.z) > WHIRL.r || f.y > 20, 'blown away');
+      assert.ok(Math.hypot(f.x - SPRING.x, f.z - SPRING.z) > SPRING.r || f.y > 20, 'blown away');
       step(alone, new Map([[f, { x: 0, y: -1 }]]), 1 / 60);
     }
     assert.equal(quest.state, 'ready', `${thing}: ${quest.done} of ${quest.need}, stuck at ${f.x.toFixed()} ${f.y.toFixed()} ${f.z.toFixed()}`);
@@ -217,7 +217,7 @@ test('the arrow stays with the quest a hero took up', () => {
   const [near, far] = [quests.find((q) => q.biome === 'forest' && !q.thing), quests.find((q) => q.biome === 'volcano' && !q.thing)];
   talkTo(near);
   talkTo(far);
-  const f = createFighter('player', { x: -80, y: land.height(-80, -30), z: -30, yaw: 0 }, 0);
+  const f = createFighter('player', { x: -110, y: land.height(-110, -30), z: -30, yaw: 0 }, 0);
   assert.equal(goalOf(quests, f, world.fighters, land).quest, near);
   f.quest = far;
   assert.equal(goalOf(quests, f, world.fighters, land).quest, far);
@@ -226,7 +226,7 @@ test('the arrow stays with the quest a hero took up', () => {
 test('every hero gets onto the roofs with a drum, and can stand and walk there', () => {
   const land = createLand();
   const roofs = land.colliders.filter((c) => c.peak !== undefined && !c.under);
-  assert.equal(roofs.length, 19, 'eight houses in the town, six huts, the windmill and four owl houses');
+  assert.equal(roofs.length, 31, 'eight houses in the town, seven huts in the swamp and three in the snow, three burrows, the windmill and nine owl houses');
   for (const drum of land.drums.filter((d) => d.roof)) {
     const roof = roofs.reduce((a, b) => (Math.hypot(a.x - drum.x, a.z - drum.z) < Math.hypot(b.x - drum.x, b.z - drum.z) ? a : b));
     for (let hero = 0; hero < 4; hero++) {

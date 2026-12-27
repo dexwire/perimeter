@@ -40,7 +40,7 @@ export const STATS = {
 export const MOVES = [
   { a: 'jump', b: 'dash', airJump: 8.2 }, // Blinx
   { a: 'jump', b: 'storm', airJump: 15, glide: 2 }, // Sledge
-  { a: 'roll', b: 'bomb' }, // Rang
+  { a: 'roll', b: 'bomb' }, // Gimpers
   { a: 'hop', b: 'block' }, // Muddletop
 ];
 /** How big a character from the castle can be, next to others of their kind. It changes their looks only: everyone fits through every tunnel. */
@@ -82,7 +82,7 @@ export const COMBOS = [
   [swipe, swipe, { ...swipe, windup: 0.12, active: 0.3, recover: 0.28, reach: 2.1, arc: -1, hurts: 2, lunge: 6, push: 2 }],
   // Sledge brings the hammer down with a burst of lightning.
   [heavy, heavy, { ...swipe, windup: 0.4, active: 0.14, recover: 0.42, reach: 2.7, arc: -0.2, hurts: 3, lunge: 5, push: 3 }],
-  // Rang's slingshot. The third pull is longer and sends three stones.
+  // Gimpers' slingshot. The third pull is longer and sends three stones.
   [sling, sling, { ...sling, windup: 0.26, recover: 0.24, fan: [-0.35, 0, 0.35] }],
   // Muddletop's magic balls. The third time, four of them swirl out.
   [cast, cast, { ...cast, windup: 0.28, recover: 0.3, fan: [-1.3, -0.5, 0.5, 1.3] }],
@@ -102,7 +102,7 @@ const COYOTE = 0.1; // a jump slightly after leaving a ledge still counts
 const STEEPEST = 1.25; // rise over run that can still be walked up
 
 // Tougher monsters further from home.
-const ROCK_HEARTS = { forest: 6, shrooms: 7, snow: 8, desert: 9, icecave: 10, magma: 13, crystal: 10, volcano: 12 };
+export const ROCK_HEARTS = { forest: 6, shrooms: 7, swamp: 7, snow: 8, desert: 9, icecave: 10, magma: 13, crystal: 10, canyon: 11, volcano: 12 };
 
 const NEUTRAL = { x: 0, y: 0, jump: false, attack: false, block: false };
 
@@ -127,7 +127,7 @@ export function createFighter(kind, spawn, hero = 0, build = null) {
     x: spawn.x, y: spawn.y ?? 0, z: spawn.z, yaw: spawn.yaw,
     vy: 0, pushX: 0, pushZ: 0,
     grounded: true, blocking: false, speed: 0,
-    hearts: ROCK_HEARTS[spawn.biome] ?? STATS[kind].hearts,
+    hearts: spawn.hearts ?? ROCK_HEARTS[spawn.biome] ?? STATS[kind].hearts,
     freeze: 0, // seconds left of standing still after a blow
     seek: null, // the monster a swing turns towards
     combo: 0, // which of the three swings
@@ -146,7 +146,7 @@ export function createFighter(kind, spawn, hero = 0, build = null) {
     specialBuffer: 0, blockHeld: false, gliding: false,
     stun: 0, safe: 0, down: 0, rest: 0, wander: null, talking: null, taunter: null, taunt: 0, provoking: null, blockedFlash: 0,
     barred: 0, // above 0 while the wall of a closed section is in the way
-    ride: null, // in the whirlwind or the balloon, see rides.js
+    ride: null, // from the hot spring or in the balloon, see rides.js
   };
 }
 
@@ -183,7 +183,7 @@ export function changeHero(f, hero, events, build = null) {
 /**
  * inputs: Map of fighter -> { x, y, jump, attack, block }. jump/attack are true on the press only.
  * Things worth showing (jump, airjump, roll, hop, dash, spin, blaze, singe, land, swing, windup, slam, shoot, throw, fizzle, boom,
- * call, storm, charge, nova, bounce, splash, hit, block, taunt, burn, finisher, change, down, return, whirl, board, lift, dock) are added to world.events.
+ * call, storm, charge, nova, bounce, splash, hit, block, taunt, burn, finisher, change, down, return, spring, board, lift, dock) are added to world.events.
  */
 export function step(world, inputs, dt) {
   for (const f of world.fighters) {
@@ -957,18 +957,18 @@ function steer(f, goal) {
 
 // Rock monsters walk to the nearest player they can see, then wind up a slow slam.
 function rockInput(f, { fighters, land }, dt) {
-  const inVillage = (p) => land.safe(p.x, p.y, p.z);
+  const inVillage = (p) => !f.spawn.anywhere && land.safe(p.x, p.y, p.z);
   f.rest = Math.max(0, f.rest - dt);
   f.taunt = Math.max(0, f.taunt - dt);
   if (f.taunt === 0 || f.taunter?.down > 0 || (f.taunter && inVillage(f.taunter))) f.taunter = null;
   if (f.attackTime >= 0 || f.spawn.calm) return NEUTRAL;
 
   let target = f.taunter;
-  let best = f.stats.sight;
+  let best = f.spawn.siege ? 24 : f.stats.sight;
   for (const p of fighters) {
     if (f.taunter) break;
     if (p.kind !== 'player' || p.down > 0 || p.ride || levelsApart(p, f) || inVillage(p)) continue;
-    if (Math.hypot(p.x - f.spawn.x, p.z - f.spawn.z) > f.stats.roam) continue;
+    if (Math.hypot(p.x - f.spawn.x, p.z - f.spawn.z) > f.stats.roam * (f.spawn.siege ? 2 : 1)) continue;
     const dist = Math.hypot(p.x - f.x, p.z - f.z);
     if (dist < best) { best = dist; target = p; }
   }

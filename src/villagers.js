@@ -1,4 +1,4 @@
-// The people of the castle town, the goblin village, the kobold colony, the gnomes' oak and the owls' island: how they look, move and what they say.
+// The people of the castle town, the villages and camps of the goblins, kobolds and gnomes, and the owls' islands: how they look, move and what they say.
 import * as THREE from '../vendor/three.module.js';
 import { sculpt } from './heroes.js';
 import { Kit, box, limb, rod } from './kit.js';
@@ -26,8 +26,8 @@ const PEOPLE = [
   { say: '🍞 😋 🏔️ 🥶', folk: GOBLIN, cloth: '#d8c49a', hair: '#c46a34', skin: '#b8d08a', holds: 'bread', size: 0.86, wears: { neck: 'bow' } },
   // Sledge flies up on the second jump
   { say: '🦉 ⬆️ ⬆️ 🤩', folk: GOBLIN, cloth: '#d0a03c', hair: '#5a8a3a', size: 0.56 },
-  // Mind the carrots
-  { say: '🥕 ❤️ 👣 🚫', folk: GOBLIN, cloth: '#6b8a3f', skin: '#9ac48a', holds: 'fork', size: 0.8, wears: { hat: 'cowboy' } },
+  // There are frogs everywhere, and I love them
+  { say: '🐸 🐸 🐸 ❤️', folk: GOBLIN, cloth: '#6b8a3f', skin: '#9ac48a', holds: 'fork', size: 0.8, wears: { hat: 'cowboy' } },
   // Do not step in the lava
   { say: '🌋 🔥 👣 😱', folk: GOBLIN, cloth: '#8a4a7a', hair: '#e0582c', skin: '#a8b870', size: 0.74, wears: { face: 'glasses' } },
   // Monsters stay out, they do not like the bell
@@ -58,8 +58,8 @@ const PEOPLE = [
   { say: '🌙 ⭐ 🔭 🤩', folk: OWL, cloth: '#4a3f7a', hair: '#66768e', feathers: STORM, size: 0.8, wears: { face: 'glasses' } },
   // Reading makes you wise
   { say: '🦉 📘 🤓 ❤️', folk: OWL, cloth: '#7a3f3a', hair: '#c89452', feathers: BARN, size: 0.76, wears: { neck: 'scarf' } },
-  // Up with the whirlwind or the balloon, down with a jump
-  { say: '🌪️ 🎈 ⬆️ 😄', folk: OWL, cloth: '#3f7a6a', hair: '#a0553a', feathers: RUST, size: 0.72 },
+  // Up with the hot spring, down with a jump
+  { say: '♨️ ⬆️ 🏝️ 😄', folk: OWL, cloth: '#3f7a6a', hair: '#a0553a', feathers: RUST, size: 0.72 },
   // Shh, the eggs are asleep
   { say: '🥚 😴 🤫 ❤️', folk: OWL, cloth: '#c4566a', hair: '#dcb070', feathers: BARN, size: 0.48, wears: { neck: 'bow' } },
   // The castle town. The king welcomes you to the castle
@@ -92,6 +92,26 @@ const PEOPLE = [
   // The other two sellers: things for the face and neck, and trails to leave behind
   { say: '👓 🧣 🎀 💰', folk: GNOME, cloth: '#3f7a8a', hair: '#8a4a2c', size: 0.8, wears: { face: 'starglasses', neck: 'medal' } },
   { say: '✨ 🌈 👣 💰', folk: OWL, cloth: '#e07a3c', hair: '#e4e0d8', feathers: STORM, size: 0.84, wears: { hat: 'wizard' } },
+  // The farm in the hills: apples and bread
+  { say: '🍎 🌾 🍞 😋', folk: OWL, cloth: '#6b8a3f', hair: '#c89452', feathers: BARN, size: 0.84, wears: { hat: 'cowboy' } },
+  // The bees make honey from the flowers
+  { say: '🐝 🌼 🍯 😋', folk: OWL, cloth: '#d0a03c', hair: '#a0553a', feathers: RUST, size: 0.74 },
+  // The goblins in the snow have warm coats
+  { say: '🥶 🧥 😊 ❤️', folk: GOBLIN, cloth: '#3f6f9a', hair: '#e8e4da', skin: '#8fb8a0', holds: 'cane', size: 0.88, wears: { neck: 'coat', hat: 'furhat' } },
+  { say: '❄️ 🗿 🧊 😠', folk: GOBLIN, cloth: '#a3473a', hair: '#3a2a22', skin: '#8fb878', holds: 'hammer', size: 0.96, wears: { neck: 'coat', hat: 'furhat' } },
+  // The balloon flies up to the snowy owls
+  { say: '🎈 ⬆️ 🦉 ❄️', folk: GOBLIN, cloth: '#7a4f9a', hair: '#c46a34', skin: '#a4c890', size: 0.66, wears: { neck: 'coat' } },
+  // Kobolds in the canyon: look at the red rocks
+  { say: '🏞️ 🧡 👀 😍', folk: KOBOLD, cloth: '#c4503a', leather: '#5a3a2c', skin: '#d8784a', holds: 'fork', size: 0.92 },
+  { say: '🌵 🏺 ☀️ 😎', folk: KOBOLD, cloth: '#3f8a8a', leather: '#7a4a34', skin: '#c8a04a', size: 0.76, wears: { neck: 'lei' } },
+  // Gnomes below the mushrooms: it glows so nicely here
+  { say: '🍄 💡 🏠 ❤️', folk: GNOME, cloth: '#2f8a7a', hair: '#f2ede2', holds: 'cane', size: 0.74 },
+  { say: '🐌 🐌 🐌 😍', folk: GNOME, cloth: '#8a4a9a', hair: '#c4703a', size: 0.66 },
+  // Snowy owls: the stars are close from here
+  { say: '⭐ 🌙 ❄️ 😍', folk: OWL, cloth: '#6a9ac8', hair: '#f4f2ec', feathers: SNOWY, holds: 'cane', size: 0.9 },
+  // Something hatches in the ice below
+  { say: '🧊 🥚 🐣 ❤️', folk: OWL, cloth: '#c8d8ec', hair: '#e4e0d8', feathers: SNOWY, size: 0.78, wears: { neck: 'scarf' } },
+  { say: '🏔️ 🎈 👋 😄', folk: OWL, cloth: '#7a6ab0', hair: '#f4f2ec', feathers: SNOWY, size: 0.5, wears: { neck: 'bow' } },
 ];
 
 function item(name) {

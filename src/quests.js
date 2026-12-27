@@ -3,16 +3,18 @@
 // Everyone works on the same quests, and everyone gets the full pay.
 
 import { KINDS } from './caves.js';
-import { ISLE, WHIRL, reachOf } from './island.js';
+import { SPRING, isleAt, reachOf } from './island.js';
+import { SLICES } from './atlas.js';
 import { biomes } from './land.js';
+import { GATES } from './town.js';
 import { trailsOf } from './trail.js';
 
-export const BIOME_SIGNS = { forest: '🌳', snow: '❄️', desert: '🏜️', volcano: '🌋', crystal: '💎', shrooms: '🍄', icecave: '🧊', magma: '♨️', meadow: '🌼' };
+export const BIOME_SIGNS = { forest: '🌳', swamp: '🐸', snow: '❄️', desert: '🏜️', canyon: '🏞️', volcano: '🌋', crystal: '💎', shrooms: '🍄', icecave: '🧊', magma: '♨️', meadow: '🌼', castle: '🏰' };
 const BELOW = new Set(KINDS); // biomes under the ground
 const COUNT_SIGNS = ['0️⃣', '1️⃣', '2️⃣', '3️⃣', '4️⃣'];
-const PAY = { forest: 10, shrooms: 13, snow: 15, desert: 17, icecave: 19, crystal: 20, volcano: 25, magma: 27 }; // gold per monster
-export const THINGS = { mushroom: '🍄', herb: '🌿', ember: '🔥', ring: '💍', sunflower: '🌻', star: '⭐', book: '📘', blossom: '🌺', snail: '🐌', fish: '🐟', jar: '🏺', egg: '🥚', butterfly: '🦋', key: '🔑', lizard: '🦎', apple: '🍎', honey: '🍯' };
-const THING_PAY = { mushroom: 5, herb: 7, ember: 11, ring: 9, sunflower: 5, star: 9, book: 10, blossom: 8, snail: 8, fish: 10, jar: 9, egg: 11, butterfly: 7, key: 13, lizard: 12, apple: 5, honey: 6 }; // gold each
+const PAY = { forest: 10, shrooms: 13, swamp: 12, snow: 15, desert: 17, icecave: 19, crystal: 20, canyon: 21, volcano: 25, magma: 27 }; // gold per monster
+export const THINGS = { mushroom: '🍄', herb: '🌿', ember: '🔥', ring: '💍', sunflower: '🌻', star: '⭐', book: '📘', blossom: '🌺', snail: '🐌', fish: '🐟', jar: '🏺', egg: '🥚', butterfly: '🦋', key: '🔑', lizard: '🦎', apple: '🍎', honey: '🍯', frog: '🐸', lily: '🪷', cactus: '🌵', feather: '🪶' };
+const THING_PAY = { mushroom: 5, herb: 7, ember: 11, ring: 9, sunflower: 5, star: 9, book: 10, blossom: 8, snail: 8, fish: 10, jar: 9, egg: 11, butterfly: 7, key: 13, lizard: 12, apple: 5, honey: 6, frog: 6, lily: 7, cactus: 9, feather: 10 }; // gold each
 const GRAB = 1.6; // metres from which a hero picks something up
 const REST = 12; // seconds until someone has a new quest
 
@@ -20,19 +22,23 @@ const REST = 12; // seconds until someone has a new quest
 // Everything in the shops and at the mirror is unlocked by one of these: an item by its id, see cosmetics.js, and a part of a character by its name, see builds.js.
 export const QUESTS = [
   // Hills
-  [4, 'meadow', 'apple', ['cowboy']], [7, 'meadow', 'honey', ['flowers', 'color:3']], [17, 'meadow', 'sunflower', ['creature:1', 'daisies']], [30, 'meadow', 'apple', ['bow', 'bunny']],
+  [38, 'meadow', 'apple', ['cowboy']], [39, 'meadow', 'honey', ['color:3']], [17, 'meadow', 'sunflower', ['creature:1']], [30, 'meadow', 'apple', ['bow', 'bunny']],
   // Forest, and below it
-  [0, 'forest', null, ['color:4', 'leaves']], [14, 'forest', 'mushroom', ['size:0'], 'edge'], [16, 'forest', null, ['weapon:3', 'glasses']], [8, 'forest', 'butterfly', ['party', 'color:8'], 'edge'],
-  [14, 'shrooms', null, ['special:3', 'wizard']], [15, 'shrooms', 'snail', ['creature:3']], [26, 'shrooms', 'mushroom', ['chef']], [34, 'shrooms', 'butterfly', ['hearts', 'heartglasses']],
+  [29, 'forest', null, ['leaves']], [14, 'forest', 'mushroom', ['size:0'], 'edge'], [16, 'forest', null, ['weapon:3', 'glasses']], [34, 'forest', 'butterfly', ['party', 'color:8'], 'edge'],
+  [45, 'shrooms', null, ['special:3', 'wizard']], [46, 'shrooms', 'snail', ['creature:3']], [26, 'shrooms', 'mushroom', ['chef']], [15, 'shrooms', 'butterfly', ['hearts', 'heartglasses']],
+  // Swamp
+  [4, 'swamp', 'frog', ['color:4']], [1, 'swamp', null, ['size:3']], [7, 'swamp', 'lily', ['flowers'], 'edge'], [0, 'swamp', null, ['pumpkin']],
   // Snow, and below it
-  [2, 'snow', null, ['viking']], [25, 'snow', 'herb', ['size:1', 'scarf'], 'edge'], [23, 'snow', null, ['size:3', 'santa']], [18, 'snow', 'star', ['stars', 'starglasses'], 'edge'],
-  [23, 'icecave', null, ['size:4', 'medal']], [25, 'icecave', 'fish', ['color:6', 'tie']], [32, 'icecave', 'egg', ['color:9', 'snow']], [27, 'icecave', null, ['color:5', 'bell']],
+  [40, 'snow', 'herb', ['size:1', 'scarf'], 'edge'], [41, 'snow', null, ['viking']], [47, 'snow', 'star', ['stars', 'starglasses'], 'edge'], [23, 'snow', null, ['santa']],
+  [41, 'icecave', null, ['size:4']], [48, 'icecave', 'egg', ['color:9', 'snow']], [25, 'icecave', 'fish', ['color:6', 'tie']], [27, 'icecave', null, ['color:5', 'bell']],
   // Desert, and below it
-  [22, 'desert', null, ['crown']], [24, 'desert', 'jar', ['pirate', 'shades'], 'edge'], [10, 'desert', null, ['creature:0', 'color:2']], [24, 'desert', 'blossom', ['lei'], 'edge'],
-  [10, 'crystal', null, ['weapon:0']], [12, 'crystal', 'ring', ['color:7']], [13, 'crystal', 'lizard', ['pumpkin']], [11, 'crystal', 'key', ['monocle']],
+  [10, 'desert', null, ['creature:0', 'color:2']], [12, 'desert', 'blossom', ['daisies'], 'edge'], [24, 'desert', 'jar', ['pirate'], 'edge'], [22, 'desert', null, ['crown']],
+  [10, 'crystal', null, ['weapon:0']], [12, 'crystal', 'ring', ['color:7']], [13, 'crystal', 'lizard', ['bolts']], [11, 'crystal', 'key', ['monocle']],
+  // Canyon
+  [43, 'canyon', null, ['color:1']], [44, 'canyon', 'cactus', ['lei'], 'edge'], [35, 'canyon', 'feather', ['medal']], [43, 'canyon', 'jar', ['shades']],
   // Volcano, and below it
-  [5, 'volcano', null, ['special:0', 'flames']], [28, 'volcano', 'ember', ['color:1'], 'edge'], [19, 'volcano', 'book', ['special:1', 'bolts'], 'edge'], [11, 'volcano', null, ['weapon:1']],
-  [22, 'magma', null, ['color:10', 'tophat']], [31, 'magma', 'key', ['patch']], [33, 'magma', 'lizard', ['rainbow']], [28, 'magma', null, ['notes']],
+  [5, 'volcano', null, ['special:0', 'flames']], [28, 'volcano', 'ember', ['notes'], 'edge'], [19, 'volcano', 'book', ['special:1'], 'edge'], [11, 'volcano', null, ['weapon:1']],
+  [22, 'magma', null, ['color:10']], [31, 'magma', 'key', ['patch']], [33, 'magma', 'lizard', ['rainbow']], [28, 'magma', null, ['tophat']],
 ].map(([giver, biome, thing, gives, edge]) => ({ giver, biome, thing, gives, edge: edge === 'edge' }));
 
 /**
@@ -50,7 +56,36 @@ export function createQuests(random = Math.random) {
 /** A quest of the adventure: it is asked for only once, and the arrow leads to whoever has it. */
 export function createTask(giver, biome, thing, need) {
   const quest = QUESTS.find((q) => q.giver === giver && q.biome === biome && q.thing === thing);
-  return { ...quest, rest: 0, state: 'open', need, done: 0, items: null, once: true };
+  return { ...quest, rest: 0, state: 'open', need, done: 0, items: null, once: true, main: true };
+}
+
+export const HEARTS = ['🧡', '💜', '💛', '💚']; // of the four heroes
+
+/** Looking for a friend: done as soon as someone gets there. place: { x, z, under, biome } */
+export const createSearch = (hero, place) => ({ find: hero, place, biome: place.biome, thing: null, gives: [], state: 'active', need: 1, done: 0, items: null, once: true, main: true });
+const MEET = 4; // metres
+
+/** The fight for the castle. foes: the fighters who are there now, see createSiege. */
+export const createBattle = () => ({ battle: true, biome: 'castle', thing: null, gives: [], state: 'active', need: WAVES.flat().length, done: 0, wave: 0, foes: [], items: null, once: true, main: true });
+
+/** One monster from each biome. First those from the hills at the gates of their own land, then those from below in the middle of the town, and last the giant. */
+export const WAVES = [['desert', 'canyon', 'volcano', 'forest', 'swamp', 'snow'], ['shrooms', 'icecave', 'crystal'], ['magma']];
+
+/** Where the monsters of a wave stand: spawns for createFighter. They go for the heroes wherever those are, also in the town. */
+export function createSiege(wave, land) {
+  return WAVES[wave].map((biome, i) => {
+    const slice = SLICES.findIndex(([name]) => name === biome);
+    const a = slice >= 0 ? (GATES[slice] * Math.PI) / 180 : Math.PI * (0.2 + i * 0.35), out = slice >= 0 ? 41 : 12.5;
+    const giant = biome === 'magma';
+    const x = giant ? 0 : Math.cos(a) * out, z = giant ? 13 : Math.sin(a) * out;
+    return { biome, x, z, y: land.height(x, z) + (slice >= 0 ? 0 : 15), yaw: Math.atan2(x, z), anywhere: true, siege: true, ...(giant && { giant: true, hearts: 22 }) };
+  });
+}
+
+/** For side quests in the adventure: moves on to the next one of its villager until its biome is open. Returns false if none is. */
+export function settle(quest, isOpen, random = Math.random) {
+  for (let i = 0; i < quest.turns.length && quest.state === 'open' && !isOpen(quest.biome); i++) renew(quest, random);
+  return quest.state !== 'open' || isOpen(quest.biome);
 }
 
 function renew(quest, random) {
@@ -67,7 +102,7 @@ export function stepQuests(quests, events, dt, random = Math.random) {
       if (quest.rest <= 0) renew(quest, random);
     }
     for (const event of events) {
-      if (quest.state !== 'active' || quest.thing || event.type !== 'down' || event.fighter.biome !== quest.biome) continue;
+      if (quest.state !== 'active' || quest.thing || quest.find !== undefined || quest.battle || event.type !== 'down' || event.fighter.biome !== quest.biome) continue;
       quest.done++;
       if (quest.done === quest.need) {
         quest.state = 'ready';
@@ -78,7 +113,7 @@ export function stepQuests(quests, events, dt, random = Math.random) {
   return ready;
 }
 
-const OUT = 145; // metres from the middle of the map: from here on it is the edge
+const OUT = 172; // metres from the middle of the map: from here on it is the edge
 // Every spot of a biome that a hero can walk to from the campfire there, found once for each land. edge: far out, and maybe far from the camp.
 const known = new WeakMap();
 function spotsOf(biome, land) {
@@ -93,7 +128,7 @@ function spotsOf(biome, land) {
     const y = height(x, z);
     if (Math.hypot(x, z) > land.radius - 4 || (Math.hypot(x - start.x, z - start.z) > wide && (under || biome === 'meadow' || biomes(x, z)[biome] < 0.5))
       || land.caves?.mouths.some((m) => Math.hypot(x - m.x, z - m.z) < 7) // not on the rocks over a cave opening
-      || Math.hypot(x - WHIRL.x, z - WHIRL.z) < 8 || // nobody should be blown away while picking a flower
+      || Math.hypot(x - SPRING.x, z - SPRING.z) < 8 || // nobody should be thrown into the air while picking a flower
       land.under(x, y, z) !== under || land.lava(x, y, z)) return false;
     return [0.7, 1.4].every((up) => !land.solid(x, y + up, z, 0.6));
   };
@@ -108,7 +143,7 @@ function spotsOf(biome, land) {
     const y = height(x, z);
     const cool = [[2.5, 0], [-2.5, 0], [0, 2.5], [0, -2.5]].every(([dx, dz]) => !land.lava(x + dx, height(x + dx, z + dz), z + dz));
     const crater = !under && land.pools?.length && Math.hypot(land.pools[0].x - x, land.pools[0].z - z) < land.pools[0].r + 9; // easy to get into, hard to get out of
-    if (share > 0.7 && cool && !crater && (under || trailsOf(land).far({ x, z }, start) < Infinity) && !land.safe(x, y, z, 2) && land.monsters.every((m) => Math.hypot(m.x - x, m.z - z) > 4)) found.push({ x, y, z, edge: !under && Math.hypot(x, z) > OUT, near: Math.hypot(x - start.x, z - start.z) <= wide });
+    if (share > 0.7 && cool && !crater && (under || (trailsOf(land).leadsTo(x, z) && trailsOf(land).far({ x, z }, start) < Infinity)) && !land.safe(x, y, z, 2) && land.monsters.every((m) => Math.hypot(m.x - x, m.z - z) > 4)) found.push({ x, y, z, edge: !under && Math.hypot(x, z) > OUT, near: Math.hypot(x - start.x, z - start.z) <= wide });
     for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const next = [x + dx, z + dz];
       if (seen.has(String(next)) || Math.abs(height(...next) - y) > 0.7) continue; // too steep
@@ -117,6 +152,12 @@ function spotsOf(biome, land) {
     }
   }
   return (spots[biome] = found);
+}
+
+/** True once a hero has reached the friend they look for. */
+export function isFound(quest, heroes, land) {
+  const { x, z, under = false } = quest.place, y = land.height(x, z, under);
+  return heroes.some((f) => f.down === 0 && Math.abs(f.y - y) < 2.5 && Math.hypot(f.x - x, f.z - z) < MEET);
 }
 
 /** Lays out what has to be gathered, and lets the heroes pick it up. Returns what they took: [{ x, y, z, quest }]. */
@@ -150,12 +191,12 @@ export function gather(quests, heroes, land, random = Math.random) {
 
 /** The campfire closest to the first monster of a biome. The meadow has none, and its things lie in the open field. */
 function campOf(biome, land) {
-  const home = land.monsters.find((m) => m.biome === biome) ?? land.ways.whirl[0];
+  const home = land.monsters.find((m) => m.biome === biome) ?? { x: -143, z: 84 };
   const far = (c) => Math.hypot(c.x - home.x, c.z - home.z);
   return land.camps.slice(1).filter((c) => Boolean(c.under) === Boolean(home.under)).reduce((a, b) => (far(a) < far(b) ? a : b));
 }
 
-export const signOf = (quest) => (quest.thing ? THINGS[quest.thing] : '🗿');
+export const signOf = (quest) => (quest.find !== undefined ? HEARTS[quest.find] : quest.thing ? THINGS[quest.thing] : '🗿');
 export const payOf = (quest) => (quest.thing ? THING_PAY[quest.thing] : PAY[quest.biome]) * quest.need;
 
 /** What happens when a hero talks to the giver: 'accept', 'pay' or null. */
@@ -231,10 +272,11 @@ function downstairs(hero, land) {
 
 // From the island to something on the ground: straight on, or if that lies right below, over the closest edge.
 function overEdge(hero, goal) {
-  const outside = (p, more) => Math.hypot(p.x - ISLE.x, p.z - ISLE.z) > reachOf(Math.atan2(p.z - ISLE.z, p.x - ISLE.x)) + more;
-  if (hero.y < ISLE.top - 1 || outside(hero, 1) || outside(goal, 3)) return goal;
-  const a = Math.atan2(hero.z - ISLE.z, hero.x - ISLE.x), r = reachOf(a) + 4;
-  return { x: ISLE.x + Math.cos(a) * r, z: ISLE.z + Math.sin(a) * r };
+  const isle = isleAt(hero.x, hero.y, hero.z);
+  const outside = (p, more) => Math.hypot(p.x - isle.x, p.z - isle.z) > reachOf(Math.atan2(p.z - isle.z, p.x - isle.x), isle) + more;
+  if (hero.y < isle.top - 1 || outside(hero, 1) || outside(goal, 3)) return goal;
+  const a = Math.atan2(hero.z - isle.z, hero.x - isle.x), r = reachOf(a, isle) + 4;
+  return { x: isle.x + Math.cos(a) * r, z: isle.z + Math.sin(a) * r };
 }
 
 // The way to a goal. via: where to walk now. beam: where the light stands, at the goal or at the cave opening before it.
@@ -248,13 +290,12 @@ function wayTo(hero, goal, land) {
   if (below && !joined && !caves.sample(hero.x, hero.z).roofed) below = false;
   const straight = Math.hypot(goal.x - hero.x, goal.z - hero.z);
   const up = land.aloft(hero.x, hero.y, hero.z), high = land.aloft(goal.x, goal.y, goal.z);
-  if (high && !up) {
-    // To the owls: out of the caves first, then to the whirlwind or the balloon, whichever is closer.
-    const ends = [land.ways.whirl[0], land.ways.balloon[0]];
-    const [ride] = ends.sort((a, b) => Math.hypot(a.x - hero.x, a.z - hero.z) - Math.hypot(b.x - hero.x, b.z - hero.z));
-    return wayTo(hero, ride, land);
+  if (high && high !== up) {
+    // To the owls: out of the caves or off the other island first, then to the hot spring or to the balloon.
+    const way = wayTo(hero, high === 'sky' ? land.ways.spring[0] : land.ways.balloon[0], land);
+    return { ...way, dist: way.dist + 60 };
   }
-  // From the island, straight on and over the edge
+  // From an island, straight on and over the edge
   if (up && !deep) return { via: high ? goal : overEdge(hero, goal), beam: goal, dist: straight };
   // From one cave to another that it is not joined to, the way leads outside.
   if (joined) return { via: caves.next(hero, goal), beam: goal, dist: straight };
@@ -277,6 +318,8 @@ function wayTo(hero, goal, land) {
   return { via: below ? caves.next(hero, door) : trail(door), beam: close && below ? goal : door, dist: total(door) };
 }
 
+const KEEPING = 0.35; // the arrow stays with one thing or monster until another is this much closer, so that it does not turn back and forth
+
 /**
  * Where a hero should go now: the closest wanted monster or thing, or a villager who owes gold. Null without a quest.
  * In the adventure also the villager who has the next one.
@@ -285,12 +328,14 @@ function wayTo(hero, goal, land) {
  */
 export function goalOf(quests, hero, fighters, land) {
   const villagers = fighters.filter((f) => f.kind === 'villager');
-  let goal = null;
+  const aims = hero.aims ??= new WeakMap(); // quest -> where the arrow led a moment ago
+  let goal = null, aim = null;
   let best = Infinity;
-  const offer = (at, quest) => {
-    const way = wayTo(hero, at, land);
-    if (way.dist < best) {
-      best = way.dist;
+  const offer = (at, quest, what = at) => {
+    const way = wayTo(hero, at, land), score = way.dist * (aims.get(quest) === what ? KEEPING : 1);
+    if (score < best) {
+      best = score;
+      aim = what;
       goal = { x: at.x, y: at.y, z: at.z, ...way, quest };
     }
   };
@@ -298,11 +343,20 @@ export function goalOf(quests, hero, fighters, land) {
   for (const quest of going.includes(hero.quest) ? [hero.quest] : going) {
     if (quest.state === 'ready' || quest.state === 'open') offer(villagers[quest.giver], quest);
     if (quest.state !== 'active') continue;
+    if (quest.find !== undefined) {
+      const { x, z, under } = quest.place;
+      offer({ x, y: land.height(x, z, under), z }, quest);
+      continue;
+    }
+    if (quest.battle) {
+      quest.foes.filter((f) => f.down === 0).forEach((f) => offer({ x: f.x, y: land.height(f.x, f.z), z: f.z }, quest, f)); // some of them drop out of the sky
+      continue;
+    }
     if (quest.thing) {
       quest.items?.forEach((item) => offer(item, quest));
       continue;
     }
-    const wanted = fighters.filter((f) => f.kind === 'rock' && f.biome === quest.biome && f.down === 0);
+    const wanted = fighters.filter((f) => f.kind === 'rock' && !f.spawn.siege && f.biome === quest.biome && f.down === 0);
     wanted.forEach((f) => offer(f, quest));
     // All of them are heaps right now. They only get up with nobody close, so wait at the campfire.
     if (!wanted.length) {
@@ -311,6 +365,7 @@ export function goalOf(quests, hero, fighters, land) {
     }
   }
   if (typeof goal?.via === 'function') goal.via = goal.via();
+  if (goal) aims.set(goal.quest, aim);
   return goal;
 }
 

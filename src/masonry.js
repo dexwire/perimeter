@@ -4,7 +4,7 @@ import * as THREE from '../vendor/three.module.js';
 import { beam, porthole, round } from './dwellings.js';
 import { Kit, ball, boulder, box, cone, lathe, limb, plume, ring, rod } from './kit.js';
 import { mix, noise, random } from './noise.js';
-import { KEEP, MIRROR, WALL } from './town.js';
+import { KEEP, MIRROR, PLINTH, WALL } from './town.js';
 
 const STONE = '#a89f8f', STONE_LIGHT = '#d2c8b4', DARK = '#7d766c', TIMBER = '#5b3f2b', TIMBER_LIGHT = '#8a6444', GOLD = '#e8b440';
 const ROOF = ['#33568f', '#6f9ad0'], WARM = '#ffc46a';
@@ -72,7 +72,7 @@ function wallstairs() {
   return kit;
 }
 
-const GATE_COLORS = [['#c8873a', '#f0c070'], ['#8f3a34', '#e07a4c'], ['#4f7f3f', '#a0c060'], ['#2f6f5a', '#74b890'], ['#3f6fa8', '#a8d4f0']];
+const GATE_COLORS = [['#c8873a', '#f0c070'], ['#b0532f', '#f09a62'], ['#8f3a34', '#e07a4c'], ['#4f7f3f', '#a0c060'], ['#2f6f5a', '#74b890'], ['#5a5a34', '#a8a860'], ['#3f6fa8', '#a8d4f0']]; // in the order of SLICES
 
 // A gate between two towers. The outside is +Z. seed: which biome it leads to.
 function gatehouse({ seed }) {
@@ -220,4 +220,13 @@ function mirror() {
   return kit;
 }
 
-export const MASONRY = { mirror, castlewall, wallstairs, gatehouse, castle, cottage, banner };
+// For a trophy, with a ribbon in the colour of its hero. The last one is for all quests.
+function plinth({ seed }) {
+  const { r, up } = PLINTH, kit = new Kit(), color = ['#f0693c', '#b06cff', '#d3cf45', '#3fc4b6', '#e23b5a'][seed];
+  kit.add(rod(r, r * 1.12, 0.16, 24), STONE, { at: [0, 0.08, 0], top: STONE_LIGHT, ...stone }).add(rod(r * 0.78, r * 0.86, up - 0.2, 24), '#e8e0d0', { at: [0, up / 2, 0], top: '#fbf4e6', ...stone }).add(rod(r, r * 0.86, 0.12, 24), STONE_LIGHT, { at: [0, up - 0.06, 0], top: '#fbf4e6', ...stone });
+  kit.add(rod(r * 0.84, r * 0.86, 0.16, 24), color, { at: [0, up * 0.62, 0], finish: 'cloth' });
+  for (const y of [0.16, up - 0.13]) kit.add(ring(r * 0.88, 0.025), GOLD, { at: [0, y, 0], rot: [Math.PI / 2, 0, 0], finish: 'metal' });
+  return kit;
+}
+
+export const MASONRY = { plinth, mirror, castlewall, wallstairs, gatehouse, castle, cottage, banner };

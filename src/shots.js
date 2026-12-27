@@ -2,7 +2,7 @@
 import * as THREE from '../vendor/three.module.js';
 import { Kit, ball, boulder, limb, ring, rod } from './kit.js';
 
-/** A round bomb with a brass cap and a lit fuse. Radius 1. Rang also carries and holds these. */
+/** A round bomb with a brass cap and a lit fuse. Radius 1. Gimpers also carries and holds these. */
 export function bombKit(scale = 1) {
   return new Kit()
     .add(ball(20, 14), '#3a3644', { scale, finish: 'gloss' })

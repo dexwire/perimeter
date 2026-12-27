@@ -40,11 +40,12 @@ export function porthole(kit, at, turn, r, { door = false, color = '#7a4a2c', gl
 // ---------------------------------------------------------------- Goblins
 
 // A lopsided hut of mud and planks under a big shaggy hat of straw, with whatever was lying around nailed onto it.
-function hut({ seed }) {
+function hut({ seed, look }) {
   const rand = random(seed * 23 + 9);
   const kit = new Kit();
   const mud = ['#a88a5c', '#9a7f5a', '#b0905f', '#8f7a54', '#a8845a', '#9c8658'][seed];
   const [low, high] = [['#7a6a2e', '#d2b860'], ['#6a6a34', '#b5b45e'], ['#8a6430', '#dda85a'], ['#6f5a34', '#c4a464'], ['#5f6a38', '#a8b05c'], ['#8a5a34', '#d49a5c']][seed];
+  const icy = look === 'snow' ? (p, n, c) => { if (noise(p.x * 1.3 + 30, p.z * 1.3 + 30, p.y) > 0.32) c.lerp(SNOW, 0.92); } : undefined; // snow on the straw
   const R = 2.35, WALL = 2.1;
   kit.add(lathe([[R * 0.98, -0.5], [R * 1.05, 0.3], [R * 1.02, 1.1], [R * 0.93, WALL], [R * 0.7, WALL + 0.5]], 26), mud, { finish: 'stone', top: '#d8bf8c', paint: (p, n, c) => {
     const l = 1 + (noise(p.x * 1.4 + 20, p.y * 1.4, p.z * 1.4 + 20 + seed * 9) - 0.5) * 0.14;
@@ -73,7 +74,7 @@ function hut({ seed }) {
     const [cx, cy, cz] = spine(t + 0.17);
     for (let i = 0; i < count; i++) {
       const a = ((i + (row % 2) * 0.5) / count) * Math.PI * 2;
-      kit.add(straw, rand() > 0.3 ? low : high, { at: [cx + Math.cos(a) * r * 0.86, cy, cz + Math.sin(a) * r * 0.86], rot: [0.85 + rand() * 0.14, -a - Math.PI / 2, (rand() - 0.5) * 0.2], order: 'YXZ', scale: [0.62, 1.05 + rand() * 0.3, 0.7], finish: 'cloth', top: high });
+      kit.add(straw, rand() > 0.3 ? low : high, { at: [cx + Math.cos(a) * r * 0.86, cy, cz + Math.sin(a) * r * 0.86], rot: [0.85 + rand() * 0.14, -a - Math.PI / 2, (rand() - 0.5) * 0.2], order: 'YXZ', scale: [0.62, 1.05 + rand() * 0.3, 0.7], finish: 'cloth', top: high, paint: icy });
     }
   }
   const [tx, ty, tz] = spine(1);

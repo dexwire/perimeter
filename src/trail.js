@@ -1,8 +1,10 @@
-// Finds the way on foot over the hills: around cliffs, lava, trees, houses, walls and the whirlwind. No drawing.
-import { WHIRL } from './island.js';
+// Finds the way on foot over the hills: around cliffs, lava, trees, houses, walls and the hot spring. No drawing.
+import { SPRING } from './island.js';
 
 const RISE = 0.7; // the most a hero is led uphill per metre
+const CLIFF = 1.15; // rise over run that is too much to climb, see STEEPEST in sim.js
 const DROP = 2.5; // and downhill: a small jump down is fine
+const SLIDE = 7; // whoever hangs in the side of a cliff already gets down all of it
 const AHEAD = 8; // metres the arrow looks ahead
 const KEPT = 12; // ways remembered at a time
 const FAR = 1e9;
@@ -10,7 +12,7 @@ const AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1,
 
 const known = new WeakMap();
 
-/** The ways of one land: { next(hero, goal) }. Looking over the whole land takes a moment, so it happens once. */
+/** The ways of one land: { next(hero, goal), far(hero, goal), leadsTo(x, z) }. Looking over the whole land takes a moment, so it happens once. */
 export function trailsOf(land) {
   if (!known.has(land)) known.set(land, createTrails(land));
   return known.get(land);
@@ -20,6 +22,7 @@ function createTrails(land) {
   const half = Math.ceil(land.radius), n = half * 2 + 1;
   const heights = new Float32Array(n * n);
   const clear = new Uint8Array(n * n); // where a hero can stand
+  const steep = new Uint8Array(n * n); // on the side of a cliff: fine for jumping down, but nobody gets up there
   let free = clear; // the same without the closed sections
   let version = 0;
   const cell = (x, z) => (Math.round(z) + half) * n + Math.round(x) + half;
@@ -28,9 +31,27 @@ function createTrails(land) {
     for (let x = -half; x <= half; x++) {
       const at = cell(x, z), y = land.height(x, z);
       heights[at] = y;
+      steep[at] = Math.hypot(land.height(x + 0.5, z) - land.height(x - 0.5, z), land.height(x, z + 0.5) - land.height(x, z - 0.5)) > CLIFF ? 1 : 0;
       const hot = [[0, 0], [1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]].some(([dx, dz]) => land.lava(x + dx, land.height(x + dx, z + dz), z + dz));
-      clear[at] = Math.hypot(x, z) < land.radius - 3 && !hot && !(land.ways && Math.hypot(x - WHIRL.x, z - WHIRL.z) < WHIRL.r + 2)
+      clear[at] = Math.hypot(x, z) < land.radius - 3 && !hot && !(land.ways && Math.hypot(x - SPRING.x, z - SPRING.z) < SPRING.r + 1.5)
         && [[0.5, 0.45], [1.4, 0.6]].every(([up, size]) => !land.solid(x, y + up, z, size)) ? 1 : 0;
+    }
+  }
+
+  /** Whether a hero gets from one cell to the next one. */
+  const climbs = (from, to, up, long) => up <= RISE * long && up >= (steep[from] ? -SLIDE : -DROP) && (up < 0.15 || !(steep[from] || steep[to]));
+
+  // Everywhere that can be walked to from the town. From the top of some rocks, there is only a way down.
+  const reached = new Uint8Array(n * n);
+  const edge = [cell(0, 8)];
+  reached[edge[0]] = 1;
+  while (edge.length) {
+    const from = edge.pop();
+    for (const [dx, dz, long] of AROUND) {
+      const to = from + dz * n + dx;
+      if (reached[to] || !clear[to] || !climbs(from, to, heights[to] - heights[from], long)) continue;
+      reached[to] = 1;
+      edge.push(to);
     }
   }
 
@@ -68,7 +89,7 @@ function createTrails(land) {
           const from = at + dz * n + dx;
           if (!free[from]) continue;
           const up = heights[at] - heights[from];
-          if (up <= RISE * long && up >= -DROP) add(from, d + long);
+          if (climbs(from, at, up, long)) add(from, d + long);
         }
       }
       rings[r] = undefined;
@@ -91,7 +112,7 @@ function createTrails(land) {
     let before = land.height(a.x, a.z);
     for (let i = 1; i <= steps; i++) {
       const x = a.x + ((b.x - a.x) * i) / steps, z = a.z + ((b.z - a.z) * i) / steps, y = land.height(x, z);
-      if (!free[cell(x, z)] || y - before > 0.45 || y - before < -DROP || land.solid(x, y + 0.6, z, 0.55)) return false;
+      if (!free[cell(x, z)] || y - before > (steep[cell(x, z)] ? 0.05 : 0.45) || y - before < -DROP || land.solid(x, y + 0.6, z, 0.55)) return false;
       before = y;
     }
     return true;
@@ -106,6 +127,8 @@ function createTrails(land) {
   }
 
   return {
+    /** Whether there is a way up to a place, with all sections open. */
+    leadsTo: (x, z) => reached[cell(x, z)] === 1,
     /** Metres to walk, or Infinity where no way leads. */
     far(hero, goal) {
       refresh();
@@ -127,7 +150,7 @@ function createTrails(land) {
         for (let dz = -6; dz <= 6; dz++) {
           for (let dx = -6; dx <= 6; dx++) {
             if (!inside(hero.x + dx, hero.z + dz)) continue;
-            const c = cell(hero.x + dx, hero.z + dz), d = dist[c] + Math.hypot(dx, dz) * 3;
+            const c = cell(hero.x + dx, hero.z + dz), d = dist[c] + Math.hypot(dx, dz) * 3 + Math.max(0, heights[c] - land.height(hero.x, hero.z) - 0.5) * 1000;
             if (dist[c] < FAR && d < best) { best = d; at = c; }
           }
         }
@@ -140,7 +163,7 @@ function createTrails(land) {
         for (const [dx, dz, long] of AROUND) {
           const to = at + dz * n + dx;
           const up = heights[to] - heights[at];
-          if (dist[to] < dist[best] && up <= RISE * long && up >= -DROP) best = to;
+          if (dist[to] < dist[best] && climbs(at, to, up, long)) best = to;
         }
         if (best === at) {
           if (i < 2) return goal; // at the end of the way, the rest is up to the hero

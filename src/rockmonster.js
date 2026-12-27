@@ -8,6 +8,8 @@ import { random } from './noise.js';
 const LOOKS = {
   forest: { stones: ['#75706c', '#7f6e60', '#6d6f66'], cover: '#6f8f45', from: 0.62, glow: '#ffb03c', core: '#fff3c4', crystal: ['#7a9a3c', '#d6ef8a'], size: 1 },
   snow: { stones: ['#8fa3b8', '#9fb2c4', '#8496ac'], cover: '#f6faff', from: 0.38, glow: '#56d8ff', core: '#eafcff', crystal: ['#5fb8e8', '#e6fbff'], size: 1.05 },
+  swamp: { stones: ['#5f5c48', '#6a6550', '#54584a'], cover: '#6f8a34', from: 0.45, glow: '#b8f05c', core: '#fbffd8', crystal: ['#4f7a2c', '#c8f07a'], size: 1.02 },
+  canyon: { stones: ['#a84f2c', '#c06a3c', '#8f4028'], cover: '#e0a86c', from: 0.6, glow: '#ff8a4a', core: '#fff0d0', crystal: ['#7a2c1c', '#f0a070'], size: 1.12 },
   volcano: { stones: ['#3a3336', '#453a39', '#332f35'], cover: '#5a4038', from: 0.8, glow: '#ff5a1c', core: '#ffe27a', crystal: ['#c22a0c', '#ffb03c'], size: 1.14 },
   crystal: { stones: ['#6a5f92', '#77699c', '#5d5888'], cover: '#7a68b8', from: 0.7, glow: '#d06aff', core: '#ffe8ff', crystal: ['#5a24c8', '#c090ff'], size: 1.1 },
   desert: { stones: ['#b5834f', '#c4915c', '#a5723f'], cover: '#ecd29a', from: 0.55, glow: '#ffd23c', core: '#fffbe0', crystal: ['#b5522c', '#ffb878'], size: 1.08 },
@@ -98,7 +100,9 @@ export function createRockMonster(index, biome = 'forest') {
     // A crown of crystal
     for (let i = -2; i <= 2; i++) shard(head, [i * 0.18, 0.38 - Math.abs(i) * 0.06, 0.02], 0.36 - Math.abs(i) * 0.08, 0.085, [0.1, 0, -i * 0.28], i % 2 !== 0);
   } else head.add(limb([[0.1, 0.42, 0], [0.12, 0.6, 0.02], [0.18, 0.72, 0]], [0.025, 0.02, 0.012], 6), '#5e8f3c');
-  if (biome === 'forest') for (const s of [-1, 1]) head.add(ball(10, 6), '#8cc152', { at: [0.18 + s * 0.11, 0.75, 0], rot: [0, 0, s * 0.5], scale: [0.13, 0.03, 0.07] });
+  if (biome === 'forest' || biome === 'swamp') for (const s of [-1, 1]) head.add(ball(10, 6), '#8cc152', { at: [0.18 + s * 0.11, 0.75, 0], rot: [0, 0, s * 0.5], scale: [0.13, 0.03, 0.07] });
+  if (biome === 'swamp') for (let i = -2; i <= 2; i++) head.add(limb([[i * 0.17, 0.3, -0.36], [i * 0.19, 0.05 - Math.abs(i) * 0.1, -0.46], [i * 0.2, -0.3 - Math.abs(i) * 0.12, -0.36]], [0.05, 0.045, 0.01], 5), '#6f8a34', { top: '#a8c050' }); // weed hangs over its face
+  if (biome === 'canyon') for (const [x, h] of [[-0.24, 0.45], [0, 0.75], [0.24, 0.5]]) head.add(rod(0.05, 0.13, h, 7), '#a84f2c', { at: [x, 0.36 + h / 2, 0.02], top: '#f0c08a', finish: 'stone' }); // small spires
   const headPart = part(head, [0, 2.2, -0.42]);
 
   const arms = [1, -1].map((side) => {

@@ -14,7 +14,7 @@ import { WRIST } from './gear.js';
 export const HEROES = [
   { name: 'Blinx', color: '#f0693c', moves: ['⬆️', '⚔️', '🔥'], build: blinx }, // kobold
   { name: 'Sledge', color: '#b06cff', moves: ['⏫', '🔨', '⚡'], build: sledge }, // owlin
-  { name: 'Rang', color: '#d3cf45', moves: ['🌀', '🎯', '💣'], build: rang }, // goblin
+  { name: 'Gimpers', color: '#d3cf45', moves: ['🌀', '🎯', '💣'], build: gimpers }, // goblin
   { name: 'Muddletop', color: '#3fc4b6', moves: ['🐇', '✨', '🛡️'], build: muddletop }, // gnome
 ];
 
@@ -407,12 +407,12 @@ function sledge({ color, coarse = 1 }) {
     fit: { eyes: { x: 0.105, y: 0.135, z: -0.215, size: 0.074, turn: 0.28 }, hat: { y: 0.3, z: 0.02, size: 0.205 }, neck: { y: 1.31, r: 0.225, front: -0.3 } } };
 }
 
-// ---------------------------------------------------------------- Rang the goblin
+// ---------------------------------------------------------------- Gimpers the goblin
 
 // Where the tips of the slingshot are, from the hand that holds it.
 const FORK = { x: 0.15, z: -0.36 };
 
-function rang({ color, coarse = 1 }) {
+function gimpers({ color, coarse = 1 }) {
   const SKIN_LOW = '#7fae70', SKIN = '#a9cf8c', PINK = '#e59a86', COAT = '#7d5238', COAT_LIGHT = '#a8774e', SHIRT = '#e0cda4', HAIR = '#dcc94c';
   const S = [0.185, 0.86, 0.01], E = [0.335, 0.72, 0.04], W = [0.47, 0.585, 0.0];
   const clay = new Clay({
@@ -534,7 +534,7 @@ function rang({ color, coarse = 1 }) {
     .add(ring(0.034, 0.013), DARK_LEATHER, { at: [FORK.x, 0, FORK.z + 0.05], scale: [1, 1, 1.8], mirror: true })
     .add(cone(0.02, 0.07, 6), BONE, { at: [0.055, 0, -0.12], rot: [0, 0, -Math.PI / 2], mirror: true });
 
-  return { size: 0.8, clay, geometry: bodyOf(named('Rang', coarse), clay), weapon, fork: FORK, tufts: makeHead, ends: [0.36, 0.2], bomb: bombKit(0.13),
+  return { size: 0.8, clay, geometry: bodyOf(named('Gimpers', coarse), clay), weapon, fork: FORK, tufts: makeHead, ends: [0.36, 0.2], bomb: bombKit(0.13),
     rigid: { head, chest, hips, earL: new Kit().add(ring(0.03, 0.007), BRASS, { at: [-0.36, 1.175, 0.03], finish: 'metal' }), earR: new Kit() },
     lids: closedLids({ x: 0.094, y: 1.222, z: -0.187, size: 0.066, turn: 0.26 }, SKIN),
     fit: { eyes: { x: 0.094, y: 0.242, z: -0.19, size: 0.064, turn: 0.26 }, hat: { y: 0.4, z: 0.03, size: 0.24 }, neck: { y: 0.945, r: 0.155, front: -0.17 } } };

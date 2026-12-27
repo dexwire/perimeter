@@ -1,12 +1,12 @@
 // The sections of the map, and the walls between those that are open and those that are not. No drawing.
-// The town is a circle in the middle. Around it, the land is cut like a cake. The caves below and the island are sections too.
+// The town is a circle in the middle. Around it, the land is cut like a cake. The caves below and the islands are sections too.
 import { SLICES } from './atlas.js';
 
 const DEGREE = Math.PI / 180;
 const TOWN = 46; // its radius
 const BODY = 0.55; // how far heroes stay from a wall
 
-export const ZONES = ['town', ...SLICES.map(([name]) => name), 'crystal', 'shrooms', 'icecave', 'magma', 'sky'];
+export const ZONES = ['town', ...SLICES.map(([name]) => name), 'crystal', 'shrooms', 'icecave', 'magma', 'sky', 'snowsky'];
 
 function zoneOnHills(x, z) {
   if (Math.hypot(x, z) < TOWN) return 'town';
@@ -21,7 +21,7 @@ export function createGates(land) {
   let walls = [];
 
   const buried = (x, y, z) => land.under(x, y, z) && land.caves.sample(x, z).roofed;
-  const zoneAt = (x, y, z) => (land.aloft(x, y, z) ? 'sky' : buried(x, y, z) ? land.caves.zoneAt(x, z) : zoneOnHills(x, z));
+  const zoneAt = (x, y, z) => (land.aloft(x, y, z) ?? (buried(x, y, z) ? land.caves.zoneAt(x, z) : zoneOnHills(x, z)));
 
   const gates = {
     version: 0, // changes whenever something opens or closes
@@ -48,6 +48,8 @@ export function createGates(land) {
       // And across the tunnels from one section to another
       for (const d of land.caves.doors) if (open.has(d.between[0]) !== open.has(d.between[1])) walls.push({ mouth: d });
     },
+    /** The section a point belongs to. */
+    zoneAt,
     has: (name) => open === null || open.has(name),
     isOpen: (x, y, z) => open === null || open.has(zoneAt(x, y, z)),
     /** For a point on top of the hills. */

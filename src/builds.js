@@ -4,7 +4,7 @@ import { SCALES } from './sim.js';
 
 const KEY = 'perimeter-characters';
 
-/** One line of the builder for each part. The first four numbers stand for the heroes: Blinx, Sledge, Rang, Muddletop. A colour of null is the natural one. */
+/** One line of the builder for each part. The first four numbers stand for the heroes: Blinx, Sledge, Gimpers, Muddletop. A colour of null is the natural one. */
 export const PARTS = [
   { part: 'creature', name: 'Creature', choices: ['🐉', '🦉', '👺', '🧙'] },
   { part: 'color', name: 'Colour', choices: [null, '#d8392f', '#f0872a', '#f2c832', '#4fae48', '#2fb5a8', '#3a7be0', '#7a4fd0', '#ec6fae', '#f1ece2', '#3a3d4a'] },
