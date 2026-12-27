@@ -991,18 +991,19 @@ function layWakes(land) {
   const clear = ({ x, z, under }) => {
     const y = land.height(x, z, under);
     if (land.monsters.some((m) => Boolean(m.under) === Boolean(under) && Math.hypot(m.x - x, m.z - z) < (m.r ? m.r + 2 : 12))) return false;
-    if (under ? land.caves.lairAt(x, z) : Math.hypot(x, z) < TOWN_FLAT) return false;
+    if (!under && Math.hypot(x, z) < TOWN_FLAT) return false;
     // Room for all four of them
     return Array.from({ length: 8 }, (_, i) => [x + Math.cos(i * 0.785) * 1.1, z + Math.sin(i * 0.785) * 1.1]).every(([px, pz]) => {
       const floor = land.height(px, pz, under);
-      return land.gates.zoneAt(px, floor, pz) === land.gates.zoneAt(x, y, z) && land.under(px, floor, pz) === Boolean(under) && Math.abs(floor - y) < 1 && !land.lava(px, floor, pz) && !land.solid(px, floor + 1.2, pz, 0.5);
+      return !(under && land.caves.lairAt(px, pz)) && land.gates.zoneAt(px, floor, pz) === land.gates.zoneAt(x, y, z) && land.under(px, floor, pz) === Boolean(under) && Math.abs(floor - y) < 1 && !land.lava(px, floor, pz) && !land.solid(px, floor + 1.2, pz, 0.5);
     });
   };
-  const along = (points, under) => points.slice(1).flatMap(([bx, bz], i) => {
-    const [ax, az] = points[i], n = Math.ceil(Math.hypot(bx - ax, bz - az) / 8);
+  const along = (points, under, every = 8) => points.slice(1).flatMap(([bx, bz], i) => {
+    const [ax, az] = points[i], n = Math.ceil(Math.hypot(bx - ax, bz - az) / every);
     return Array.from({ length: n }, (_, k) => ({ x: mix(ax, bx, (k + 1) / n), z: mix(az, bz, (k + 1) / n), under, fire: false }));
   });
-  return [...land.camps, ...[...PATHS.flatMap((path) => along(path, false)), ...land.caves.roads.flatMap((t) => along(t.points.map((p) => [p.x, p.z]), true))].filter(clear)];
+  // Closer together in front of a lair, where the tunnel is short
+  return [...land.camps, ...[...PATHS.flatMap((path) => along(path, false)), ...land.caves.roads.flatMap((t) => along(t.points.map((p) => [p.x, p.z]), true, t.to.endsWith('lair') ? 3 : 8))].filter(clear)];
 }
 
 /** The name of the place a point belongs to, or null in the meadows between. */
