@@ -276,7 +276,7 @@ export function createRig(index, color, model) {
       hearts = f.hearts;
       if (f.blockedFlash > 0.24) { kick('z', 2.2); kick('sz', 1.5); kick('cp', 3); }
       // The dome bursts: he goes up on his toes, then down into his knees.
-      if (charge > NOVA.hold * 0.9 && f.charge === 0 && f.blocking) { kick('dip', 4); kick('y', -5); kick('cp', -6); }
+      if (charge > NOVA.hold * 0.9 && f.charge === 0 && f.domeless > 0) { kick('dip', 4); kick('y', -5); kick('cp', -6); }
       charge = f.charge;
       if (f.grounded && !wasGrounded) { kick('dip', clamp(-fallSpeed * 0.2, 0, 2.6)); kick('cp', -clamp(-fallSpeed * 0.3, 0, 3)); kick('np', -2); }
       wasGrounded = f.grounded;

@@ -50,17 +50,18 @@ export const ROLL = { time: 0.42, speed: 13, rest: 0.12 };
 // As far as a roll, a little slower, and low: up is the speed at the start, for a peak near 0.7 m.
 export const HOP = { time: 0.5, speed: 10.9, rest: 0.08, up: 5.9 };
 export const DASH = { time: 0.26, speed: 26, rest: 1.2, reach: 1, hurts: 2, push: 2 };
-// Blinx's dash ends in a whirl of fire. strike: seconds until the flames reach everyone around him. Those burn on:
+// Blinx's dash ends in a whirl of fire, right in front of the first monster he runs into. strike: seconds until the flames reach everyone around him. Those burn on:
 // every so many seconds, so many times, one more heart. chase: how much further it reaches those he has just cut,
 // so that a dash from close by gets them too. Nothing can hurt him during it either.
 export const SPIN = { time: 0.46, strike: 0.1, blast: 2.4, chase: 1, hurts: 1, push: 2 };
 export const FIRE = { every: 0.8, times: 2 };
-export const BOMB = { rest: 1.4, throwTime: 0.16, range: 11, flight: 0.85, gravity: 20, blast: 3, hurts: 3, push: 4 };
+export const BOMB = { rest: 1.4, throwTime: 0.16, range: 11, flight: 0.85, gravity: 20, blast: 3, hurts: 4, push: 4 };
 // Lightning from the sky, all around Sledge, or on the ground below him while he is in the air.
 // daze: seconds that a monster needs to get over it.
-export const STORM = { rest: 1.8, throwTime: 0.3, blast: 3, hurts: 3, push: 2, daze: 1 };
-// Holding the dome this many seconds sets off a blast of magic all around Muddletop. rest: seconds from one to the next.
-export const NOVA = { hold: 0.9, rest: 1.8, blast: 3, hurts: 3, push: 4, daze: 1 };
+export const STORM = { rest: 1.8, throwTime: 0.3, blast: 3, hurts: 4, push: 2, daze: 1 };
+// Holding the dome this many seconds sets off a blast of magic all around Muddletop. gone: seconds without a dome after it.
+// rest: seconds from one blast to the next.
+export const NOVA = { hold: 0.9, gone: 1, rest: 1.9, blast: 3, hurts: 3, push: 4, daze: 1 };
 const THROWN = { bomb: BOMB, storm: STORM };
 
 // Things that fly. turn: how sharply they bend towards their target.
@@ -79,13 +80,13 @@ const sling = { shot: 'stone', windup: 0.14, active: 0.1, recover: 0.12, hurts: 
 const cast = { shot: 'magic', windup: 0.14, active: 0.12, recover: 0.16, hurts: 1, lunge: 0, fan: [0.5] };
 export const COMBOS = [
   // Blinx spins and hits everything around him.
-  [swipe, swipe, { ...swipe, windup: 0.12, active: 0.3, recover: 0.28, reach: 2.1, arc: -1, hurts: 2, lunge: 6, push: 2 }],
+  [swipe, { ...swipe, hurts: 2 }, { ...swipe, windup: 0.12, active: 0.3, recover: 0.28, reach: 2.1, arc: -1, hurts: 3, lunge: 6, push: 2 }],
   // Sledge brings the hammer down with a burst of lightning.
-  [heavy, heavy, { ...swipe, windup: 0.4, active: 0.14, recover: 0.42, reach: 2.7, arc: -0.2, hurts: 3, lunge: 5, push: 3 }],
+  [heavy, { ...heavy, hurts: 2 }, { ...swipe, windup: 0.4, active: 0.14, recover: 0.42, reach: 2.7, arc: -0.2, hurts: 3, lunge: 5, push: 3 }],
   // Gimpers' slingshot. The third pull is longer and sends three stones.
   [sling, sling, { ...sling, windup: 0.26, recover: 0.24, fan: [-0.35, 0, 0.35] }],
-  // Muddletop's magic balls. The third time, four of them swirl out.
-  [cast, cast, { ...cast, windup: 0.28, recover: 0.3, fan: [-1.3, -0.5, 0.5, 1.3] }],
+  // Muddletop's magic balls. The second is stronger. The third time, four of them swirl out.
+  [cast, { ...cast, hurts: 2 }, { ...cast, windup: 0.28, recover: 0.3, fan: [-1.3, -0.5, 0.5, 1.3] }],
 ];
 // When a blow lands, both sides stand still for a moment, which makes it feel heavy. By hearts taken.
 const FREEZE = [0, 0.055, 0.1, 0.14];
@@ -140,6 +141,7 @@ export function createFighter(kind, spawn, hero = 0, build = null) {
     dashX: 0, dashZ: 0, dashRest: 0,
     spin: 0, // seconds left of the whirl of fire
     charge: 0, // seconds the dome has been loading
+    domeless: 0, // seconds until the dome can come back after its blast
     wading: false,
     fire: null, // a monster that burns: { by, times: still to come, next: seconds until then }
     special: Infinity, // seconds since B was last used for a dash, a bomb or lightning, or since the dome burst
@@ -244,7 +246,7 @@ function stepFighter(f, input, dt, world) {
   const T = TUNING;
   const tick = (key) => { f[key] = Math.max(0, f[key] - dt); };
   const dashed = f.dash, spun = f.spin;
-  if (f.freeze === 0) ['comboTime', 'stun', 'safe', 'blockedFlash', 'jumpBuffer', 'attackBuffer', 'specialBuffer', 'coyote', 'dash', 'dashRest', 'spin', 'barred'].forEach(tick);
+  if (f.freeze === 0) ['comboTime', 'stun', 'safe', 'blockedFlash', 'jumpBuffer', 'attackBuffer', 'specialBuffer', 'coyote', 'dash', 'dashRest', 'spin', 'barred', 'domeless'].forEach(tick);
   const moves = movesOf(f);
   const thrown = THROWN[moves.b]; // what leaves the hand a moment after the press
   const threw = !thrown || f.special >= thrown.throwTime;
@@ -313,7 +315,7 @@ function stepFighter(f, input, dt, world) {
   }
 
   const inControl = f.stun === 0;
-  f.blocking = inControl && moves.b === 'block' && input.block && f.attackTime < 0 && f.dash === 0;
+  f.blocking = inControl && moves.b === 'block' && input.block && f.attackTime < 0 && f.dash === 0 && f.domeless === 0;
   if (f.kind === 'player') charge(f, dt, world);
 
   let move = 0;
@@ -715,8 +717,10 @@ function hurt(target, by, { nx, nz, spot, hurts, push, close = false }, events) 
   loseHeart(target, events, hurts);
 }
 
-// Blinx's dash cuts every monster it passes, once.
+// Blinx's dash cuts every monster it reaches, once. One that is in the way stops him, and he goes straight into the whirl.
+// One behind him doesn't, so he can still dash away from it.
 function ram(f, { fighters, events }) {
+  let stopped = false;
   for (const target of fighters) {
     if (target.kind !== 'rock' || target.down > 0 || f.hitThisSwing.has(target) || tooFarApart(f, target)) continue;
     const dx = target.x - f.x, dz = target.z - f.z;
@@ -725,7 +729,11 @@ function ram(f, { fighters, events }) {
     f.hitThisSwing.add(target);
     const spot = { x: (f.x + target.x) / 2, y: Math.max(f.y, target.y) + 1, z: (f.z + target.z) / 2 };
     hurt(target, f, { nx: dx / dist, nz: dz / dist, spot, hurts: DASH.hurts, push: DASH.push }, events);
+    if (dx * f.dashX + dz * f.dashZ > 0) stopped = true;
   }
+  if (!stopped) return;
+  f.dash = Number.EPSILON; // over in the next step, which starts the whirl
+  f.dashX = f.dashZ = 0;
 }
 
 // The monster a hero is facing: close ones and ones straight ahead come first.
@@ -804,6 +812,8 @@ function charge(f, dt, world) {
   f.charge = f.blocking && f.special >= NOVA.rest - NOVA.hold ? before + dt : 0;
   if (f.charge >= NOVA.hold) {
     f.charge = f.special = 0;
+    f.blocking = false;
+    f.domeless = NOVA.gone;
     emit(world.events, 'nova', f);
     blastAround(f, f.y, NOVA, world);
   } else if (Math.floor(f.charge / third) > Math.floor(before / third)) emit(world.events, 'charge', f, { count: Math.floor(f.charge / third) });

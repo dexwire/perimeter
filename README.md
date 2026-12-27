@@ -4,12 +4,12 @@ A simple third-person splitscreen game for kids, for 1 to 4 players on one scree
 
 | Hero | Bottom button | Left button | Right button |
 | --- | --- | --- | --- |
-| Blinx the kobold | Jump, double jump | Longsword, ends in a spin | Dash attack that cuts everything on the way and ends in a whirl of fire. Monsters around him go on burning for a moment |
+| Blinx the kobold | Jump, double jump | Longsword, ends in a spin | Dash attack that stops at the first monster in the way, cuts it, and ends in a whirl of fire. Monsters around him go on burning for a moment |
 | Sledge the owlin | Jump. Again in the air: fly up high and glide down. A third press folds the wings | Warhammer, ends in lightning | Purple lightning that strikes everything around him. In the air, it strikes the ground below him |
 | Gimpers the goblin | Dash roll | Slingshot that aims itself, ends with three stones | Lobbed bomb |
-| Muddletop the gnome | A quick, low hop, as far as a roll and a little slower | Magic balls that find their target, ends with four | Magic dome that blocks all sides (hold). Held for a second, it bursts and hits everything around him, and loads again |
+| Muddletop the gnome | A quick, low hop, as far as a roll and a little slower | Magic balls that find their target, ends with four | Magic dome that blocks all sides (hold). Held for a second, it bursts and hits everything around him. Then it is gone for a second, and loads again |
 
-Tapping the left button runs through three attacks, and the third is the strongest. The slingshot, magic and bomb go for the monster the hero is facing. Rolls and hops go where the stick points, and nothing can hurt a hero during a roll, a hop, a dash or the whirl after it.
+Tapping the left button runs through three attacks, and the third is the strongest. They take 1, 2 and 3 hearts for Blinx and Sledge, 1, 1 and 3 for Gimpers, and 1, 2 and 4 for Muddletop. The lightning and the bomb take 4, the blast of the dome 3, and the fire dash up to 5. The slingshot, magic and bomb go for the monster the hero is facing. Rolls and hops go where the stick points, and nothing can hurt a hero during a roll, a hop, a dash or the whirl after it.
 
 The top button switches hero, and after the four comes the player's own character, if they have made one. Several players can play the same one: each player keeps their own colour, shown as a ring on the ground, on the name tag and on the map. Players can't hurt each other.
 
