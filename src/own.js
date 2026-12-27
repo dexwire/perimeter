@@ -96,7 +96,7 @@ function fitted(pose, from, to, { twoHands }) {
   return out;
 }
 
-function posesOf({ creature, weapon, special }) {
+function posesOf({ creature, move, weapon, special }) {
   const to = measure(modelOf(creature)), twoHands = weapon === BLINX || weapon === SLEDGE;
   const poses = {};
   const take = (hero, names) => {
@@ -108,7 +108,7 @@ function posesOf({ creature, weapon, special }) {
     }
   };
   take(weapon, ['idle', 'ready', 'run', 'air', 'swings']);
-  if (creature === SLEDGE) take(SLEDGE, ['fly']);
+  if (move === SLEDGE) take(SLEDGE, ['fly']);
   take(special, [['dash', 'spin'], ['call', 'storm'], ['windThrow', 'throw'], ['block']][special]);
   return poses;
 }
@@ -117,16 +117,25 @@ function posesOf({ creature, weapon, special }) {
 
 const tallOf = ({ clay, fit, size }) => (clay.bones.head.at[1] + fit.hat.y) * size;
 
+/** The wings of the owl for another body that can fly: { wing, wingTip, wingAt, wingScale }. */
+function wingsFor(body, color) {
+  const owl = modelOf(SLEDGE), from = owl.clay.bones.chest.at, to = body.clay.bones.chest.at;
+  const k = (measure(body).shoulder / measure(owl).shoulder) ** 0.6;
+  const paint = (kit) => (color ? dyeKit(kit, color, () => true) : kit);
+  return { wing: paint(owl.wing), wingTip: paint(owl.wingTip), wingAt: owl.wingAt.map((v, i) => to[i] + (v - from[i]) * k), wingScale: k };
+}
+
 /** Builds a character. Returns the same as createHero in heroes.js. */
 export function createOwn(build) {
-  const { creature, weapon, special } = build;
+  const { creature, move, weapon, special } = build;
   const color = COLORS[build.color], body = bodyIn(creature, color), arms = modelOf(weapon);
   const scale = SCALES[build.size];
   // Weapons grow and shrink with whoever holds them, but not all the way: a small gnome with a big hammer is the fun of it.
   const k = ((measure(body).shoulder / measure(arms).shoulder) ** 0.75);
   return createRig(creature, color ?? HEROES[creature].color, {
     size: body.size * scale, clay: body.clay, geometry: body.geometry, hatGeometry: body.hatGeometry, hatRigid: body.hatRigid,
-    rigid: body.rigid, lids: body.lids, fit: body.fit, wing: body.wing, wingTip: body.wingTip, wingAt: body.wingAt, map: body.map,
+    rigid: body.rigid, lids: body.lids, fit: body.fit, map: body.map,
+    ...(body.wing || move !== SLEDGE ? { wing: body.wing, wingTip: body.wingTip, wingAt: body.wingAt } : wingsFor(body, color)),
     weapon: arms.weapon, weaponScale: k, ends: arms.ends.map((v) => v * k), edge: arms.edge, lightning: arms.lightning,
     fork: arms.fork && { x: arms.fork.x * k, z: arms.fork.z * k },
     glow: HEROES[weapon].color,

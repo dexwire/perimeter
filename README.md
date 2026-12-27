@@ -15,11 +15,12 @@ The top button switches hero, and after the four comes the player's own characte
 
 ## Make your own character
 
-In the hall of the castle, to the right of the king, stands a magic mirror (🎭). Press the left button there. Up and down pick a line, left and right change it, and the hero changes along. Everyone starts with a goblin with a slingshot and bombs, in its natural colour and middle size. Everything else has to be unlocked by a quest (🔒, with a hint which one) and then bought once (💰). It can be tried on before that. The bottom button buys what is chosen in this line, and keeps the character once nothing is missing. The right button goes back to who was there before.
+In the hall of the castle, to the right of the king, stands a magic mirror (🎭). Press the left button there. Up and down pick a line, left and right change it, and the hero changes along. Everyone starts with a goblin that rolls, with a slingshot and bombs, in its natural colour and middle size. Everything else has to be unlocked by a quest (🔒, with a hint which one) and then bought once (💰). It can be tried on before that. The bottom button buys what is chosen in this line, and keeps the character once nothing is missing. The right button goes back to who was there before.
 
 | Line | Choices |
 | --- | --- |
-| Creature | Kobold, owl, goblin or gnome. This decides what the bottom button does: double jump, flight, roll or hop |
+| Creature | Kobold, owl, goblin or gnome. It comes with the movement of its hero |
+| Movement | Double jump, flight, roll or hop, for any creature. Whoever flies without being an owl grows wings |
 | Colour | As they are, or one of ten |
 | Weapon | Longsword, warhammer, slingshot or magic staff, each with its three attacks |
 | Special | Fire dash, lightning, bomb or magic dome |
@@ -77,7 +78,7 @@ The valley is a round of 460 metres. The town lies in the middle, and seven biom
 
 Heroes can stand on the roofs of the goblin huts, the kobold burrows and the owl houses. A double jump is enough for a goblin roof. The big **drums** beside the huts and owl houses throw anyone up there, also those who roll or hop instead of jumping. The one beside the castle reaches its roof. The one beside the **windmill** throws them higher, onto its roof. Steps lead up to the rim of the **well**, and heroes can stand in its water. There the bottom button is a jump for everyone.
 
-The round map shows the hot spring, the balloon, and the tunnels and caverns through the hills.
+The round map shows every player as the face of their creature, in a ring of the player's colour with a tip that points where they look, and also the hot spring, the balloon, and the tunnels and caverns through the hills.
 
 A hero who runs out of hearts wakes up at the closest campfire.
 
@@ -132,7 +133,7 @@ A hero who runs out of hearts wakes up at the closest campfire.
 |  | Owl in the town | Fire lizards 🦎 | 12 | 🌈 |
 |  | Kobold in the town | Monsters | 27 | 🎩 |
 
-Everyone works on the same quests. A yellow arrow by each hero and a beam of light show the way to the closest goal, around cliffs and lava, through the caves, up the stairs of the oak, or to the hot spring or the balloon if need be, and the map shows the monsters and things. The arrow stays with the quest a hero took up or gathered for last, until it is paid. One talk is enough to find everything. When it is done, the arrow leads back to the villager. Press the left button there, and every player gets the full pay.
+Everyone works on the same quests. A yellow arrow by each hero and a beam of light show the way to the closest goal, around cliffs and lava, through the caves, up the stairs of the oak, or to the hot spring or the balloon if need be, and for the main quest, the map shows the monsters and things. Of the quests on the side, it only shows those that are done, with a 💰 where the pay waits. The arrow stays with the quest a hero took up or gathered for last, until it is paid. One talk is enough to find everything. When it is done, the arrow leads back to the villager. Press the left button there, and every player gets the full pay.
 
 Three sellers in the town have a stall each. The goblin with the top hat (🎩) sells hats, the gnome (👓) glasses and things for the neck, and the owl (✨) trails that heroes leave behind when they walk. Nothing is for sale at first: each item has a 🔒 until the quest that belongs to it is done, and the panel shows which one that is: who asks, where, and for what. The list of quests on the screen shows what each one unlocks. Unlocking counts for all players on the device, but everyone pays for themselves. Press the left button, choose with left and right, and press the bottom button to buy, put on or take off. The right button leaves. The others can play on meanwhile. Gold and clothes belong to the player number, fit every hero, and stay saved in the browser on that device.
 
@@ -193,6 +194,7 @@ The game lowers its sharpness by itself when a device can't keep up.
 - `src/trail.js`: finds the way on foot for the arrow. No drawing.
 - `src/guide.js`: the arrows, the beams and the signs over villagers.
 - `src/builds.js`: what a player's own character can be made of, and the saved ones. No drawing. `src/builder.js`: the panel at the mirror. `src/own.js` puts the character together from the parts of the four heroes, and fits the poses of a weapon to another body.
+- `src/signs.js` and `vendor/twemoji.woff2`: the emoji. They come with the game, as a font, because some are blank on some devices (a feather on Windows 10, for one). `test/signs.test.js` checks that the font has every emoji that is used. The faces of the four creatures are pictures, in `pictures/`.
 - `src/unlocks.js`: what the quests have unlocked, and the hints. Which quest unlocks what is in the list in `src/quests.js`.
 - `src/trophies.js`: which trophies have been won. No drawing. `src/trophyhall.js` draws them.
 - `src/shop.js`, `src/cosmetics.js`, `src/wallet.js`: the shop panel, the things in it with their prices, and the saved gold.
@@ -203,4 +205,4 @@ The game lowers its sharpness by itself when a device can't keep up.
 - `src/splash.js`: the Dexwire Games loading screen, with Muddletop's hat. It stays until the valley is drawn, and for about two seconds at least. What it looks like is in `index.html` and `style.css`.
 - `src/main.js`: joining, splitscreen and the game loop.
 - `sw.js`: offline play. Add new files to its list.
-- `vendor/`: three.js 0.188.0, unmodified.
+- `vendor/`: three.js 0.188.0, and the emoji font [Twemoji](https://github.com/jdecked/twemoji) (graphics CC-BY 4.0) from the npm package `twemoji-colr-font` 15.0.3. Both unmodified.

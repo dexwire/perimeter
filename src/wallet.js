@@ -15,9 +15,11 @@ const wallets = [];
 /** index: number of the player. wearing: slot -> item id. */
 export function walletOf(index) {
   const old = saved[index] ?? {};
+  // Whoever bought a creature before movement was a choice of its own has its movement too.
+  const owned = Array.isArray(old.owned) ? old.owned.flatMap((id) => (String(id).startsWith('creature:') ? [id, id.replace('creature', 'move')] : [id])) : [];
   wallets[index] ??= {
     gold: Number.isFinite(old.gold) ? old.gold : 0,
-    owned: new Set(Array.isArray(old.owned) ? old.owned : []),
+    owned: new Set(owned),
     wearing: { ...old.wearing },
   };
   return wallets[index];
@@ -48,11 +50,11 @@ export function choose(wallet, { id, slot, price }, open = true) {
   return result;
 }
 
-/** Pays for something. Returns 'buy', 'poor' or 'locked'. */
-export function buy(wallet, { id, price }, open) {
+/** Pays for something. brings: what comes with it. Returns 'buy', 'poor' or 'locked'. */
+export function buy(wallet, { id, price, brings = [] }, open) {
   if (!open) return 'locked';
   if (wallet.gold < price) return 'poor';
   wallet.gold -= price;
-  wallet.owned.add(id);
+  for (const got of [id, ...brings]) wallet.owned.add(got);
   return 'buy';
 }

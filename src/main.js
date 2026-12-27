@@ -8,6 +8,7 @@ import { createChaseCamera } from './chase.js';
 import { createFighterView, createRenderer, createStage } from './scene.js';
 import { HEROES, PLAYER_COLORS } from './heroes.js';
 import { splitScreen } from './layout.js';
+import { signsReady } from './signs.js';
 import { BIOME_SIGNS, HEARTS, WAVES, createQuests, createSiege, gather, goalAt, goalOf, isFound, payOf, settle as settleQuest, signOf, stepQuests, talkTo, wordsOf } from './quests.js';
 import { board, canBoard } from './rides.js';
 import { createGuide, createSign } from './guide.js';
@@ -27,7 +28,7 @@ import { createTrophyHall, trophyRow } from './trophyhall.js';
 import { saveWallets, walletOf } from './wallet.js';
 import { createAudio } from './audio.js';
 
-await splashShown();
+await Promise.all([splashShown(), signsReady()]);
 const land = createLand();
 trailsOf(land); // takes a moment, so better now than in the middle of the game
 const MAX_PLAYERS = land.spawns.length;
@@ -89,7 +90,7 @@ function showHero({ fighter, hud, slot }) {
   hud.name.textContent = nameOf(fighter);
   // What this hero can do, for a few seconds.
   const fresh = hud.moves.cloneNode();
-  fresh.innerHTML = [fighter.hero, fighter.weapon, fighter.power].map((from, i) => HEROES[from].moves[i]).map((move) => `<span>${move}</span>`).join('');
+  fresh.innerHTML = [fighter.move, fighter.weapon, fighter.power].map((from, i) => HEROES[from].moves[i]).map((move) => `<span>${move}</span>`).join('');
   hud.moves.replaceWith(fresh); // a new element starts its fade again
   hud.moves = fresh;
 }
@@ -828,8 +829,9 @@ function update(dt, seconds) {
     }
     signs[quest.giver].update(giver, sign, seconds, villagerViews[quest.giver].tall, main);
     villagerViews[quest.giver].say(wordsOf(quest, prizesOf(quest).length > 0));
-    if (sign) marks.push({ x: giver.x, z: giver.z, sign, main });
-    if (quest.state !== 'active') continue;
+    // The map would be full of the quests on the side. It shows only those that are done and wait for the pay.
+    if (sign && (main || quest.state === 'ready')) marks.push({ x: giver.x, z: giver.z, sign, main });
+    if (quest.state !== 'active' || !main) continue;
     quest.items?.forEach((item) => marks.push({ x: item.x, z: item.z, sign: signOf(quest), main }));
     if (!quest.thing) for (const f of world.fighters) if (f.biome === quest.biome && f.down === 0) marks.push({ x: f.x, z: f.z, sign: '🗿', main });
   }
@@ -863,7 +865,7 @@ function updateHud({ fighter: f, hud, wallet }, input) {
     hud.quests.dataset.list = list.join();
     hud.quests.replaceChildren(...list.map((text) => Object.assign(document.createElement('span'), { innerHTML: text, className: text.startsWith('<b hidden') ? 'main' : '' })));
   }
-  const hearts = '♥'.repeat(Math.max(0, f.hearts)).padEnd(f.stats.hearts, '♡');
+  const hearts = Array.from({ length: f.stats.hearts }, (_, i) => (i < f.hearts ? '❤️' : '🤍')).join('');
   if (hud.hearts.textContent !== hearts) hud.hearts.textContent = hearts;
   hud.lost.hidden = Boolean(input);
   hud.barred.hidden = f.barred === 0;

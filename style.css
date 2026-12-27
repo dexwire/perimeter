@@ -1,13 +1,17 @@
+/* Every emoji comes with the game, so that no device has to have it. The numbers are left out, or else they would look like emoji too. */
+@font-face { font-family: Signs; src: url("./vendor/twemoji.woff2") format("woff2"); font-display: block; unicode-range: U+200D, U+203C, U+2049, U+2122-3299, U+FE0F, U+1F000-1FAFF, U+E0020-E007F; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html, body { margin: 0; height: 100%; overflow: hidden; background: #2b2a24; color: #2b2a24; font: 700 18px/1.4 ui-rounded, "Nunito", "Trebuchet MS", system-ui, sans-serif; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #2b2a24; color: #2b2a24; font: 700 18px/1.4 Signs, ui-rounded, "Nunito", "Trebuchet MS", system-ui, sans-serif; }
+button { font-family: inherit; }
+.face { width: 1.25em; height: 1.25em; vertical-align: -0.28em; }
 #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 #hud { position: fixed; inset: 0; pointer-events: none; }
 
 .view { position: absolute; outline: 2px solid #2b2a24; }
 .tag { position: absolute; top: 14px; left: 14px; display: flex; align-items: center; gap: 10px; padding: 4px 14px 4px 5px; border-radius: 99px; background: #fbf4e2; }
 .tag b { padding: 3px 12px; border-radius: 99px; background: var(--player); color: #221c14; }
-.hearts { color: #d62246; font-size: 26px; line-height: 1; letter-spacing: 2px; }
+.hearts { font-size: 24px; line-height: 1; letter-spacing: 2px; }
 .lost { position: absolute; top: 40%; left: 50%; width: max-content; max-width: 90%; margin: 0; padding: 12px 20px; transform: translateX(-50%); border-radius: 16px; background: #fff; text-align: center; }
 .view pre { position: absolute; left: 14px; bottom: 14px; margin: 0; padding: 8px 12px; border-radius: 8px; background: #20243acc; color: #fff; font: 13px/1.5 ui-monospace, monospace; }
 
@@ -15,7 +19,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #2b2a24; col
 .menu { position: fixed; inset: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vmin; padding: 3vh 16px; background: #1d2a3ab3; text-align: center; }
 .menu.title { justify-content: space-between; background: none; }
 .menu.controls { background: #1d2a3ae6; }
-h1 { margin: 0; color: #fff6df; font: 700 clamp(38px, 9vw, 104px)/1 "Bookman Old Style", "Palatino Linotype", Palatino, Georgia, serif; text-shadow: 0 3px 0 #5a3a1e, 0 6px 22px #2b1c0fb0; }
+h1 { margin: 0; color: #fff6df; font: 700 clamp(38px, 9vw, 104px)/1 Signs, "Bookman Old Style", "Palatino Linotype", Palatino, Georgia, serif; text-shadow: 0 3px 0 #5a3a1e, 0 6px 22px #2b1c0fb0; }
 h2 { margin: 0; color: #fff6df; font-size: clamp(26px, 5vmin, 46px); line-height: 1.2; }
 h2 b { padding: 4px 22px; border-radius: 99px; color: #221c14; }
 nav { display: flex; flex-direction: column; gap: 14px; }
@@ -47,12 +51,14 @@ figcaption .rings, figcaption .stick, figcaption .start-button { font-size: clam
 
 #map { position: fixed; right: 16px; bottom: 16px; width: clamp(108px, 21vmin, 208px); aspect-ratio: 1; border: 4px solid #fbf4e2; border-radius: 50%; background: #2b2a24; pointer-events: none; }
 #map canvas { width: 100%; height: 100%; border-radius: 50%; }
-#map i { position: absolute; z-index: 1; width: 15px; height: 18px; clip-path: polygon(50% 0, 100% 100%, 50% 78%, 0 100%); }
+#map i { position: absolute; z-index: 2; width: clamp(21px, 3.9vmin, 34px); aspect-ratio: 1; border: 2px solid var(--player); border-radius: 50%; background: var(--player); transform: translate(-50%, -50%); }
+#map i::before { content: ''; position: absolute; inset: -8px; background: var(--player); clip-path: polygon(50% 0, calc(50% + 6px) 8px, calc(50% - 6px) 8px); transform: rotate(var(--turn)); }
+#map .face { position: relative; display: block; width: 100%; height: 100%; }
 [data-players="0"] #map { display: none; }
 [data-players="2"] #map { right: 50%; transform: translateX(50%); }
 [data-players="3"] #map, [data-players="4"] #map { right: 50%; bottom: 50%; transform: translate(50%, 50%); }
 
-.place { position: absolute; top: 22%; left: 0; width: 100%; margin: 0; color: #fff6df; font: 700 clamp(24px, 4.5vmin, 44px)/1.1 "Bookman Old Style", "Palatino Linotype", Palatino, Georgia, serif; text-align: center; text-shadow: 0 2px 0 #3a2616, 0 3px 14px #2b1c0f; opacity: 0; animation: arrive 4s ease-in-out; }
+.place { position: absolute; top: 22%; left: 0; width: 100%; margin: 0; color: #fff6df; font: 700 clamp(24px, 4.5vmin, 44px)/1.1 Signs, "Bookman Old Style", "Palatino Linotype", Palatino, Georgia, serif; text-align: center; text-shadow: 0 2px 0 #3a2616, 0 3px 14px #2b1c0f; opacity: 0; animation: arrive 4s ease-in-out; }
 @keyframes arrive { 0%, 100% { opacity: 0; } 15%, 75% { opacity: 1; } }
 
 .prize { position: absolute; top: 36%; left: 50%; display: flex; align-items: center; gap: 12px; width: max-content; max-width: 94%; margin: 0; padding: 8px 24px; transform: translateX(-50%); border: 4px solid #ffc43d; border-radius: 99px; background: #fbf4e2; font-size: clamp(24px, 6vmin, 46px); opacity: 0; animation: arrive 5s ease-in-out; }
@@ -107,9 +113,10 @@ body:not([data-menu="title"]) #install { display: none; }
 /* The magic mirror: one line for each part of a character. Sized by the height of the view. */
 .builder { position: absolute; top: 58px; bottom: 10px; left: 14px; display: flex; flex-direction: column; justify-content: center; width: 200px; container-type: size; }
 .builder > * { width: max-content; background: #fbf4e2; }
-.builder .part { display: flex; align-items: center; justify-content: space-between; width: min(200px, 46cqh); height: min(62px, 14.5cqh); border: min(4px, 1cqh) solid transparent; padding: 0 min(6px, 1cqh); }
+.builder .part { display: flex; align-items: center; justify-content: space-between; width: min(200px, 46cqh); height: min(62px, 12.4cqh); border: min(4px, 1cqh) solid transparent; padding: 0 min(6px, 1cqh); }
 .builder .part:first-child { border-radius: 22px 22px 0 0; }
-.builder .part b { color: #e08a00; font-size: min(22px, 6cqh); visibility: hidden; }
+.builder .part b { width: min(16px, 4.4cqh); height: min(20px, 5.4cqh); background: #e08a00; clip-path: polygon(100% 0, 100% 100%, 0 50%); visibility: hidden; }
+.builder .part b:last-child { transform: scaleX(-1); }
 .builder .on { border-color: var(--player); border-radius: 16px; background: #fff; }
 .builder .on b { visibility: visible; }
 .builder .part span { display: flex; align-items: center; gap: min(8px, 1.4cqh); }
@@ -172,7 +179,7 @@ body:not([data-menu="title"]) #install { display: none; }
 #splash { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3.5vmin; background: radial-gradient(circle at 50% 42%, #57503c, #2b2a24 62vmin); transition: opacity 0.6s; }
 #splash.gone { opacity: 0; pointer-events: none; }
 #splash img { width: clamp(150px, 42vmin, 420px); height: auto; transform-origin: 45% 100%; animation: sway 2.4s ease-in-out infinite; will-change: transform; }
-#splash p { margin: 0; color: #fff6df; font: 700 clamp(34px, 9vmin, 92px)/1.1 "Bookman Old Style", "Palatino Linotype", Palatino, Georgia, serif; text-align: center; text-shadow: 0 3px 0 #5a3a1e; }
+#splash p { margin: 0; color: #fff6df; font: 700 clamp(34px, 9vmin, 92px)/1.1 Signs, "Bookman Old Style", "Palatino Linotype", Palatino, Georgia, serif; text-align: center; text-shadow: 0 3px 0 #5a3a1e; }
 #splash span { display: flex; gap: 14px; }
 #splash i { width: clamp(11px, 2vmin, 18px); aspect-ratio: 1; border-radius: 50%; background: #ffd76b; animation: glimmer 1.2s ease-in-out infinite; will-change: transform, opacity; }
 #splash i:nth-child(2) { background: #46b39f; animation-delay: 0.2s; }
