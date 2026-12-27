@@ -47,6 +47,55 @@ const HATS = {
       kit.add(ball(10, 8), ['#d83a52', '#3f8fd8', '#4bb36a'][i % 3], { at: [x * 1.02, 0.16, z * 1.02], scale: 0.13, finish: 'gloss' });
     }
   },
+  wizard(kit) {
+    const cloth = '#3a3f9a', light = '#7a7ae0';
+    kit.add(lathe([[0.9, 0], [1.4, -0.04], [1.85, 0.05]], 32), cloth, { finish: 'cloth', top: light });
+    kit.add(limb([[0, 0, 0], [0, 0.7, 0], [0.06, 1.5, 0.1], [0.3, 2.15, 0.3], [0.75, 2.4, 0.4]], [1.02, 0.8, 0.5, 0.25, 0.04], 24), cloth, { top: light });
+    kit.add(ring(1.0, 0.09), GOLD, { at: [0, 0.14, 0], rot: tilt, finish: 'metal' });
+    for (let i = 0; i < 9; i++) {
+      const a = i * 2.4, y = 0.45 + (i % 4) * 0.3, r = 0.98 - y * 0.36;
+      kit.add(new THREE.OctahedronGeometry(1), '#ffe27a', { at: [Math.sin(a) * r, y, -Math.cos(a) * r], scale: 0.1, finish: 'glow' });
+    }
+  },
+  pirate(kit) {
+    const felt = '#2b2933';
+    kit.add(lathe([[1.0, 0], [1.0, 0.4], [0.8, 0.75], [0.001, 0.85]], 28), felt, { top: '#4a4658', finish: 'cloth' });
+    // A brim turned up in front and behind
+    for (const s of [-1, 1]) {
+      kit.add(limb([[-1.75, 0.12, s * 0.12], [-0.95, 0.45, s * 1.0], [0, 0.7, s * 1.2], [0.95, 0.45, s * 1.0], [1.75, 0.12, s * 0.12]], [0.1, 0.36, 0.55, 0.36, 0.1], 10), felt, { scale: [1, 1, 0.8], top: '#4a4658' });
+      kit.add(limb([[-1.75, 0.2, s * 0.12], [-0.95, 0.82, s * 0.92], [0, 1.23, s * 1.0], [0.95, 0.82, s * 0.92], [1.75, 0.2, s * 0.12]], [0.05, 0.06, 0.06, 0.06, 0.05], 8), GOLD, { finish: 'metal' });
+    }
+    kit.add(ball(16, 12), '#fbf4e2', { at: [0, 0.78, -1.36], scale: [0.25, 0.23, 0.13] }).add(ball(8, 6), '#2b2933', { at: [0.1, 0.79, -1.49], scale: [0.06, 0.07, 0.03], mirror: true });
+    for (const s of [-1, 1]) kit.add(limb([[-0.4, 0.55 - s * 0.12, -1.38], [0.4, 0.55 + s * 0.12, -1.38]], [0.06, 0.06], 8), '#fbf4e2');
+  },
+  santa(kit) {
+    kit.add(limb([[0, 0.05, 0], [0, 0.7, 0], [0.15, 1.3, 0.15], [0.75, 1.55, 0.35], [1.3, 1.1, 0.45]], [1.0, 0.86, 0.58, 0.32, 0.12], 24), '#c4282c', { top: '#f0584a' });
+    kit.add(ring(1.03, 0.24), '#fffaf0', { at: [0, 0.1, 0], rot: tilt }).add(ball(16, 12), '#fffaf0', { at: [1.36, 0.94, 0.46], scale: 0.32 });
+  },
+  bunny(kit) {
+    kit.add(limb([[-1.02, -0.15, 0], [-0.75, 0.62, 0], [0, 0.95, 0], [0.75, 0.62, 0], [1.02, -0.15, 0]], [0.09, 0.09, 0.09, 0.09, 0.09], 8), '#f3ead2');
+    kit.add(limb([[0.42, 0.75, 0], [0.55, 1.5, 0], [0.75, 2.5, 0.05]], [0.22, 0.34, 0.08], 14), '#f8f0e4', { mirror: true }).add(limb([[0.43, 0.95, -0.17], [0.55, 1.5, -0.23], [0.71, 2.25, -0.08]], [0.09, 0.18, 0.04], 10), '#f49ab4', { mirror: true });
+  },
+  pumpkin(kit) {
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2;
+      kit.add(ball(16, 12), '#d8641c', { at: [Math.sin(a) * 0.58, 0.62, Math.cos(a) * 0.58], rot: [0, a, 0], scale: [0.42, 0.72, 0.64], top: '#ffa83c', finish: 'gloss' });
+    }
+    kit.add(limb([[0, 1.2, 0], [0.05, 1.55, 0], [0.25, 1.78, 0.05]], [0.2, 0.12, 0.09], 8), '#4f6a2c', { top: '#8aa84a' });
+    for (const s of [-1, 1]) kit.add(cone(0.19, 0.3, 3), '#ffe27a', { at: [s * 0.36, 0.82, -1.13], rot: [-0.1, s * -0.3, 0], scale: [1, 1, 0.4], finish: 'glow' });
+    kit.add(limb([[-0.5, 0.5, -1.08], [-0.2, 0.36, -1.21], [0.2, 0.36, -1.21], [0.5, 0.5, -1.08]], [0.03, 0.09, 0.09, 0.03], 8), '#ffe27a', { finish: 'glow' });
+  },
+  chef(kit) {
+    kit.add(rod(1.02, 0.98, 0.7, 28), '#f4efe4', { at: [0, 0.3, 0], top: '#ffffff' });
+    for (let i = 0; i < 8; i++) kit.add(ball(16, 12), '#f4efe4', { at: [Math.sin(i * 0.785) * 0.72, 1.05, Math.cos(i * 0.785) * 0.72], scale: [0.55, 0.52, 0.55], top: '#ffffff' });
+    kit.add(ball(18, 12), '#ffffff', { at: [0, 1.25, 0], scale: [0.85, 0.5, 0.85] });
+  },
+  viking(kit) {
+    kit.add(lathe([[1.04, -0.05], [1.02, 0.35], [0.78, 0.82], [0.35, 1.08], [0.001, 1.13]], 28), '#8a929c', { top: '#dce4ec', finish: 'metal' });
+    kit.add(ring(1.04, 0.09), GOLD, { at: [0, 0.03, 0], rot: tilt, finish: 'metal' });
+    for (let i = 0; i < 8; i++) kit.add(ball(8, 6), GOLD, { at: [Math.sin(i * 0.785) * 1.09, 0.03, Math.cos(i * 0.785) * 1.09], scale: 0.1, finish: 'metal' });
+    kit.add(limb([[0.9, 0.35, 0], [1.5, 0.45, 0], [1.8, 1, 0], [1.7, 1.6, 0]], [0.24, 0.23, 0.15, 0.02], 12), '#e0d0a8', { top: '#fff6dc', mirror: true });
+  },
 };
 
 function hat(name) {
@@ -75,6 +124,72 @@ function glasses(dark) {
   };
 }
 
+// Outlines for glasses, about 1 in size
+const HEART = Array.from({ length: 28 }, (_, i) => {
+  const a = (i / 28) * Math.PI * 2;
+  return new THREE.Vector2(0.98 * Math.sin(a) ** 3, (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 15);
+});
+const STAR = Array.from({ length: 10 }, (_, i) => new THREE.Vector2(Math.sin((i / 10) * Math.PI * 2), Math.cos((i / 10) * Math.PI * 2)).multiplyScalar(i % 2 ? 0.62 : 1.25));
+
+// Glasses in another shape, with coloured lenses
+function funny(outline, rim, lens, shine) {
+  return ({ eyes: { x, y, z, size, turn } }) => {
+    const kit = new Kit(), out = size * 1.08, r = size * 1.3;
+    const at = [x + Math.sin(turn) * out, y, z - Math.cos(turn) * out];
+    const frame = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(outline.map((p) => new THREE.Vector3(p.x, p.y, 0)), true, 'catmullrom', 0.15), 60, 0.17, 6, true);
+    const glass = new THREE.ExtrudeGeometry(new THREE.Shape(outline), { depth: 0.12, bevelEnabled: false }).translate(0, 0, -0.06);
+    kit.add(frame, rim, { at, rot: [0, -turn, 0], scale: r, finish: 'gloss', mirror: true }).add(glass, lens, { at, rot: [0, -turn, 0], scale: r, top: shine, finish: 'gloss', mirror: true });
+    const inner = at[0] - r * 0.8 * Math.cos(turn), front = at[2] - r * 0.8 * Math.sin(turn);
+    kit.add(limb([[-inner, y + size * 0.2, front], [0, y + size * 0.45, front - size * 0.35], [inner, y + size * 0.2, front]], [size * 0.14, size * 0.14, size * 0.14], 6), rim, { finish: 'gloss' });
+    return kit.add(limb([[at[0] + r * 0.9 * Math.cos(turn), y, at[2] + r * 0.9 * Math.sin(turn)], [x + size * 2, y + 0.01, z + 0.15], [x + size * 1.9, y, 0.06]], [size * 0.13, size * 0.12, size * 0.08], 6), rim, { finish: 'gloss', mirror: true });
+  };
+}
+
+function monocle({ eyes: { x, y, z, size, turn } }) {
+  const out = size * 1.12, r = size * 1.3, at = [x + Math.sin(turn) * out, y, z - Math.cos(turn) * out];
+  const kit = new Kit().add(ring(r, size * 0.16), GOLD, { at, rot: [0, -turn, 0], finish: 'metal' });
+  for (let i = 0; i < 9; i++) kit.add(ball(6, 5), GOLD, { at: [at[0] + r * 0.9 + Math.sin(i * 0.35) * size * 0.7, y - i * size * 0.4, at[2] + r * 0.5 + i * size * 0.12], scale: size * 0.14, finish: 'metal' });
+  return kit;
+}
+
+function patch({ eyes: { x, y, z, size, turn } }) {
+  const out = size * 1.0, at = [x + Math.sin(turn) * out, y, z - Math.cos(turn) * out];
+  const kit = new Kit().add(ball(20, 12), '#23222b', { at, rot: [0, -turn, 0], scale: [size * 1.3, size * 1.35, size * 0.4], top: '#4a4658' });
+  // The ribbon runs around the head, up on one side
+  return kit.add(limb([[at[0] + size, y + size * 0.4, at[2] + size * 0.5], [x + size * 2, y + size * 0.6, z + 0.12], [x + size * 1.9, y + size * 0.7, 0.06]], [size * 0.16, size * 0.16, size * 0.1], 6), '#23222b')
+    .add(limb([[at[0] - size * 0.9, y + size * 0.7, at[2]], [-x * 0.4, y + size * 1.75, z - size * 0.5], [-x - size * 1.4, y + size * 2, z + size * 1.4], [-x - size * 1.9, y + size * 1.7, 0.05]], [size * 0.16, size * 0.16, size * 0.16, size * 0.1], 6), '#23222b');
+}
+
+function medal({ neck: { y, r, front } }) {
+  const kit = new Kit().add(ring(r, 0.024), '#2f5fb8', { at: [0, y, 0], rot: [Math.PI / 2 + 0.12, 0, 0] });
+  kit.add(limb([[r * 0.55, y - 0.01, front * 0.8], [0.02, y - 0.17, front - 0.03]], [0.024, 0.024], 6), '#2f5fb8', { mirror: true });
+  return kit.add(rod(0.085, 0.085, 0.025, 24), GOLD, { at: [0, y - 0.24, front - 0.04], rot: [Math.PI / 2, 0, 0], finish: 'metal' }).add(new THREE.OctahedronGeometry(1), '#fff0b0', { at: [0, y - 0.24, front - 0.055], scale: [0.045, 0.055, 0.016], finish: 'metal' });
+}
+
+function tie({ neck: { y, r, front } }) {
+  const kit = new Kit().add(ring(r, 0.03), '#f8f4ea', { at: [0, y, 0], rot: [Math.PI / 2 + 0.12, 0, 0] }).add(ball(12, 8), '#3a7a4a', { at: [0, y - 0.02, front - 0.02], scale: [0.045, 0.045, 0.035] });
+  for (let i = 0; i < 6; i++) kit.add(ball(10, 6), i % 2 ? '#f2c14e' : '#3a7a4a', { at: [0, y - 0.075 - i * 0.045, front - 0.025], scale: [0.036 + i * 0.006, 0.034, 0.02] });
+  return kit;
+}
+
+function bell({ neck: { y, r, front } }) {
+  const kit = new Kit().add(ring(r, 0.045), '#b8323a', { at: [0, y, 0], rot: [Math.PI / 2 + 0.12, 0, 0] });
+  kit.add(ball(18, 14), GOLD, { at: [0, y - 0.09, front - 0.03], scale: 0.075, top: '#ffe89a', finish: 'metal' }).add(ring(0.075, 0.012), '#b8862c', { at: [0, y - 0.09, front - 0.03], rot: [Math.PI / 2, 0, 0], finish: 'metal' });
+  return kit.add(ball(8, 6), '#3a2f2a', { at: [0, y - 0.13, front - 0.085], scale: 0.018 });
+}
+
+// A wreath of flowers from the oasis
+function lei({ neck: { y, r, front } }) {
+  const kit = new Kit(), colors = ['#ff5a8a', '#ffd23c', '#fff6ee', '#ff8a3c', '#c07ae8'];
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2, s = Math.sin(a), c = Math.cos(a), low = Math.max(0, c);
+    const at = [s * r * 1.12, y - 0.02 - low * 0.08, -c * (c > 0 ? Math.max(r, -front) * 1.05 : r * 1.1)];
+    for (let p = 0; p < 5; p++) kit.add(ball(7, 5), colors[i % 5], { at: [at[0] + Math.cos(p * 1.257) * 0.034 * Math.max(0.3, Math.abs(c)), at[1] + Math.sin(p * 1.257) * 0.034, at[2] + Math.cos(p * 1.257) * 0.034 * -s], scale: 0.026 });
+    kit.add(ball(7, 5), i % 5 === 1 ? '#c4703c' : GOLD, { at: [at[0] * 1.06, at[1], at[2] * 1.06], scale: 0.022 });
+  }
+  return kit;
+}
+
 function bow({ neck: { y, front } }) {
   const kit = new Kit();
   const at = (x, up = 0) => [x, y + up, front];
@@ -99,14 +214,34 @@ export const ITEMS = [
   { id: 'cowboy', slot: 'hat', icon: '🤠', price: 40, build: hat('cowboy') },
   { id: 'tophat', slot: 'hat', icon: '🎩', price: 60, build: hat('tophat') },
   { id: 'crown', slot: 'hat', icon: '👑', price: 120, build: hat('crown') },
+  { id: 'bunny', slot: 'hat', icon: '🐰', price: 30, build: hat('bunny') },
+  { id: 'chef', slot: 'hat', icon: '🍳', price: 35, build: hat('chef') },
+  { id: 'santa', slot: 'hat', icon: '🎅', price: 45, build: hat('santa') },
+  { id: 'pumpkin', slot: 'hat', icon: '🎃', price: 50, build: hat('pumpkin') },
+  { id: 'pirate', slot: 'hat', icon: '🏴‍☠️', price: 70, build: hat('pirate') },
+  { id: 'viking', slot: 'hat', icon: '🪓', price: 80, build: hat('viking') },
+  { id: 'wizard', slot: 'hat', icon: '🧙', price: 90, build: hat('wizard') },
   { id: 'glasses', slot: 'face', icon: '👓', price: 20, build: glasses(false) },
   { id: 'shades', slot: 'face', icon: '🕶️', price: 35, build: glasses(true) },
+  { id: 'patch', slot: 'face', icon: '🦜', price: 25, build: patch },
+  { id: 'monocle', slot: 'face', icon: '🧐', price: 30, build: monocle },
+  { id: 'heartglasses', slot: 'face', icon: '😍', price: 45, build: funny(HEART, '#e83a6a', '#ff9ab8', '#ffe0ea') },
+  { id: 'starglasses', slot: 'face', icon: '🤩', price: 55, build: funny(STAR, '#e8a41c', '#ffe27a', '#fffbe0') },
   { id: 'bow', slot: 'neck', icon: '🎀', price: 15, build: bow },
   { id: 'scarf', slot: 'neck', icon: '🧣', price: 30, build: scarf },
+  { id: 'bell', slot: 'neck', icon: '🔔', price: 20, build: bell },
+  { id: 'tie', slot: 'neck', icon: '👔', price: 25, build: tie },
+  { id: 'lei', slot: 'neck', icon: '🌺', price: 40, build: lei },
+  { id: 'medal', slot: 'neck', icon: '🏅', price: 60, build: medal },
   { id: 'leaves', slot: 'trail', icon: '🍂', price: 30 },
   { id: 'stars', slot: 'trail', icon: '✨', price: 50 },
   { id: 'hearts', slot: 'trail', icon: '💕', price: 50 },
   { id: 'rainbow', slot: 'trail', icon: '🌈', price: 80 },
+  { id: 'daisies', slot: 'trail', icon: '🌼', price: 35 },
+  { id: 'snow', slot: 'trail', icon: '❄️', price: 40 },
+  { id: 'notes', slot: 'trail', icon: '🎵', price: 45 },
+  { id: 'flames', slot: 'trail', icon: '🔥', price: 60 },
+  { id: 'bolts', slot: 'trail', icon: '⚡', price: 70 },
 ];
 
 export const itemById = (id) => ITEMS.find((item) => item.id === id);

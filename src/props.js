@@ -258,7 +258,7 @@ function stall({ seed }) {
   const kit = new Kit().add(box(), TIMBER_LIGHT, { at: [0, 0.98, 0], scale: [3, 0.12, 1.5], top: '#b58a5c' });
   kit.add(box(), TIMBER, { at: [0, 0.48, 0], scale: [2.8, 0.95, 1.3] });
   for (const x of [-1.4, 1.4]) for (const z of [-0.65, 0.65]) kit.add(rod(0.06, 0.06, 2.8, 7), TIMBER, { at: [x, 1.4, z] });
-  const cloth = [['#7a4f9a', '#f2c14e'], ['#4c8fa8', '#f3ead2'], ['#4f8a4a', '#f3ead2'], ['#c4503a', '#f3ead2']][seed];
+  const cloth = [['#7a4f9a', '#f2c14e'], ['#4c8fa8', '#f3ead2'], ['#4f8a4a', '#f3ead2'], ['#c4503a', '#f3ead2'], ['#2f8a8a', '#f7d9e4'], ['#2c3f7a', '#f2c14e']][seed];
   for (let i = 0; i < 8; i++) {
     const x = -1.58 + (i + 0.5) * 0.395;
     kit.add(box(), cloth[i % 2], { at: [x, 2.85, 0], rot: [-0.16, 0, 0], scale: [0.395, 0.05, 1.9] });
@@ -266,10 +266,29 @@ function stall({ seed }) {
   }
   if (!seed) {
     // The shop: hats to try on
-    ['tophat', 'flowers', 'crown', 'cowboy', 'party'].forEach((name, i) => {
+    ['wizard', 'flowers', 'crown', 'cowboy', 'pumpkin'].forEach((name, i) => {
       const x = -1.15 + i * 0.575;
       kit.add(rod(0.03, 0.03, 0.4, 6), TIMBER, { at: [x, 1.2, 0] }).add(ball(12, 8), '#e6cfa8', { at: [x, 1.42, 0], scale: [0.13, 0.12, 0.13] });
       kit.include(hatKit(name), { at: [x, 1.48, 0], scale: 0.145 });
+    });
+    return kit;
+  }
+  if (seed === 4) {
+    // Glasses on little stands, and scarves over a rail
+    for (let i = 0; i < 4; i++) {
+      const x = -1.1 + i * 0.5, color = ['#e8b440', '#23222b', '#f05a8a', '#3f9ae0'][i];
+      kit.add(rod(0.025, 0.05, 0.28, 6), TIMBER, { at: [x, 1.16, 0.2] });
+      for (const s of [-1, 1]) kit.add(ring(0.09, 0.022), color, { at: [x + s * 0.11, 1.34, 0.24], finish: 'gloss' });
+    }
+    kit.add(rod(0.03, 0.03, 0.75, 6), TIMBER, { at: [0.72, 1.4, 0] }).add(rod(0.025, 0.025, 1.1, 6), TIMBER, { at: [0.85, 1.75, 0], rot: [0, 0, Math.PI / 2] });
+    ['#c43c4a', '#f2c14e', '#4f8a4a', '#7a4f9a'].forEach((color, i) => kit.add(leaf, color, { at: [0.45 + i * 0.27, 1.8, 0.05], scale: [0.26, 0.66, 0.3], top: '#f3ead2', finish: 'cloth' }));
+    return kit;
+  }
+  if (seed === 5) {
+    // Jars full of light, one for each kind of trail
+    ['#ffd23c', '#ff5a8a', '#5ac8ff', '#8ae05a', '#c08aff', '#ff8a2c', '#ffffff'].forEach((color, i) => {
+      const x = -1.2 + i * 0.4, z = i % 2 ? 0.28 : -0.18;
+      kit.add(ball(12, 8), color, { at: [x, 1.2, z], scale: [0.13, 0.15, 0.13], finish: 'glow' }).add(rod(0.08, 0.1, 0.1, 10), '#8a6444', { at: [x, 1.37, z] }).add(ring(0.13, 0.02), '#e8b440', { at: [x, 1.1, z], rot: [Math.PI / 2, 0, 0], finish: 'metal' });
     });
     return kit;
   }

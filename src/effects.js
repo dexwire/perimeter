@@ -271,7 +271,22 @@ export function createEffects(scene, land) {
   const leaves = bits(new THREE.CircleGeometry(1, 5).scale(0.55, 1, 1), 100);
   const heart = new THREE.Shape().moveTo(0, -1).bezierCurveTo(-1.7, 0.2, -0.9, 1.4, 0, 0.5).bezierCurveTo(0.9, 1.4, 1.7, 0.2, 0, -1);
   const hearts = bits(new THREE.ShapeGeometry(heart, 5), 100);
+  const flower = new THREE.Shape();
+  for (let i = 0; i <= 40; i++) {
+    const a = (i / 40) * Math.PI * 2, r = 0.62 + 0.38 * Math.cos(a * 5);
+    flower[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r);
+  }
+  const daisies = bits(new THREE.ShapeGeometry(flower), 100);
+  const note = new THREE.Shape().moveTo(0.1, 1).lineTo(0.25, 1).lineTo(0.85, 0.45).lineTo(0.75, 0.3).lineTo(0.25, 0.6).lineTo(0.25, -0.6).bezierCurveTo(0.25, -1.1, -0.7, -1.15, -0.7, -0.65).bezierCurveTo(-0.7, -0.2, -0.1, -0.2, 0.1, -0.35).lineTo(0.1, 1);
+  const notes = bits(new THREE.ShapeGeometry(note, 6), 100);
+  const bolt = new THREE.Shape([[0.2, 1], [-0.5, -0.1], [-0.05, -0.1], [-0.25, -1], [0.5, 0.2], [0.08, 0.2]].map(([x, y]) => new THREE.Vector2(x, y)));
+  const bolts = bits(new THREE.ShapeGeometry(bolt), 100);
   const TRAILS = {
+    daisies: { pool: daisies, size: 0.11, life: 1.4, gravity: 0.8, up: 0.8, colors: ['#ffffff', '#fff0a0', '#ffb0cc', '#c8b0ff'] },
+    snow: { pool: dust, size: 0.06, life: 1.5, gravity: 0.5, up: 0.5, colors: ['#ffffff', '#d8f0ff', '#b8e0ff'] },
+    notes: { pool: notes, size: 0.14, life: 1.2, gravity: -0.8, up: 0.5, colors: ['#5ac8ff', '#ff7ac0', '#ffe05c', '#8ae07a'] },
+    flames: { pool: sparks, size: 0.11, life: 0.6, gravity: -2.4, up: 0.8, colors: ['#ff5a1c', '#ffb02c', '#ffe27a'] },
+    bolts: { pool: bolts, size: 0.15, life: 0.5, gravity: 0, up: 0.2, colors: ['#ffe83c', '#ffffff', '#a8c8ff'] },
     leaves: { pool: leaves, size: 0.11, life: 1.3, gravity: 1.1, up: 0.9, colors: ['#d8702a', '#e8a83c', '#b8452a', '#8a9a3c'] },
     stars: { pool: sparks, size: 0.075, life: 0.9, gravity: -0.4, up: 0.3, colors: ['#ffd76b', '#fff3cf', '#ffb93c'] },
     hearts: { pool: hearts, size: 0.095, life: 1.1, gravity: -0.7, up: 0.4, colors: ['#ff6b8f', '#ff9ab4', '#e83a62'] },
@@ -474,6 +489,9 @@ export function createEffects(scene, land) {
     update(dt) {
       leaves.update(dt);
       hearts.update(dt);
+      daisies.update(dt);
+      notes.update(dt);
+      bolts.update(dt);
       pictures.update(dt);
       flashes.update(dt);
       chips.update(dt);

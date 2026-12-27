@@ -4,7 +4,7 @@ import { KINDS } from './caves.js';
 import { noise, smooth } from './noise.js';
 
 /** Colours of the crystals, by the seed of a cluster: deep, bright. */
-export const CRYSTAL_COLORS = [['#4a1fb8', '#a878ff'], ['#0f6fb0', '#5cd0f4'], ['#a81f84', '#ff7ad0'], ['#2444c8', '#7c9cff'], ['#0f8a70', '#5cecc0']];
+export const CRYSTAL_COLORS = [['#4a1fb8', '#a878ff'], ['#0f6fb0', '#5cd0f4'], ['#a81f84', '#ff7ad0'], ['#2444c8', '#7c9cff'], ['#0f8a70', '#5cecc0'], ['#c22a0c', '#ffb03c']];
 
 /** Everything in the caves that shines: { x, y, z, color, reach, power }. */
 export function caveLights(land) {
@@ -24,6 +24,7 @@ export function caveLights(land) {
     else if (p.kind === 'bouncecap') lights.push({ x: p.x, y: p.y + 0.9, z: p.z, color: new THREE.Color('#ffc070'), reach: 3.4, power: 0.6 });
     else if (p.kind === 'burrow') lights.push({ x: p.x - Math.sin(p.yaw) * 2, y: p.y + 1, z: p.z - Math.cos(p.yaw) * 2, color: new THREE.Color('#ffb85c'), reach: 3.4, power: 0.8 });
   }
+  for (const l of land.caves.lakes) lights.push({ x: l.x, y: l.y + 0.9, z: l.z, color: new THREE.Color('#ff5a14'), reach: l.r + 8, power: l.fall ? 2 : 1.6 });
   for (const l of lights) if (l.color.b < 0.12) l.color.lerp(new THREE.Color('#ffffff'), 0.16); // firelight, not red light
   return lights;
 }
@@ -31,6 +32,7 @@ export function caveLights(land) {
 const ROCK = {
   tunnel: [new THREE.Color('#5a5058'), new THREE.Color('#7d7078')], crystal: [new THREE.Color('#453e66'), new THREE.Color('#6d6496')],
   colony: [new THREE.Color('#6a5646'), new THREE.Color('#9c866c')], icecave: [new THREE.Color('#4a86b0'), new THREE.Color('#b8def0')], shrooms: [new THREE.Color('#3f4a4a'), new THREE.Color('#6a7a5c')],
+  magma: [new THREE.Color('#3a2c2c'), new THREE.Color('#6a4a42')], oak: new THREE.Color('#6a4a30'),
   desert: new THREE.Color('#c4965c'), forest: new THREE.Color('#5a6a3c'), snow: new THREE.Color('#c8d8ea'), volcano: new THREE.Color('#3f2c28'), kobold: new THREE.Color('#a87e50'), dust: new THREE.Color('#8a7466'),
 };
 const CELL = 0.7;
@@ -167,7 +169,7 @@ export function createCaveRock(land, lights, map, survey) {
       d.r += l.color.r * k; d.g += l.color.g * k; d.b += l.color.b * k;
     }
     for (const m of caves.mouths) { // daylight
-      const k = smooth(13, 0, Math.hypot(x - m.x, z - m.z)) ** 2 * 0.16;
+      const k = smooth(13, 0, Math.hypot(x - m.x, z - m.z)) ** 2 * (m.look === 'oak' ? 0 : 0.16); // hardly any gets below the oak
       d.r += k; d.g += k; d.b += k * 1.05;
     }
     d.toArray(shine, i);

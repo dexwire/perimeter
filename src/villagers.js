@@ -37,7 +37,7 @@ const PEOPLE = [
   // Muddletop's magic bubble goes off with a bang
   { say: '🧙 🔮 💥 🤩', folk: GOBLIN, cloth: '#3f9a8a', hair: '#7a4a9a', skin: '#b4d69a', size: 0.52, wears: { hat: 'party' } },
   // The tailor sells things to wear
-  { say: '🎩 👑 🧣 💰', folk: GOBLIN, cloth: '#7a4f9a', hair: '#2f2a3a', size: 0.84, wears: { hat: 'tophat' } },
+  { say: '🎩 👑 🤠 💰', folk: GOBLIN, cloth: '#7a4f9a', hair: '#2f2a3a', size: 0.84, wears: { hat: 'tophat' } },
   // Kobolds: monsters of crystal live next door
   { say: '👉 💎 🗿 😱', folk: KOBOLD, cloth: '#e0a03a', leather: '#5a4a6a', skin: '#e08a4a', holds: 'cane', size: 0.88 },
   // The smith makes swords by the fire
@@ -89,6 +89,9 @@ const PEOPLE = [
   { say: '🍄 ⬆️ 😆 ❤️', folk: KOBOLD, cloth: '#c4465a', skin: '#c8a04a', size: 0.54 },
   // Hush, the king is thinking
   { say: '🤫 👑 💭 ❤️', folk: OWL, cloth: '#a82f38', hair: '#c89452', feathers: BARN, size: 0.78, wears: { neck: 'scarf' } },
+  // The other two sellers: things for the face and neck, and trails to leave behind
+  { say: '👓 🧣 🎀 💰', folk: GNOME, cloth: '#3f7a8a', hair: '#8a4a2c', size: 0.8, wears: { face: 'starglasses', neck: 'medal' } },
+  { say: '✨ 🌈 👣 💰', folk: OWL, cloth: '#e07a3c', hair: '#e4e0d8', feathers: STORM, size: 0.84, wears: { hat: 'wizard' } },
 ];
 
 function item(name) {

@@ -29,6 +29,9 @@ const PEOPLE = [
   { x: -15.5, z: -11.5, folk: 'owl', roam: 3 },
   { x: 8.5, z: 17, folk: 'kobold', roam: 5 },
   { x: -4.8, z: -21.6, yaw: Math.PI, folk: 'owl', stays: true }, // at court
+  // The other two sellers. The first one has a stall with hats, see SHOPKEEPER in land.js. shop: which kinds of items
+  { x: -10.3, z: 8.9, yaw: -2.2, folk: 'gnome', stays: true, shop: ['face', 'neck'] },
+  { x: 12.7, z: 14.3, yaw: 2.4, folk: 'owl', stays: true, shop: ['trail'] },
 ];
 
 /** Puts the mirror into the hall. Comes after everything else, so that nothing else in the valley moves. */
@@ -101,8 +104,8 @@ export function layTown(put, colliders) {
     return house;
   });
 
-  // The market. The first stall is the shop.
-  for (const [sx, sz, yaw, seed] of [[-8.5, -8, 0.8, 0], [8.5, -9.5, -0.7, 1], [15.5, 7, -2.1, 2], [-16.5, 3.5, 1.7, 3]]) put({ kind: 'stall', x: sx, z: sz, yaw, seed }, { w: 3, d: 1.5, yaw, tall: 1.05 });
+  // The market. The first three stalls are shops: hats, things for the face and neck, and trails.
+  for (const [sx, sz, yaw, seed] of [[-8.5, -8, 0.8, 0], [-12.5, 9, 2.19, 4], [13, 16.5, -2.47, 5], [8.5, -9.5, -0.7, 1], [15.5, 7, -2.1, 2], [-16.5, 3.5, 1.7, 3]]) put({ kind: 'stall', x: sx, z: sz, yaw, seed }, { w: 3, d: 1.5, yaw, tall: 1.05 });
   for (const [bx, bz, s] of [[13.2, 9.8, 1], [14, 10.8, 0.8], [-17.8, 6.2, 0.9], [-11.5, -10.4, 0.9], [20.6, -9.6, 1], [21.5, -8.9, 0.75], [-28.6, 9, 0.9]]) put({ kind: 'barrel', x: bx, z: bz, scale: s }, { r: 0.45 * s, tall: s });
   for (const [lx, lz] of [[-6, 6], [6, 6], [-6, -4.5], [4.5, -9], [-19, 8], [19.5, 2], [-4.4, 21], [4.4, 21], [-20, -14], [16, -19]]) put({ kind: 'lantern', x: lx, z: lz, yaw: 0 }, { r: 0.18 });
   for (const s of [-1, 1]) for (const bz of [-12.5, -16.5]) put({ kind: 'banner', x: s * 4.2, z: bz, yaw: 0, seed: bz < -15 ? 1 : 0 }, { r: 0.18 });

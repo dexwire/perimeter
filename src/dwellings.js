@@ -2,6 +2,7 @@
 // Like props.js, each builder returns a Kit.
 import * as THREE from '../vendor/three.module.js';
 import { Kit, ball, boulder, box, cone, lathe, limb, plume, ring, rod } from './kit.js';
+import { TRUNK_DOOR } from './caves.js';
 import { OAK_FORT } from './land.js';
 import { mix, noise, random } from './noise.js';
 import { CRYSTAL_COLORS } from './underground.js';
@@ -300,12 +301,50 @@ function oakfort() {
     if (p.y < 4 && noise(p.x * 0.9 + 20, p.y * 0.8 + 20, p.z * 0.9 + 20) > 0.55) c.lerp(MOSS, 0.6);
   };
   const T = OAK_FORT.trunk;
-  kit.add(limb([[0, -0.8, 0], [0, 1.4, 0], [0.1, 5, 0], [0, 9.5, 0.1], [0.1, 14, 0]], [T * 1.25, T * 0.98, T * 0.9, T * 0.84, T * 0.5], 30), BARK, { top: BARK_LIGHT, paint: bark });
+  const trunk = limb([[0, -0.8, 0], [0, 1.4, 0], [0.1, 5, 0], [0, 9.5, 0.1], [0.1, 14, 0]], [T * 1.25, T * 0.98, T * 0.9, T * 0.84, T * 0.5], 60);
+  // It is hollow: an opening in the front, and no floor, so that the tunnel can lead down.
+  const { angle, r: wide } = TRUNK_DOOR, ax = Math.cos(angle), az = Math.sin(angle), corners = trunk.attributes.position;
+  const open = (i) => {
+    const x = corners.getX(i), y = corners.getY(i), z = corners.getZ(i);
+    return y < -0.79 ? 1 : x * ax + z * az > 0 && Math.hypot((x * az - z * ax) / (wide + 0.15), Math.max(0, y - 1.4) / 1.75) < 1 ? 2 : 0;
+  };
+  const kept = [], index = trunk.index.array;
+  for (let i = 0; i < index.length; i += 3) {
+    const three = [index[i], index[i + 1], index[i + 2]], gone = three.map(open);
+    if (!gone.includes(2) && !gone.every((g) => g === 1)) kept.push(...three);
+  }
+  trunk.setIndex(kept);
+  kit.add(trunk, BARK, { top: BARK_LIGHT, paint: bark });
   for (let i = 0; i < 10; i++) {
     const a = i * 0.63 + rand() * 0.2;
-    if (Math.abs(((a + Math.PI / 2) % (Math.PI * 2))) < 0.35 || Math.abs(a - Math.PI * 1.5) < 0.42) continue; // not in front of the door
+    if (Math.abs(((a + Math.PI / 2) % (Math.PI * 2))) < 0.35 || Math.abs(a - Math.PI * 1.5) < 0.42 || Math.cos(a - angle) > 0.62) continue; // not in front of the doors
     const r = T + 1.6 + rand() * 0.9;
-    kit.add(limb([round(T * 0.6, a, 1.6), round(T * 1.12, a, 0.5), round(r, a + 0.12, -0.3)], [0.8, 0.5, 0.12], 10), BARK, { paint: bark });
+    kit.add(limb([round(T, a, 1.4), round(T * 1.12, a, 0.5), round(r, a + 0.12, -0.3)], [0.8, 0.5, 0.12], 10), BARK, { paint: bark });
+  }
+  // Two thick roots grow up and over the opening of the tunnel, with glowing mushrooms on them
+  const door = (out, side, y) => [ax * out - az * side, y, az * out + ax * side];
+  for (const s of [-1, 1]) {
+    kit.add(limb([door(3.7, s * 2.5, -0.4), door(3, s * (wide + 0.45), 0.9), door(2.75, s * (wide + 0.1), 2.3), door(2.6, s * 0.7, 3.25), door(2.45, -s * 0.5, 3.5)], [0.42, 0.5, 0.42, 0.4, 0.3], 12), BARK, { top: BARK_LIGHT, paint: bark });
+    kit.add(limb([door(2.7, s * (wide + 0.35), -0.4), door(2.35, s * (wide + 0.3), 1.6), door(2.3, s * (wide - 0.3), 2.9), door(2.3, 0, 3.4)], [0.6, 0.5, 0.45, 0.5], 12), BARK, { paint: bark });
+  }
+  // Bare wood from the bark to the walls of the tunnel
+  const inner = new THREE.BufferGeometry(), points = [], faces = [], ribs = 24, rows = 4;
+  for (let j = 0; j <= rows; j++) for (let i = 0; i <= ribs; i++) {
+    const t = j / rows, turn = Math.PI * (i / ribs), half = mix(wide + 0.4, wide - 0.25, Math.min(1, t * 2)), rough = 1 + 0.03 * Math.sin(i * 2.3 + j);
+    const up = Math.sin(turn);
+    points.push(...door(mix(3, 0.9, t), Math.cos(turn) * half * (up < 0.5 ? 1 : rough), i === 0 || i === ribs ? -1 : 1.2 + up * mix(1.8, 1.45, Math.min(1, t * 2)) * rough));
+    if (i && j) {
+      const k = j * (ribs + 1) + i;
+      faces.push(k, k - ribs - 2, k - 1, k, k - ribs - 1, k - ribs - 2);
+    }
+  }
+  inner.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+  inner.setIndex(faces);
+  inner.computeVertexNormals();
+  kit.add(inner, '#4a3424', { paint: (p, n, c) => c.multiplyScalar(0.75 + 0.35 * noise(p.x * 5, p.y * 0.7, p.z * 5)) });
+  for (const [out, side, y, s] of [[3.5, 2.3, 0.4, 0.8], [3.4, -2.35, 0.5, 1], [3.1, 1.9, 2.1, 0.6], [2.95, -1.6, 2.9, 0.7], [3.05, 0.4, 3.75, 0.6]]) {
+    const [x, , z] = door(out, side, 0);
+    kit.add(rod(0.07 * s, 0.1 * s, 0.6 * s, 8), '#eadfc8', { at: [x, y + 0.25 * s, z] }).add(new THREE.SphereGeometry(1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), '#2fae8a', { at: [x, y + 0.5 * s, z], scale: [0.42 * s, 0.3 * s, 0.42 * s], top: '#b8ffe0', finish: 'crystal' });
   }
   // The front door at the foot of the tree, and windows all the way up
   porthole(kit, [0, 1.15, -T * 1.03], 0, 1, { door: true, color: '#8a4632' });

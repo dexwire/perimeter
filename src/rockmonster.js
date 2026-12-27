@@ -12,6 +12,7 @@ const LOOKS = {
   crystal: { stones: ['#6a5f92', '#77699c', '#5d5888'], cover: '#7a68b8', from: 0.7, glow: '#d06aff', core: '#ffe8ff', crystal: ['#5a24c8', '#c090ff'], size: 1.1 },
   desert: { stones: ['#b5834f', '#c4915c', '#a5723f'], cover: '#ecd29a', from: 0.55, glow: '#ffd23c', core: '#fffbe0', crystal: ['#b5522c', '#ffb878'], size: 1.08 },
   shrooms: { stones: ['#5f6f6a', '#6a6478', '#566a72'], cover: '#4fae9a', from: 0.6, glow: '#5cf0c0', core: '#eafff6', crystal: ['#a83a7a', '#ff9ad0'], size: 1.03 },
+  magma: { stones: ['#2c2628', '#382c2a', '#241f24'], cover: '#7a2c14', from: 0.75, glow: '#ffa01c', core: '#fff6c0', crystal: ['#e0480c', '#ffe05c'], size: 1.18 },
   icecave: { stones: ['#5f86b4', '#6f98c4', '#5478a8'], cover: '#d8f2ff', from: 0.45, glow: '#7af0ff', core: '#f4ffff', crystal: ['#2f7ad0', '#c8f4ff'], size: 1.1 },
 };
 

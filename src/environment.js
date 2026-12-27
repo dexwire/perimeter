@@ -26,6 +26,7 @@ const MOODS = {
   crystal: { fog: '#33276a', near: 10, far: 68, top: '#2a2050', middle: '#33276a', low: '#4a3a90', sun: '#b8b4ff', power: 1.3, fill: 0.75, shine: 0.45 },
   colony: { fog: '#4a2c1c', near: 8, far: 60, top: '#4a2c1c', middle: '#4a2c1c', low: '#6a4028', sun: '#ffcf94', power: 1.5, fill: 0.7, shine: 0.35 },
   icecave: { fog: '#4f8cb8', near: 10, far: 72, top: '#2f6a9a', middle: '#4f8cb8', low: '#9cd4f0', sun: '#d8f0ff', power: 1.5, fill: 0.85, shine: 0.6 },
+  magma: { fog: '#5c2416', near: 8, far: 66, top: '#3a1610', middle: '#5c2416', low: '#a0482c', sun: '#ffb084', power: 1.2, fill: 0.7, shine: 0.35 },
   shrooms: { fog: '#1f4a50', near: 8, far: 64, top: '#1a3a48', middle: '#1f4a50', low: '#3a7a70', sun: '#a8ffdc', power: 1.1, fill: 0.7, shine: 0.4 },
 };
 const ALOFT = { shine: 0.6 }; // how much light comes from the sky itself, unless a mood says otherwise
@@ -151,6 +152,7 @@ function createGround(land, { colors, n, half }, map) {
   // Squares that hang in front of an opening are left out. Its frame hides the edges.
   const isOpening = (x, z) => {
     const corners = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([a, b]) => land.caves.sample(x + a, z + b));
+    if (Math.hypot(x + 0.5 - PLACES.treehouse.x, z + 0.5 - PLACES.treehouse.z) < 2.3) return true; // the trunk of the oak is hollow
     return corners.some((c) => c.d < 0.8) && corners.some((c) => c.roofed) && corners.some((c) => c.inside <= 0);
   };
   const PATCH = 32;
@@ -426,7 +428,8 @@ function createPlants(land, { cover, n, half }, wind) {
 
 // ---------------------------------------------------------------- Lava, ice, smoke, weather
 
-function createLava({ pools, stream, streamWidth }, time) {
+/** falls: { x, y, z, top } where lava pours down from a ceiling. */
+function createLava({ pools, stream = [], streamWidth, falls = [] }, time) {
   const positions = [], index = [];
   for (const p of pools) {
     const start = positions.length / 3;
@@ -448,6 +451,17 @@ function createLava({ pools, stream, streamWidth }, time) {
       index.push(k - 2, k - 1, k, k - 1, k + 1, k);
     }
   });
+  for (const { x, y, z, top } of falls) {
+    const first = positions.length / 3, rows = 7, sides = 14;
+    for (let j = 0; j <= rows; j++) for (let i = 0; i <= sides; i++) {
+      const a = (i / sides) * Math.PI * 2, t = j / rows, r = (0.55 + 0.75 * (1 - t) ** 4 + 0.5 * t ** 3) * (1 + 0.16 * Math.sin(a * 3 + 1));
+      positions.push(x + Math.cos(a) * r, mix(y - 0.05, top + 0.8, t), z + Math.sin(a) * r);
+      if (i && j) {
+        const k = first + j * (sides + 1) + i;
+        index.push(k, k - 1, k - sides - 2, k, k - sides - 2, k - sides - 1);
+      }
+    }
+  }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   g.setIndex(index);
@@ -623,6 +637,8 @@ export function createEnvironment(renderer, land) {
   const lights = caveLights(land);
   const caves = new THREE.Group();
   caves.add(createCaveRock(land, lights, grain, survey), thingsBelow.group);
+  const { lakes } = land.caves;
+  caves.add(createLava({ pools: lakes.map((l) => ({ ...l, r: l.r - 0.7 })), falls: lakes.filter((l) => l.fall).map((l) => ({ ...l, top: land.caves.sample(l.x, l.z).ceil })) }, time));
   scene.add(hills, caves, weather.points);
   // The two closest fires or crystals light up the hero.
   const lamps = [0, 1].map(() => new THREE.PointLight('#ffffff', 0, 12, 1.6));

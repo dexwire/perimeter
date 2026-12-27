@@ -77,13 +77,13 @@ test('things to gather lie in their own biome, apart from each other, and the ar
   const world = createWorld(land);
   for (let round = 0; round < 40; round++) {
     const quests = createQuests();
-    const hero = createFighter('player', land.spawns[0], 0);
     for (const quest of quests.filter((q) => q.thing)) {
+      const hero = createFighter('player', land.spawns[0], 0);
       talkTo(quest);
       assert.deepEqual(gather(quests, [hero], land), []);
       assert.equal(quest.items.length, quest.need);
       for (const { x, y, z } of quest.items) {
-        const below = ['crystal', 'icecave', 'shrooms'].includes(quest.biome);
+        const below = ['crystal', 'icecave', 'shrooms', 'magma'].includes(quest.biome);
         assert.equal(land.under(x, y, z), below);
         assert.equal(placeAt(x, z, below ? land.caves : null), quest.biome === 'meadow' ? 'hills' : quest.biome);
         assert.ok(!land.solid(x, y + 0.7, z, 0.5) && !land.lava(x, y, z));
@@ -108,15 +108,27 @@ test('goblins, kobolds, gnomes and owls all have quests, and owls only want thin
   const count = {};
   for (const { giver, thing } of createQuests()) if (villagers[giver].folk === 'owl') assert.ok(thing);
   for (const { giver } of createQuests()) count[villagers[giver].folk] = (count[villagers[giver].folk] ?? 0) + 1;
-  assert.deepEqual(count, { goblin: 5, kobold: 4, gnome: 5, owl: 4 });
+  assert.deepEqual(count, { goblin: 7, kobold: 7, gnome: 6, owl: 6 });
 });
 
-test('the shopkeeper stays at the stall', () => {
+test('three sellers stay at stalls of their own in the town, and between them they have everything', () => {
   const world = createWorld(createLand());
-  const keeper = world.fighters.find((f) => f.spawn.shop);
-  const { x, z } = keeper;
+  const sellers = world.fighters.filter((f) => f.spawn.shop), from = sellers.map(({ x, z }) => ({ x, z }));
+  assert.equal(sellers.length, 3);
+  assert.deepEqual(sellers.flatMap((f) => f.spawn.shop).sort(), [...new Set(ITEMS.map((i) => i.slot))].sort());
+  for (const { spawn } of sellers) assert.ok(ITEMS.filter((i) => spawn.shop.includes(i.slot)).length >= 9);
+  assert.equal(new Set(ITEMS.map((i) => i.id)).size, ITEMS.length);
   for (let i = 0; i < 1200; i++) step(world, new Map(), 1 / 60);
-  assert.ok(Math.hypot(keeper.x - x, keeper.z - z) < 1);
+  sellers.forEach((f, i) => {
+    assert.ok(Math.hypot(f.x - from[i].x, f.z - from[i].z) < 1 && Math.hypot(f.x, f.z) < WALL.r);
+    sellers.forEach((g, j) => assert.ok(i === j || Math.hypot(f.x - g.x, f.z - g.z) > 8));
+  });
+});
+
+test('there are as many quests for each new part of the valley as for the old ones', () => {
+  const count = {};
+  for (const { biome } of createQuests()) count[biome] = (count[biome] ?? 0) + 1;
+  for (const biome of ['forest', 'snow', 'volcano', 'desert', 'shrooms', 'icecave', 'magma', 'meadow']) assert.equal(count[biome], 3, biome);
 });
 
 test('things cost gold once, and can be put on and taken off', () => {
@@ -175,17 +187,17 @@ test('one talk is enough: the arrow leads to every last thing, and never up the 
     const alone = { fighters: [f], events: [], shots: [], balloon: null, land };
     talkTo(quest);
     f.quest = quest;
-    let before = null, aside = 0;
+    let before = null, aside = 0, turn = 1.2;
     for (let t = 0; t < 240 * 60 && quest.state === 'active'; t++) {
       gather(quests, [f], land, random);
       const goal = goalOf(quests, f, world.fighters, land);
       f.hearts = 3;
       // Someone who follows the arrow, and goes round whatever stops them
       if (t % 60 === 0) {
-        if (before && Math.hypot(before.x - f.x, before.z - f.z) < 1.5) aside = 45;
+        if (before && Math.hypot(before.x - f.x, before.z - f.z) < 1.5) { aside = 55; turn = -turn; }
         before = { x: f.x, z: f.z };
       }
-      f.yaw = Math.atan2(f.x - goal.via.x, f.z - goal.via.z) + (aside-- > 0 ? 1.2 : 0);
+      f.yaw = Math.atan2(f.x - goal.via.x, f.z - goal.via.z) + (aside-- > 0 ? turn : 0);
       assert.ok(Math.hypot(f.x - WHIRL.x, f.z - WHIRL.z) > WHIRL.r || f.y > 20, 'blown away');
       step(alone, new Map([[f, { x: 0, y: -1 }]]), 1 / 60);
     }

@@ -164,3 +164,36 @@ test('the flat mushrooms below the forest throw heroes up, and down they come ag
     assert.ok(top > cap.y + 2.5 && land.under(p.x, p.y, p.z));
   }
 });
+
+test('the opening in the trunk of the oak leads down into the mushroom cavern, and out again', () => {
+  const door = caves.mouths.findIndex((m) => m.look === 'oak'), mouth = caves.mouths[door];
+  assert.ok(Math.hypot(mouth.x - PLACES.treehouse.x, mouth.z - PLACES.treehouse.z) < OAK_FORT.trunk);
+  const road = caves.roads.find((r) => r.from === door).points;
+  const hall = caves.rooms.find((r) => r.name === 'shrooms');
+  const start = { x: mouth.x - mouth.dx * 9.5, z: mouth.z - mouth.dz * 9.5 };
+  const there = walk(hero(start.x, start.z), along([...road, road.at(-1)]));
+  assert.ok(there.at(-1).under && Math.hypot(there.at(-1).x - hall.x, there.at(-1).z - hall.z) < hall.r);
+  const last = road.at(-1);
+  assert.ok(!walk(hero(last.x, last.z, land.height(last.x, last.z, true)), along([...road].reverse().concat(start))).at(-1).under);
+});
+
+test('lava below the volcano burns, but not on the hills above it, and nobody is sent through it', () => {
+  assert.ok(caves.lakes.length >= 4);
+  for (const { x, y, z } of caves.lakes) {
+    assert.ok(land.lava(x, y, z));
+    assert.equal(land.lava(x, land.height(x, z), z), null);
+  }
+  const hall = caves.rooms.find((r) => r.name === 'magma');
+  for (let a = 0; a < 6.2; a += 0.7) {
+    const goal = { x: hall.x + Math.cos(a) * 18, y: 0, z: hall.z + Math.sin(a) * 18 };
+    const from = { x: hall.x - Math.cos(a) * 18, z: hall.z - Math.sin(a) * 18 };
+    if (land.lava(goal.x, 0, goal.z) || land.lava(from.x, 0, from.z)) continue;
+    const p = hero(from.x, from.z, land.height(from.x, from.z, true));
+    for (let t = 0; t < 60 * 25 && Math.hypot(p.x - goal.x, p.z - goal.z) > 2.5; t++) {
+      const via = caves.next(p, goal);
+      p.yaw = Math.atan2(p.x - via.x, p.z - via.z) + (t % 240 > 190 ? 1.2 : 0);
+      step({ fighters: [p], events: [], shots: [], balloon: null, land }, new Map([[p, forwards]]), 1 / 60);
+    }
+    assert.ok(p.hearts > 0 && Math.hypot(p.x - goal.x, p.z - goal.z) < 2.6, `across at ${a.toFixed(1)}`);
+  }
+});

@@ -36,10 +36,12 @@ The menu offers both. **Adventure** is chosen at first, until someone has finish
 | 1 | Muddletop | The hills with the goblin village, where a calm rock monster is there to practise on, and the forest with the mushroom caverns below it |
 | 2 | Rang | The castle town, and the snow with the ice caverns below it |
 | 3 | Blinx | The desert, and the kobold colony and the crystals below it |
-| 4 | Sledge | The volcano |
+| 4 | Sledge | The volcano with the fire caverns below it |
 | 5 | Any | The way up to the owls' island. Getting there ends the adventure |
 
-Six short films tell the story: the opening, one at the start of each hero's chapter, and the ending. The heroes in them are the real ones, in the real valley, and they speak in emoji. To skip a film, **hold** the bottom button (or the skip button on the screen) for about a second until the bar is full. A tap does nothing. The scripts are in `src/scenes.js`.
+The combat quest of each chapter is in one of its new places: the mushroom caverns, the ice caverns, the desert and the fire caverns.
+
+Six short films tell the story: the opening, one at the start of each hero's chapter, and the ending. Each chapter's film ends with a look at the place that opens. The heroes in them are the real ones, in the real valley, and they speak in emoji. To skip a film, **hold** the bottom button (or the skip button on the screen) for about a second until the bar is full. A tap does nothing. The scripts are in `src/scenes.js`.
 
 Walls of light stand around the closed sections, and the round map shows them dark. The adventure is saved on the device after every quest. **Free play** has every hero, place and quest from the start.
 
@@ -49,13 +51,14 @@ The valley is a round of 400 metres. The town lies in the middle, and five biome
 
 - **Kingshearth**, the castle town in the middle: a round wall with five gates and a walk on top, a market, houses, and a castle whose hall is open to everyone. Goblins, kobolds, gnomes and owls live here together. The king sits on the throne. They all stop and talk to heroes who come close, in emoji only. Rock monsters can't get in.
 - **The Old Oakwood**, to the west: big oaks to walk under, and old ruins to climb. The gnomes live in **Acorn Keep**, a giant oak with two floors around it. The stairs start on the path side. It is safe there too.
-- **The Glowcap Caverns**, below the forest: mushrooms as big as trees, all aglow, with monsters between them. The flat caps throw heroes into the air. Two openings lead down.
+- **The Glowcap Caverns**, below the forest: mushrooms as big as trees, all aglow, with monsters between them. The flat caps throw heroes into the air. Two openings lead down, and so does the hollow trunk of Acorn Keep: walk in between the glowing roots.
 - **Frostpeak**, to the north: a snowy mountain with a frozen lake.
 - **The Frozen Halls**, below Frostpeak: two caverns with pillars of ice from the floor to the ceiling. There are two openings, and a long tunnel to the Crystal Hollow.
 - **The Sunscorch Desert**, to the east: dunes, tables of red rock, an oasis, and a pyramid to climb step by step.
 - **The Crystal Hollow**, below the desert: a cavern full of glowing crystals, with monsters of its own.
 - **Emberden**, the kobold colony in the cavern next door, a safe place with a campfire. It has two small tunnels of its own to the desert, a passage to the crystals, and one to the diggings, where the kobolds keep their treasure.
 - **Cinder Mountain**, to the south, between the desert and the hills: a volcano. Lava throws heroes back out and costs a heart.
+- **The Molten Deep**, below the crater: a big cavern with lakes of lava, some with more pouring down from the ceiling, and a small one next door. Three openings lead in, from the town side, the far side and the desert side.
 - **The Tumbledown Hills**, to the southwest: round green hills, with **Grubble Green**, the goblin village, between them. Rock monsters can't get in there either.
 - **Moonfeather Isle**, a floating island high over the hills, where the owls live. There are two ways up: walk into the **whirlwind** in the open field below it, or climb into the **balloon** in the goblin village with the left button. The balloon waits a moment so that others can climb in, holds all four, and comes back when someone waits at its landing place. To get down, jump off the edge (falling does not hurt) or take the balloon.
 
@@ -67,16 +70,19 @@ A hero who runs out of hearts wakes up at the closest campfire.
 
 ## Quests, gold and the shop
 
-Eighteen villagers have a ❗ over their head. Walk up and press the left button to take their quest. There are two kinds: beat 1 to 3 rock monsters in one place, or gather 2 to 4 things that lie around there, by walking into them.
+Twenty-six villagers have a ❗ over their head. Walk up and press the left button to take their quest. There are two kinds: beat 1 to 3 rock monsters in one place, or gather 2 to 4 things that lie around there, by walking into them.
 
 | Who | Quest | Gold for each |
 | --- | --- | --- |
 | The king, in the castle | Monsters in the desert | 17 |
 | The people of the town | Monsters in the ice caverns and the mushroom caverns | 19, 13 |
-| | Flowers from the desert 🌺 | 8 |
-| | Fish from the ice caverns 🐟 | 10 |
-| | Snails from the mushroom caverns 🐌 | 8 |
+| | Monsters in the fire caverns | 27 |
+| | Flowers 🌺 and old jars 🏺 from the desert | 8, 9 |
+| | Fish 🐟 and frozen eggs 🥚 from the ice caverns | 10, 11 |
+| | Snails 🐌 and butterflies 🦋 from the mushroom caverns | 8, 7 |
+| | Lost keys 🔑 and fire lizards 🦎 from the fire caverns | 13, 12 |
 | Goblins, in their village | Monsters in the forest, the snow and at the volcano | 10, 15, 25 |
+| | Apples 🍎 and honey 🍯 from the hills | 5, 6 |
 | Kobolds, in the colony | Monsters in the crystal cavern | 20 |
 | | Fire stones from the volcano 🔥 | 11 |
 | | Lost rings in the crystal cavern 💍 | 9 |
@@ -89,11 +95,11 @@ Eighteen villagers have a ❗ over their head. Walk up and press the left button
 
 Everyone works on the same quests. A golden arrow by each hero and a beam of light show the way to the closest goal, around cliffs and lava, through the caves, up the stairs of the oak, or to the whirlwind or balloon if need be, and the map shows the monsters and things. The arrow stays with the quest a hero took up or gathered for last, until it is paid. One talk is enough to find everything. When it is done, the arrow leads back to the villager. Press the left button there, and every player gets the full pay.
 
-The tailor by the purple and yellow stall (🛍️) sells hats, glasses, neckwear and trails. Press the left button, choose with left and right, and press the bottom button to buy, put on or take off. The right button leaves. The others can play on meanwhile. Gold and clothes belong to the player number, fit every hero, and stay saved in the browser on that device.
+Three sellers in the town have a stall each. The goblin with the top hat (🎩) sells hats, the gnome (👓) glasses and things for the neck, and the owl (✨) trails that heroes leave behind when they walk. Press the left button, choose with left and right, and press the bottom button to buy, put on or take off. The right button leaves. The others can play on meanwhile. Gold and clothes belong to the player number, fit every hero, and stay saved in the browser on that device.
 
 ## Rock monsters
 
-Rock monsters are bigger and slower than the heroes. They chase anyone close by, raise both fists (the glow flares) and slam. Muddletop's dome blocks the slam, which dazes them. So do Sledge's lightning and the blast of the dome, for a second. Raising the dome also makes the closest monster go for Muddletop, for as long as the dome is held and 4 seconds more. A mark over its head shows who drew it. A monster hit from far away also comes after whoever did it. Those in the forest have 6 hearts, in the mushroom caverns 7, in the snow 8, in the desert 9, in the ice and crystal caverns 10, and at the volcano 12. Then they fall into a heap for a minute, and longer if a hero is standing close by.
+Rock monsters are bigger and slower than the heroes. They chase anyone close by, raise both fists (the glow flares) and slam. Muddletop's dome blocks the slam, which dazes them. So do Sledge's lightning and the blast of the dome, for a second. Raising the dome also makes the closest monster go for Muddletop, for as long as the dome is held and 4 seconds more. A mark over its head shows who drew it. A monster hit from far away also comes after whoever did it. Those in the forest have 6 hearts, in the mushroom caverns 7, in the snow 8, in the desert 9, in the ice and crystal caverns 10, at the volcano 12, and in the fire caverns 13. Then they fall into a heap for a minute, and longer if a hero is standing close by.
 
 ## Controls
 
