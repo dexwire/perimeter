@@ -170,9 +170,11 @@ export function createPickups(scene, land) {
   const slope = new THREE.Vector3();
   const shown = new Map(); // item -> model
   const spare = Object.fromEntries(Object.keys(MODELS).map((name) => [name, []]));
+  const models = {}; // one of each. All that lie about share its shape.
+  const modelOf = (thing) => (models[thing] ??= MODELS[thing]().build());
   function create(thing) {
     const root = new THREE.Group();
-    const model = MODELS[thing]().build();
+    const model = modelOf(thing).clone();
     const mark = new THREE.Mesh(disc, halo);
     root.add(model, mark);
     model.scale.setScalar(1.45);
@@ -180,6 +182,14 @@ export function createPickups(scene, land) {
     return root;
   }
   return {
+    /** Builds the next model that is not there yet, so that it does not have to be done when someone takes a quest. Returns it with its ring, or null if there are none left. */
+    prepare() {
+      const thing = Object.keys(MODELS).find((name) => !models[name]);
+      if (!thing) return null;
+      const root = create(thing);
+      spare[thing].push(root);
+      return root;
+    },
     update(quests, seconds) {
       const lying = new Map(quests.flatMap((q) => (q.state === 'active' && q.items ? q.items.map((item) => [item, q.thing]) : [])));
       for (const [item, root] of shown) {

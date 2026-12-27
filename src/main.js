@@ -9,7 +9,7 @@ import { createFighterView, createRenderer, createStage } from './scene.js';
 import { HEROES, PLAYER_COLORS } from './heroes.js';
 import { splitScreen } from './layout.js';
 import { signsReady } from './signs.js';
-import { BIOME_SIGNS, HEARTS, WAVES, createQuests, createSiege, gather, goalAt, goalOf, isFound, payOf, settle as settleQuest, signOf, stepQuests, talkTo, wordsOf } from './quests.js';
+import { BIOME_SIGNS, HEARTS, WAVES, createQuests, createSiege, gather, goalAt, goalOf, isFound, lookAhead, payOf, settle as settleQuest, signOf, stepQuests, talkTo, wordsOf } from './quests.js';
 import { board, canBoard } from './rides.js';
 import { createGuide, createSign } from './guide.js';
 import { createPickups } from './pickups.js';
@@ -42,6 +42,7 @@ const minimap = createMinimap(document.querySelector('#map'), environment.survey
 const views = world.fighters.map((f, i) => createFighterView(f, i, scene, land));
 
 const bosses = world.fighters.filter((f) => f.boss);
+const bossViews = bosses.map((f) => views[world.fighters.indexOf(f)]);
 const villagers = world.fighters.filter((f) => f.kind === 'villager');
 const villagerViews = villagers.map((f) => views[world.fighters.indexOf(f)]);
 const sellers = villagers.filter((f) => f.spawn.shop); // each with one kind of goods
@@ -219,11 +220,26 @@ function enlist(spawn, index = 0) {
   return fighter;
 }
 
+// The bosses are only there in free play. In the adventure, they would be work for nothing.
+function seatBosses(there) {
+  bosses.forEach((boss, i) => {
+    if (world.fighters.includes(boss) === there) return;
+    if (!there) {
+      dismiss(boss);
+      return;
+    }
+    world.fighters.push(boss);
+    views.push(bossViews[i]);
+    bossViews[i].show();
+  });
+}
+
 // Opens and closes the sections, and brings the quests that belong to it.
 function setUp() {
   // The lairs of the bosses open once the adventure has been finished, and never during one.
   land.gates.set(tale ? openIn(tale.chapter, tale.step) : saved.done ? null : VALLEY);
   world.marks.length = 0;
+  seatBosses(!tale);
   minimap.shade(land.gates);
   quests.forEach((q) => q.foes?.forEach(dismiss));
   quests.splice(0, quests.length, ...(tale ? [taskOf(tale)] : createQuests()));
@@ -793,7 +809,7 @@ function update(dt, seconds) {
   }
 
   for (const _ of stepQuests(quests, world.events, dt)) audio.ui('ready');
-  for (const item of gather(quests, players.map((p) => p.fighter), land)) {
+  for (const item of gather(quests, players.map((p) => p.fighter), land, Math.random, performance.now() + AHEAD.title)) {
     effects.pay(item);
     audio.ui(item.quest.state === 'ready' ? 'ready' : 'pickup');
   }
@@ -999,12 +1015,53 @@ installButton.addEventListener('click', () => {
   installer?.prompt();
 });
 
+// What a quest needs is made ready beforehand, a little in every frame: where its things can lie, and how they look.
+// Doing it when a quest is taken would hold up the game.
+const AHEAD = { title: 8, game: 3 }; // milliseconds in each frame
+const TRAIL = 4; // milliseconds in each frame to look for the way of the arrows
+let ready = false;
+function prepare() {
+  if (ready || splash.up) return;
+  const playing = players.length > 0;
+  if (!playing) settle = 30; // the title is no measure for the sharpness while this goes on
+  const model = pickups.prepare();
+  if (model) renderer.compile(model, idleCamera, scene);
+  else ready = lookAhead(playing || !isBegun(saved) ? quests : [taskOf(saved), ...quests], land, performance.now() + (playing ? AHEAD.game : AHEAD.title));
+}
+
+// Draws everything there is once, very small, while the loading screen is up. Otherwise the graphics card gets
+// a whole cavern at the moment someone walks up to it, and the game stops for that long.
+function warmUp() {
+  const hidden = [], culled = [];
+  scene.traverse((o) => {
+    if (!o.visible) hidden.push(o);
+    if (o.frustumCulled) culled.push(o);
+  });
+  for (const o of hidden) o.visible = true;
+  for (const o of culled) o.frustumCulled = false;
+  const camera = idleCamera.clone();
+  camera.layers.enableAll();
+  renderer.setViewport(0, 0, 1, 1);
+  renderer.setScissor(0, 0, 1, 1);
+  renderer.shadowMap.needsUpdate = true;
+  renderer.render(scene, camera);
+  for (const o of hidden) o.visible = false;
+  for (const o of culled) o.frustumCulled = true;
+}
+
 let slow = 0;
+let warm = false;
 let last = performance.now();
 renderer.setAnimationLoop((time) => {
   const dt = Math.min(0.1, Math.max(0.001, (time - last) / 1000));
   last = time;
+  prepare();
+  trailsOf(land).hurry(performance.now() + TRAIL);
   update(dt, time / 1000);
+  if (!warm) {
+    warmUp();
+    warm = true;
+  }
   draw(dt, time);
   if (splash.up) settle = 30;
   adaptSharpness(dt);
