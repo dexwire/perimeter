@@ -35,16 +35,20 @@ export const STATS = {
 };
 
 // What the A and B buttons do for each hero.
-// a: 'jump' (and again in the air) or 'roll'. b: 'block' while held, or 'dash', 'bomb' or 'storm' on the press.
+// a: 'jump' (and again in the air), 'roll', or 'hop', a quick low jump ahead. b: 'block' while held, or 'dash', 'bomb' or 'storm' on the press.
 // airJump: speed of the second jump. glide: falling speed after it.
 export const MOVES = [
   { a: 'jump', b: 'dash', airJump: 8.2 }, // Blinx
   { a: 'jump', b: 'storm', airJump: 15, glide: 2 }, // Sledge
   { a: 'roll', b: 'bomb' }, // Rang
-  { a: 'roll', b: 'block' }, // Muddletop
+  { a: 'hop', b: 'block' }, // Muddletop
 ];
-// Nothing can hurt a hero during a roll or a dash. rest: seconds until the next one, for a roll from its end, for the others from the press.
+/** How big a character from the castle can be, next to others of their kind. It changes their looks only: everyone fits through every tunnel. */
+export const SCALES = [0.65, 0.82, 1, 1.2, 1.4];
+// Nothing can hurt a hero during a roll, a hop or a dash. rest: seconds until the next one, for a roll from its end, for the others from the press.
 export const ROLL = { time: 0.42, speed: 13, rest: 0.12 };
+// As far as a roll, a little slower, and low: up is the speed at the start, for a peak near 0.7 m.
+export const HOP = { time: 0.5, speed: 10.9, rest: 0.08, up: 5.9 };
 export const DASH = { time: 0.26, speed: 26, rest: 1.2, reach: 1, hurts: 2, push: 2 };
 // Blinx's dash ends in a whirl of fire. strike: seconds until the flames reach everyone around him. Those burn on:
 // every so many seconds, so many times, one more heart. chase: how much further it reaches those he has just cut,
@@ -104,13 +108,20 @@ const NEUTRAL = { x: 0, y: 0, jump: false, attack: false, block: false };
 
 export const forward = (yaw) => ({ x: -Math.sin(yaw), z: -Math.cos(yaw) });
 
-/** hero: which of the four characters a player is. See MOVES and COMBOS. */
-export function createFighter(kind, spawn, hero = 0) {
+/**
+ * hero: which of the four characters a player is. See MOVES and COMBOS.
+ * build: for a character made in the castle, whose weapon and special can come from another hero, see builds.js. Otherwise null.
+ */
+export function createFighter(kind, spawn, hero = 0, build = null) {
   return {
     kind, // 'player', 'rock' or 'villager'
     stats: STATS[kind],
     spawn,
-    hero,
+    hero, // picks the moves of the bottom button
+    build,
+    weapon: build?.weapon ?? hero, // whose attacks
+    power: build?.special ?? hero, // whose special move
+    scale: build ? SCALES[build.size] : 1,
     player: undefined, // number of the player, set on joining
     biome: spawn.biome, // rock monsters only
     x: spawn.x, y: spawn.y ?? 0, z: spawn.z, yaw: spawn.yaw,
@@ -124,7 +135,8 @@ export function createFighter(kind, spawn, hero = 0) {
     attackTime: -1, // seconds into the swing, or -1 when not swinging
     hitThisSwing: new Set(),
     jumpBuffer: 0, attackBuffer: 0, coyote: 0, airJumps: 1,
-    dash: 0, // seconds left of a roll or dash
+    dash: 0, // seconds left of a roll, hop or dash
+    dashKind: null, // which of them it is, or was last
     dashX: 0, dashZ: 0, dashRest: 0,
     spin: 0, // seconds left of the whirl of fire
     charge: 0, // seconds the dome has been loading
@@ -159,17 +171,18 @@ export function isStriking(f) {
 }
 
 /** Timing and reach of the swing a fighter is making or would make now. */
-export const swingOf = (f) => (f.kind === 'player' ? COMBOS[f.hero][f.combo] : f.stats);
+export const swingOf = (f) => (f.kind === 'player' ? COMBOS[f.weapon][f.combo] : f.stats);
 
 /** Turns a player into another hero, on the spot. */
-export function changeHero(f, hero, events) {
-  Object.assign(f, { hero, special: Math.max(f.special, 0.5), attackTime: -1, combo: 0, comboTime: 0, dash: 0, spin: 0, charge: 0, gliding: false, blocking: false });
+export function changeHero(f, hero, events, build = null) {
+  const { weapon, power, scale } = createFighter(f.kind, f.spawn, hero, build);
+  Object.assign(f, { hero, build, weapon, power, scale, special: Math.max(f.special, 0.5), attackTime: -1, combo: 0, comboTime: 0, dash: 0, spin: 0, charge: 0, gliding: false, blocking: false });
   emit(events, 'change', f);
 }
 
 /**
  * inputs: Map of fighter -> { x, y, jump, attack, block }. jump/attack are true on the press only.
- * Things worth showing (jump, airjump, roll, dash, spin, blaze, singe, land, swing, windup, slam, shoot, throw, fizzle, boom,
+ * Things worth showing (jump, airjump, roll, hop, dash, spin, blaze, singe, land, swing, windup, slam, shoot, throw, fizzle, boom,
  * call, storm, charge, nova, bounce, splash, hit, block, taunt, burn, finisher, change, down, return, whirl, board, lift, dock) are added to world.events.
  */
 export function step(world, inputs, dt) {
@@ -183,7 +196,7 @@ export function step(world, inputs, dt) {
   separate(world);
   stepRides(world, dt);
   for (const f of world.fighters) {
-    if (f.dash > 0 && movesOf(f).b === 'dash') ram(f, world);
+    if (f.dash > 0 && f.dashKind === 'dash') ram(f, world);
     else if (isStriking(f)) {
       if (swingOf(f).shot) shoot(f, world);
       else strike(f, world);
@@ -193,7 +206,8 @@ export function step(world, inputs, dt) {
 }
 
 const HELD = { a: 'jump', b: 'block' };
-const movesOf = (f) => (f.kind === 'player' ? MOVES[f.hero] : HELD);
+const OWN = MOVES.map((moves) => MOVES.map(({ b }) => ({ ...moves, b }))); // the moves of one hero with the special of another
+const movesOf = (f) => (f.kind === 'player' ? OWN[f.hero][f.power] : HELD);
 
 // Raising a block makes the closest monster go for the blocker, whoever it was after before.
 // It stays the same monster until the block is dropped or the monster falls.
@@ -273,7 +287,7 @@ function stepFighter(f, input, dt, world) {
   f.blockHeld = input.block;
   if (!threw && f.special >= thrown.throwTime) (moves.b === 'bomb' ? throwBomb : strikeStorm)(f, world);
 
-  if (dashed > 0 && f.dash === 0 && moves.b === 'dash') {
+  if (dashed > 0 && f.dash === 0 && f.dashKind === 'dash') {
     f.spin = SPIN.time;
     // Slides on a little
     f.pushX = f.dashX * 0.2;
@@ -320,14 +334,14 @@ function stepFighter(f, input, dt, world) {
       f.airJumps = 1;
     }
     // Nobody rolls in deep water: there it is a jump for everyone.
-    if (moves.a === 'roll' && !f.wading) {
+    if ((moves.a === 'roll' || moves.a === 'hop') && !f.wading) {
       if (f.jumpBuffer > 0 && f.coyote > 0 && f.dash === 0 && f.dashRest === 0) {
         // Towards the stick, or straight ahead.
         const size = Math.hypot(input.x, input.y);
         const angle = size > 0.2 ? Math.atan2(-input.x, -input.y) : 0;
-        startDash(f, f.yaw + angle, ROLL);
+        startDash(f, f.yaw + angle, moves.a);
         f.jumpBuffer = 0;
-        emit(events, 'roll', f);
+        emit(events, moves.a, f);
       }
     } else if (f.jumpBuffer > 0 && f.coyote > 0 && !f.blocking) {
       f.vy = T.jumpSpeed;
@@ -347,7 +361,7 @@ function stepFighter(f, input, dt, world) {
     }
     if (f.specialBuffer > 0 && f.dash === 0) {
       if (moves.b === 'dash' && f.special >= DASH.rest) {
-        startDash(f, f.yaw, DASH);
+        startDash(f, f.yaw, 'dash');
         f.special = f.specialBuffer = 0;
         emit(events, 'dash', f);
       } else if (thrown && f.special >= thrown.rest) {
@@ -416,7 +430,7 @@ function stepFighter(f, input, dt, world) {
 
   f.vy = Math.max(f.gliding ? -moves.glide : -16, f.vy - T.gravity * dt);
   // A dash in the air stays level.
-  if (f.dash > 0 && !f.grounded && moves.b === 'dash') f.vy = 0;
+  if (f.dash > 0 && !f.grounded && f.dashKind === 'dash') f.vy = 0;
   const ground = land.height(f.x, f.z, under);
   if (under) {
     // Flying from a high cavern into a low spot: down along the ceiling, not through it.
@@ -466,8 +480,16 @@ function stepFighter(f, input, dt, world) {
   }
 }
 
-function startDash(f, yaw, { time, speed, rest }) {
+const DASHES = { roll: ROLL, hop: HOP, dash: DASH };
+function startDash(f, yaw, kind) {
+  const { time, speed, rest, up } = DASHES[kind];
   const dir = forward(yaw);
+  f.dashKind = kind;
+  if (up) {
+    f.vy = up;
+    f.grounded = false;
+    f.coyote = 0;
+  }
   f.dash = time;
   f.dashRest = time + rest;
   f.dashX = dir.x * speed;
@@ -881,7 +903,7 @@ function notice(rock, by) {
 // Heroes come back at the closest camp. Monsters pull themselves together where they fell.
 function comeBack(f, land) {
   const { x, y, z, yaw } = f;
-  Object.assign(f, createFighter(f.kind, f.spawn, f.hero), { safe: 2, player: f.player });
+  Object.assign(f, createFighter(f.kind, f.spawn, f.hero, f.build), { safe: 2, player: f.player });
   if (f.kind === 'rock') {
     Object.assign(f, { x, y, z, yaw });
     return;

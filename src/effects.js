@@ -311,7 +311,7 @@ export function createEffects(scene, land) {
     },
     play(event) {
       const at = event;
-      if (event.type === 'land' || event.type === 'jump' || event.type === 'bounce') puff(at, 6, 1.8, 0.13);
+      if (event.type === 'land' || event.type === 'jump' || event.type === 'hop' || event.type === 'bounce') puff(at, 6, 1.8, 0.13);
       if (event.type === 'airjump') {
         puff(at, 8, 2.4, 0.12);
         burst(sparks, 8, at, { speed: 2.2, up: 0.6, size: 0.06, life: 0.35, gravity: 2, colors: [HEROES[event.fighter.hero].color, '#ffffff'] });
@@ -328,14 +328,14 @@ export function createEffects(scene, land) {
         burst(sparks, 22, { x: at.x, y: at.y + 0.9, z: at.z }, { speed: 3, up: 3, size: 0.08, life: 0.5, gravity: 3, colors: [color, '#ffffff'] });
       }
       if (event.type === 'finisher') {
-        const { hero, yaw } = event.fighter;
-        const color = HEROES[hero].color;
+        const { weapon, yaw } = event.fighter;
+        const color = HEROES[weapon].color;
         const ahead = (d, up) => ({ x: at.x - Math.sin(yaw) * d, y: at.y + up, z: at.z - Math.cos(yaw) * d });
-        if (hero === 0) {
+        if (weapon === 0) {
           pictures.wave(at, 6, color, 0.35);
           puff({ x: at.x, y: at.y + 0.1, z: at.z }, 12, 5, 0.18);
         }
-        if (hero === 1) {
+        if (weapon === 1) {
           pictures.wave(ahead(1.3, 0), 8, color, 0.45);
           pictures.crack(ahead(1.3, 0), 3.8);
           burst(chips, 20, ahead(1.3, 0.2), { speed: 4.5, up: 7, size: 0.11, life: 1.1, gravity: 16, colors: STONE });
@@ -346,7 +346,7 @@ export function createEffects(scene, land) {
       if (event.type === 'roll') puff(at, 9, 2.6, 0.16);
       if (event.type === 'dash') {
         puff(at, 12, 3.2, 0.2);
-        burst(sparks, 16, { x: at.x, y: at.y + 0.8, z: at.z }, { speed: 3, up: 1.5, size: 0.08, life: 0.35, gravity: 2, colors: [HEROES[event.fighter.hero].color, '#ffd36b'] });
+        burst(sparks, 16, { x: at.x, y: at.y + 0.8, z: at.z }, { speed: 3, up: 1.5, size: 0.08, life: 0.35, gravity: 2, colors: [HEROES[event.fighter.power].color, '#ffd36b'] });
       }
       if (event.type === 'shoot' && event.shot === 'magic') {
         flash({ x: at.x, y: at.y, z: at.z }, 0.28, 0.16, '#7ff0ff');
@@ -441,7 +441,7 @@ export function createEffects(scene, land) {
       }
       if (event.type === 'hit') {
         const { hurts, nx, nz } = event;
-        const colors = event.by.kind === 'player' ? [HEROES[event.by.hero].color, '#ffffff', '#ffd36b'] : ['#ffd36b', '#fff3cf', '#ff9a3c'];
+        const colors = event.by.kind === 'player' ? [HEROES[event.by.weapon].color, '#ffffff', '#ffd36b'] : ['#ffd36b', '#fff3cf', '#ff9a3c'];
         pictures.star(at, 1.3 + hurts * 0.75, event.by.kind === 'player' ? '#fff2d8' : '#ffb08a');
         // Most sparks and stones fly on in the direction of the blow.
         const spray = (pool, count, { fast, up, wide, ...look }) => {

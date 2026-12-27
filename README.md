@@ -7,11 +7,25 @@ A simple third-person splitscreen game for kids, for 1 to 4 players on one scree
 | Blinx the kobold | Jump, double jump | Longsword, ends in a spin | Dash attack that cuts everything on the way and ends in a whirl of fire. Monsters around him go on burning for a moment |
 | Sledge the owlin | Jump. Again in the air: fly up high and glide down. A third press folds the wings | Warhammer, ends in lightning | Purple lightning that strikes everything around him. In the air, it strikes the ground below him |
 | Rang the goblin | Dash roll | Slingshot that aims itself, ends with three stones | Lobbed bomb |
-| Muddletop the gnome | Dash roll | Magic balls that find their target, ends with four | Magic dome that blocks all sides (hold). Held for a second, it bursts and hits everything around him, and loads again |
+| Muddletop the gnome | A quick, low hop, as far as a roll and a little slower | Magic balls that find their target, ends with four | Magic dome that blocks all sides (hold). Held for a second, it bursts and hits everything around him, and loads again |
 
-Tapping the left button runs through three attacks, and the third is the strongest. The slingshot, magic and bomb go for the monster the hero is facing. Rolls go where the stick points, and nothing can hurt a hero during a roll, a dash or the whirl after it.
+Tapping the left button runs through three attacks, and the third is the strongest. The slingshot, magic and bomb go for the monster the hero is facing. Rolls and hops go where the stick points, and nothing can hurt a hero during a roll, a hop, a dash or the whirl after it.
 
-The top button switches hero. Several players can play the same one: each player keeps their own colour, shown as a ring on the ground, on the name tag and on the map. Players can't hurt each other.
+The top button switches hero, and after the four comes the player's own character, if they have made one. Several players can play the same one: each player keeps their own colour, shown as a ring on the ground, on the name tag and on the map. Players can't hurt each other.
+
+## Make your own character
+
+In the hall of the castle, to the right of the king, stands a magic mirror (🎭). Press the left button there. Up and down pick a line, left and right change it, and the hero changes along. The bottom button keeps the character, the right button goes back to who was there before. It costs nothing.
+
+| Line | Choices |
+| --- | --- |
+| Creature | Kobold, owl, goblin or gnome. This decides what the bottom button does: double jump, flight, roll or hop |
+| Colour | As they are, or one of ten |
+| Weapon | Longsword, warhammer, slingshot or magic staff, each with its three attacks |
+| Special | Fire dash, lightning, bomb or magic dome |
+| Size | Five, from a mouse to an elephant. It only changes the looks |
+
+Each player number has one character, saved on that device, and starts free play as it. Clothes from the shop fit. In the adventure, the mirror and the character wait until a player has done the lessons of the chapter. After that, the top button switches between the hero of the chapter and their own character.
 
 ## Adventure and free play
 
@@ -48,7 +62,7 @@ The valley is a round of 400 metres. The town lies in the middle, and five biome
 - **The Tumbledown Hills**, to the southwest: round green hills, with **Grubble Green**, the goblin village, between them. Rock monsters can't get in there either.
 - **Moonfeather Isle**, a floating island high over the hills, where the owls live. There are two ways up: walk into the **whirlwind** in the open field below it, or climb into the **balloon** in the goblin village with the left button. The balloon waits a moment so that others can climb in, holds all four, and comes back when someone waits at its landing place. To get down, jump off the edge (falling does not hurt) or take the balloon.
 
-Heroes can stand on the roofs of the goblin huts, the kobold burrows and the owl houses. A double jump is enough for a goblin roof. The big **drums** beside the huts and owl houses throw anyone up there, also those who roll instead of jumping. The one beside the castle reaches its roof. The one beside the **windmill** throws them higher, onto its roof. Steps lead up to the rim of the **well**, and heroes can stand in its water. There the bottom button is a jump for everyone.
+Heroes can stand on the roofs of the goblin huts, the kobold burrows and the owl houses. A double jump is enough for a goblin roof. The big **drums** beside the huts and owl houses throw anyone up there, also those who roll or hop instead of jumping. The one beside the castle reaches its roof. The one beside the **windmill** throws them higher, onto its roof. Steps lead up to the rim of the **well**, and heroes can stand in its water. There the bottom button is a jump for everyone.
 
 The round map shows the whirlwind, the balloon, and the tunnels and caverns through the hills.
 
@@ -95,7 +109,7 @@ The game shows buttons as four rings, with the one to press lit up, because thei
 | --- | --- | --- | --- |
 | Join | Bottom button | Space | Enter |
 | Move and turn | Left stick or D-pad | WASD | Arrows |
-| Jump or roll | Bottom button | Space | Enter |
+| Jump, roll or hop | Bottom button | Space | Enter |
 | Attack, talk, shop | Left button | F | . |
 | Special move, back | Right button | G | / |
 | Next hero | Top button | E | , |
@@ -139,6 +153,7 @@ The game lowers its sharpness by itself when a device can't keep up.
 - `src/campaign.js`: the chapters of the adventure, the lessons and the saved progress. `src/zones.js`: the sections of the map and the walls around closed ones. Neither draws anything. `src/veil.js` draws the walls.
 - `src/trail.js`: finds the way on foot for the arrow. No drawing.
 - `src/guide.js`: the arrow, the beam and the signs over villagers.
+- `src/builds.js`: what a player's own character can be made of, and the saved ones. No drawing. `src/builder.js`: the panel at the mirror. `src/own.js` puts the character together from the parts of the four heroes, and fits the poses of a weapon to another body.
 - `src/shop.js`, `src/cosmetics.js`, `src/wallet.js`: the shop panel, the things in it with their prices, and the saved gold.
 - `src/sounds.js`: how every sound is made. There are no sound files. `src/audio.js` plays them, and makes up the music.
 - `src/kit.js`, `src/noise.js`: the shapes and patterns that all models are built from. The only image files are the app icons and `pictures/`, which are shots from the game. `bodies.bin` is made by the code.

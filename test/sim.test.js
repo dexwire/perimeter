@@ -297,19 +297,39 @@ test('a bomb flies in an arc and hurts every monster near the blast', () => {
   assert.equal(p.hearts, STATS.player.hearts);
 });
 
-test('Rang and Muddletop roll where the stick points, and nothing hurts them on the way', () => {
+test('Rang rolls where the stick points, and nothing hurts him on the way', () => {
+  const p = player(9, 9, 0, RANG);
+  run([p], [{ jump: true }], 0.5);
+  assert.ok(p.z < 5 && p.y === 0 && p.yaw === 0);
+  const back = player(9, 0, 0, RANG);
+  run([back], [{ jump: true, y: 1 }], 0.4);
+  assert.ok(back.z > 5);
+});
+
+test('Muddletop hops as far as a roll goes, low and a little slower', () => {
+  const track = (hero, input = {}) => {
+    const p = player(9, 9, 0, hero), way = [];
+    for (let t = 0; t < 60; t++) {
+      run([p], [t ? {} : { jump: true, ...input }], 1 / 60);
+      way.push({ far: Math.abs(p.z - 9), up: p.y });
+    }
+    const far = way.at(-1).far;
+    return { far, top: Math.max(...way.map((w) => w.up)), time: way.findIndex((w) => w.far > far - 0.01) / 60, p };
+  };
+  const [roll, hop] = [track(RANG), track(MUDDLETOP)];
+  assert.ok(Math.abs(roll.far - hop.far) < 0.3, `${roll.far} ${hop.far}`);
+  assert.ok(hop.time > roll.time + 0.03 && hop.time < roll.time * 1.35, `${roll.time} ${hop.time}`);
+  assert.ok(roll.top === 0 && hop.top > 0.4 && hop.top < 0.9, `${hop.top}`);
+  assert.ok(hop.p.grounded && hop.p.yaw === 0);
+});
+
+test('nothing hurts a hero in a roll or a hop', () => {
   for (const hero of [RANG, MUDDLETOP]) {
-    const p = player(9, 9, 0, hero);
-    run([p], [{ jump: true }], 0.5);
-    assert.ok(p.z < 5 && p.y === 0 && p.yaw === 0);
-    const back = player(9, 0, 0, hero);
-    run([back], [{ jump: true, y: 1 }], 0.4);
-    assert.ok(back.z > 5);
+    const [r, p] = [rock(9, 7, Math.PI), player(9, 9, 0, hero)];
+    r.attackTime = STATS.rock.windup - 0.05; // about to land
+    run([r, p], [{}, { jump: true }], 0.3);
+    assert.equal(p.hearts, STATS.player.hearts);
   }
-  const [r, p] = [rock(9, 7, Math.PI), player(9, 9, 0, RANG)];
-  r.attackTime = STATS.rock.windup - 0.05; // about to land
-  run([r, p], [{}, { jump: true }], 0.3);
-  assert.equal(p.hearts, STATS.player.hearts);
 });
 
 test('Blinx dashes through a monster and cuts it once', () => {
