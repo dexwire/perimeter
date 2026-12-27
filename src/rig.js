@@ -135,7 +135,7 @@ export function createRig(index, color, model) {
     bones[name].add(holder);
     return holder;
   };
-  const skin = wrap(geometry);
+  const skin = geometry && wrap(geometry); // a rock monster has none
   const small = []; // things nobody can make out from afar
   for (const [name, kit] of Object.entries(rigid)) {
     const part = attach(kit, name);
@@ -144,7 +144,7 @@ export function createRig(index, color, model) {
     if (twin !== name && !rigid[twin]) small.push(attach(kit, twin, true));
   }
   const lids = attach(model.lids, 'head');
-  const ownHat = model.hatGeometry && [wrap(model.hatGeometry), ...Object.entries(model.hatRigid).map(([name, kit]) => attach(kit, name))];
+  const ownHat = model.hatRigid && [...(model.hatGeometry ? [wrap(model.hatGeometry)] : []), ...Object.entries(model.hatRigid).map(([name, kit]) => attach(kit, name))];
   const worn = new Map(); // slot -> { id, thing }
 
   const held = (kit) => {
@@ -188,7 +188,7 @@ export function createRig(index, color, model) {
   const bend = { armR: new THREE.Vector3(0.45, -0.75, 0.5), armL: new THREE.Vector3(-0.45, -0.75, 0.5), legR: new THREE.Vector3(0.12, 0, -1), legL: new THREE.Vector3(-0.12, 0, -1) };
   const arms = ['R', 'L'].map((s) => createReach(bones, [`arm${s}`, `fore${s}`, `hand${s}`], clay, new THREE.Vector3(0, -0.2, 1)));
   const legs = ['R', 'L'].map((s) => createReach(bones, [`leg${s}`, `shin${s}`, `foot${s}`], clay, new THREE.Vector3(0, 0, -1)));
-  const loose = LOOSE[index].map(([names, options]) => createLoose(bones, names, options));
+  const loose = (LOOSE[index] ?? []).map(([names, options]) => createLoose(bones, names, options));
   const legLength = clay.bones.legR.at[1] - clay.bones.footR.at[1];
 
   const poses = {};
@@ -236,7 +236,7 @@ export function createRig(index, color, model) {
     size,
     /** Draws fewer details from far away. */
     detail(close) {
-      skin.castShadow = close;
+      if (skin) skin.castShadow = close;
       for (const part of small) part.visible = close;
     },
     /** wearing: slot -> item id, see cosmetics.js. */

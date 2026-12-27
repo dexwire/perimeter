@@ -39,7 +39,7 @@ export const QUESTS = [
   [50, 'goldmine', null, ['miner']], [51, 'goldmine', 'nugget', ['coins']], [52, 'goldmine', 'lantern', ['goggles']], [53, 'goldmine', null, ['chain']],
   // Volcano, and below it
   [5, 'volcano', null, ['special:0', 'flames']], [28, 'volcano', 'ember', ['notes'], 'edge'], [19, 'volcano', 'book', ['special:1'], 'edge'], [11, 'volcano', null, ['weapon:1']],
-  [22, 'magma', null, ['color:10']], [31, 'magma', 'key', ['patch']], [33, 'magma', 'lizard', ['rainbow']], [28, 'magma', null, ['tophat']],
+  [22, 'magma', null, ['creature:4', 'color:10']], [31, 'magma', 'key', ['patch']], [33, 'magma', 'lizard', ['rainbow']], [28, 'magma', null, ['tophat']],
 ].map(([giver, biome, thing, gives, edge]) => ({ giver, biome, thing, gives, edge: edge === 'edge' }));
 
 /**
