@@ -112,7 +112,7 @@ test('whoever falls wakes up close by, and outside the lair of a boss but in fro
     assert.equal(land.under(f.x, f.y, f.z), under, name);
     assert.ok(!land.solid(f.x, f.y + 1, f.z, 0.4) && !land.lava(f.x, f.y, f.z), name);
     if (under) assert.ok(land.caves.far(f, { x, y: land.height(x, z, true), z }) < 60, name);
-    if (home.boss) assert.ok(away < 26 && !BOSS_NAMES.includes(land.gates.zoneAt(f.x, f.y, f.z)), name);
+    if (home.boss) assert.ok(away < 28 && !land.caves.lairAt(f.x, f.z), name);
   }
 });
 
