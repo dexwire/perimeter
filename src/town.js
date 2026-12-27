@@ -14,8 +14,8 @@ const RAD = Math.PI / 180;
 const HOUSES = [-31, 17, 34, 68, 83, 124, 174, 225];
 
 /** People of the town, numbered after everyone else in land.js. See PEOPLE in villagers.js and the quests. */
-/** The trophies stand along the walls of the hall: one for each hero, the one for all quests across from the mirror, and the one for the adventure beside it. See trophies.js. */
-const TROPHIES = [[-6.3, -26.1], [6.3, -26.1], [-6.3, -28.6], [6.3, -28.6], [-6.1, -23.4], [-6.3, -21.1], [6.1, -23.4]];
+/** The trophies stand along the walls of the hall: one for each hero, the one for all quests across from the mirror, the one for the adventure beside it, and across from that the one for the bosses. See trophies.js. */
+const TROPHIES = [[-6.3, -26.1], [6.3, -26.1], [-6.3, -28.6], [6.3, -28.6], [-6.1, -23.4], [-6.3, -21.1], [6.3, -21.1]];
 export const PLINTH = { r: 0.46, up: 0.9 };
 
 const PEOPLE = [

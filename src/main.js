@@ -647,7 +647,6 @@ function celebrate() {
 // Whoever is in the lair sees how much is left of its boss. When it falls, there is gold for everyone, and maybe the trophy.
 function followBosses() {
   for (const event of world.events) {
-    if (event.type === 'roar' && !event.angry) for (const p of players) if (land.caves.lairAt(p.fighter.x, p.fighter.z)?.name === event.fighter.boss.id) announce(p.hud, `💀 ${event.fighter.boss.sign} ${event.fighter.boss.name}`);
     if (event.type !== 'down' || !event.fighter.boss) continue;
     const { id, sign, pay } = event.fighter.boss, had = isWon(BOSS);
     beat(id);
@@ -660,9 +659,10 @@ function followBosses() {
   const fighting = bosses.some((f) => f.boss.awake);
   if (fighting !== wild) audio.battle(wild = fighting);
 }
-function showBoss({ fighter: f, hud }) {
+function showBoss({ fighter: f, hud, chase }) {
   const boss = bosses.find((b) => b.boss.awake && Math.abs(b.y - f.y) < 9 && Math.hypot(b.spawn.x - f.x, b.spawn.z - f.z) < b.spawn.r + 3);
   hud.boss.hidden = !boss;
+  chase.widen(Boolean(boss));
   if (!boss) return;
   const { sign, name, most, angry, id } = boss.boss;
   if (hud.boss.dataset.id !== id) {

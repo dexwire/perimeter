@@ -662,7 +662,7 @@ export function createLand() {
     function plantShroom(x, z, scale, seed) {
       const { floor } = caves.sample(x, z), cap = CAP.up * scale;
       below({ kind: 'giantshroom', x, z, scale, seed }, { r: 0.62 * scale, tall: cap });
-      colliders.push({ x, z, r: CAP.r * scale, bottom: floor + cap - 0.3 * scale, top: floor + cap, peak: floor + (CAP.up + CAP.tall) * scale, under: true, thin: true });
+      colliders.push({ x, z, r: CAP.r * scale, bottom: floor + cap - 0.3 * scale, top: floor + cap, peak: floor + (CAP.up + CAP.tall) * scale, under: true });
     }
 
     // The small tribe of gnomes: houses in red caps around a fire

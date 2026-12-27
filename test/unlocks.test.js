@@ -62,7 +62,7 @@ test('the character to begin with is free and sound, and everything has a pictur
   assert.ok(checked(STARTER) && PARTS.every(({ part }) => partOf(part, STARTER[part]).free));
   for (const { id } of [...ITEMS, ...EXTRAS]) {
     assert.ok(pictureOf(id).length > 0);
-    const [face, hint] = hintOf(id, villagers).split('> ');
+    const [, face, hint] = hintOf(id, villagers).match(/^(<img.*?>|🧔) (.*)$/u);
     assert.match(face, /pictures\/(kobold|owl|goblin|gnome)\.webp|🧔/u);
     assert.match(hint, /^\S+ \S+$/);
     assert.doesNotMatch(hint, /[a-z]/i);

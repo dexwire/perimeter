@@ -152,6 +152,7 @@ body:not([data-menu="title"]) #install { display: none; }
 /* How much is left of a boss */
 .boss { position: absolute; top: 12%; left: 50%; display: grid; justify-items: center; gap: 4px; width: min(58%, 520px); margin: 0; transform: translateX(-50%); }
 .boss[hidden] { display: none; }
+.view:has(.boss:not([hidden])) .place { visibility: hidden; }
 .boss b { padding: 0 16px; border-radius: 99px; background: #2b1420d9; color: #fbf4e2; font-size: clamp(18px, 4vmin, 32px); }
 .boss i { display: block; width: 100%; height: clamp(14px, 2.6vmin, 24px); overflow: hidden; border: 3px solid #fbf4e2; border-radius: 99px; background: #2b1420d9; }
 .boss s { display: block; height: 100%; border-radius: 99px; background: linear-gradient(#ff8a6a, #d8322a); transition: width 0.25s; }
