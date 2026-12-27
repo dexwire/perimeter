@@ -52,6 +52,8 @@ export function createShop(element, wallet, dress, sound, villagers) {
       sound('open');
     },
     close,
+    /** New gold came in while the panel is open: shows what the player can pay now. */
+    refresh() { if (!panel.hidden) show(); },
     /** input: the player's buttons. back: true on the press of B. */
     update(input, back, dt) {
       const lean = Math.abs(input.x) > 0.5 ? Math.sign(input.x) : 0;
