@@ -324,6 +324,21 @@ test('Muddletop hops as far as a roll goes, low and a little slower', () => {
   assert.ok(hop.p.grounded && hop.p.yaw === 0);
 });
 
+test('Muddletop hops up and down a hill in one clean jump, without scraping over the ground', () => {
+  for (const slope of [-1, -0.5, 0.3, 0.6, 1]) {
+    const hill = new Land({ height: (x, z) => -z * slope });
+    const p = player(0, 0, 0, MUDDLETOP), up = [];
+    for (let t = 0; t < 60; t++) {
+      run([p], [t ? {} : { jump: true }], 1 / 60, hill);
+      up.push(p.y - hill.height(p.x, p.z));
+    }
+    const landed = up.findIndex((h, t) => t > 2 && h < 0.01);
+    assert.ok(landed >= 26 && landed < 55, `${slope}: lands after ${landed} steps`);
+    assert.ok(Math.max(...up) > 0.45 && Math.max(...up) < 2.6, `${slope}: ${Math.max(...up)}`);
+    assert.ok(p.z < -3.2, `${slope}: ${p.z}`);
+  }
+});
+
 test('nothing hurts a hero in a roll or a hop', () => {
   for (const hero of [GIMPERS, MUDDLETOP]) {
     const [r, p] = [rock(9, 7, Math.PI), player(9, 9, 0, hero)];

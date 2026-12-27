@@ -1,5 +1,6 @@
 // The people of the castle town, the villages and camps of the goblins, kobolds and gnomes, and the owls' islands: how they look, move and what they say.
 import * as THREE from '../vendor/three.module.js';
+import { SPEECH } from './chase.js';
 import { sculpt } from './heroes.js';
 import { Kit, box, limb, rod } from './kit.js';
 import { FOLK_POSES } from './poses.js';
@@ -152,9 +153,6 @@ export function dye(geometry, dyes) {
   g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   return g;
 }
-
-/** The camera layer of bubbles and signs, so that a view can leave them out. */
-export const SPEECH = 5;
 
 // Speech bubble on a small canvas. It turns to face every camera by itself.
 export function createBubble(layer = SPEECH) {

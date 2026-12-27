@@ -65,9 +65,7 @@ export function createCaveRock(land, lights, map, survey) {
     for (let k = 0; k < ny; k++) {
       const y = low + k * CELL;
       if (y < c.floor - 2 || y > c.ceil + 2.5) continue;
-      const rough = (noise(x * 0.5 + 100, y * 0.5 + 60, z * 0.5 + 100) - 0.5) * 0.9 + (noise(x * 1.3 + 250, y * 1.3 + 60, z * 1.3 + 250) - 0.5) * 0.35;
-      const wall = c.d + 0.12 + rough * smooth(0, 1.5, y - c.floor), below = c.floor - y, above = y - c.ceil + rough * 0.9;
-      const m = Math.max(wall, above);
+      const m = caves.skin(x, y, z, c), below = c.floor - y;
       const f = Math.max(0.7 - Math.abs(m - below), 0) / 0.7;
       values[o * ny + k] = Math.max(m, below) + (m > -0.7 ? f * f * 0.17 : 0);
     }

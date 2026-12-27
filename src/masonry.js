@@ -19,10 +19,14 @@ const stone = { finish: 'stone', paint: weathered };
 
 /** A few stones that stand out of a flat wall. face(u, v): the place on it, turn: which way it looks. */
 function studs(kit, rand, count, wide, low, high, face, turn) {
+  const placed = [];
   for (let i = 0; i < count; i++) {
     const v = low + Math.floor(rand() * ((high - low) / 0.44)) * 0.44 + 0.22;
-    const size = 0.5 + rand() * 0.45, u = (rand() - 0.5) * (wide - size);
-    kit.add(box(), rand() > 0.5 ? STONE_LIGHT : '#928a7d', { at: face(u, v), rot: [0, turn, 0], scale: [size, 0.38, 0.14], ...stone });
+    const size = 0.5 + rand() * 0.45, u = (rand() - 0.5) * (wide - size), color = rand() > 0.5 ? STONE_LIGHT : '#928a7d';
+    // Two in the same spot would flicker.
+    if (placed.some((p) => p.v === v && Math.abs(p.u - u) < (p.size + size) / 2 + 0.03)) continue;
+    placed.push({ u, v, size });
+    kit.add(box(), color, { at: face(u, v), rot: [0, turn, 0], scale: [size, 0.38, 0.07], ...stone }); // flat, because the shadows of deeper ones look like rows of dots
   }
 }
 
@@ -54,9 +58,9 @@ function castlewall({ w, seed }) {
   const rand = random(seed * 7 + Math.round(w * 10));
   const { deep, top } = WALL;
   const kit = new Kit().add(new THREE.BoxGeometry(1, 1, 1, 6, 5, 1), STONE, { at: [0, top / 2 - 0.5, 0], scale: [w, top + 1, deep], top: STONE_LIGHT, ...stone });
-  kit.add(box(), DARK, { at: [0, 0.1, 0], scale: [w, 1, deep + 0.35], ...stone });
-  kit.add(box(), STONE_LIGHT, { at: [0, top - 0.12, 0], scale: [w, 0.22, deep + 0.2], ...stone });
-  for (const s of [-1, 1]) studs(kit, rand, 26, w, 0.6, top - 0.3, (u, v) => [u, v, s * (deep / 2 + 0.02)], 0);
+  kit.add(box(), DARK, { at: [0, 0.1, 0], scale: [w + 0.24, 1, deep + 0.35], ...stone }); // wider than the wall, so that their ends do not flicker beside a gate
+  kit.add(box(), STONE_LIGHT, { at: [0, top - 0.12, 0], scale: [w + 0.12, 0.22, deep + 0.2], ...stone });
+  for (const s of [-1, 1]) studs(kit, rand, 26, w - 0.6, 0.6, top - 0.3, (u, v) => [u, v, s * (deep / 2 + 0.02)], 0);
   merlons(kit, -w / 2, w / 2, top - 0.05, deep / 2 - 0.2);
   return kit;
 }
@@ -79,7 +83,7 @@ function gatehouse({ seed }) {
   const { gate, deep, top, arch, tower } = WALL, rand = random(seed + 70);
   const kit = new Kit(), color = GATE_COLORS[seed];
   for (const s of [-1, 1]) turret(kit, s * (gate + tower + 0.2), 2.4, tower, 8, { roof: 3.8, color, windows: [[Math.PI / 2, 5.4], [-Math.PI / 2 - s * 0.6, 6.4]] });
-  kit.add(box(), STONE, { at: [0, (top + arch) / 2 + 0.1, 0], scale: [gate * 2 + 1, top - arch, deep], top: STONE_LIGHT, ...stone });
+  kit.add(box(), STONE, { at: [0, (top + arch) / 2 + 0.1, 0], scale: [gate * 2 + 1, top - arch, deep + 0.08], top: STONE_LIGHT, ...stone });
   // Round corners below, and the ends of a gate that is pulled up
   for (const s of [-1, 1]) for (let i = 0; i < 3; i++) kit.add(box(), STONE_LIGHT, { at: [s * (gate - 0.12 - i * 0.34), arch - 0.62 + i * 0.3, 0], rot: [0, 0, s * (0.3 + i * 0.45)], scale: [0.42, 0.95, deep - 0.1], ...stone });
   for (let i = -5; i <= 5; i++) kit.add(cone(0.09, 0.4, 5), '#5a5f6a', { at: [i * 0.42, arch - 0.12, 0.2], rot: [Math.PI, 0, 0], finish: 'metal' });
@@ -220,9 +224,9 @@ function mirror() {
   return kit;
 }
 
-// For a trophy, with a ribbon in the colour of its hero. The last one is for all quests.
+// For a trophy, with a ribbon in the colour of its hero. The last two are for all quests and for the adventure.
 function plinth({ seed }) {
-  const { r, up } = PLINTH, kit = new Kit(), color = ['#f0693c', '#b06cff', '#d3cf45', '#3fc4b6', '#e23b5a'][seed];
+  const { r, up } = PLINTH, kit = new Kit(), color = ['#f0693c', '#b06cff', '#d3cf45', '#3fc4b6', '#e23b5a', '#3f6fd8'][seed];
   kit.add(rod(r, r * 1.12, 0.16, 24), STONE, { at: [0, 0.08, 0], top: STONE_LIGHT, ...stone }).add(rod(r * 0.78, r * 0.86, up - 0.2, 24), '#e8e0d0', { at: [0, up / 2, 0], top: '#fbf4e6', ...stone }).add(rod(r, r * 0.86, 0.12, 24), STONE_LIGHT, { at: [0, up - 0.06, 0], top: '#fbf4e6', ...stone });
   kit.add(rod(r * 0.84, r * 0.86, 0.16, 24), color, { at: [0, up * 0.62, 0], finish: 'cloth' });
   for (const y of [0.16, up - 0.13]) kit.add(ring(r * 0.88, 0.025), GOLD, { at: [0, y, 0], rot: [Math.PI / 2, 0, 0], finish: 'metal' });

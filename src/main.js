@@ -3,7 +3,8 @@ import { changeHero, createFighter, createWorld, step } from './sim.js';
 import { createLand, placeAt, PLACES } from './land.js';
 import { createMinimap } from './minimap.js';
 import { pollInputs } from './input.js';
-import { createChaseCamera, createFighterView, createRenderer, createStage } from './scene.js';
+import { createChaseCamera } from './chase.js';
+import { createFighterView, createRenderer, createStage } from './scene.js';
 import { HEROES, PLAYER_COLORS } from './heroes.js';
 import { splitScreen } from './layout.js';
 import { BIOME_SIGNS, HEARTS, WAVES, createQuests, createSiege, gather, goalAt, goalOf, isFound, payOf, settle as settleQuest, signOf, stepQuests, talkTo, wordsOf } from './quests.js';
@@ -13,14 +14,14 @@ import { createPickups } from './pickups.js';
 import { createMenu } from './menu.js';
 import { rings, stick } from './buttons.js';
 import { trailsOf } from './trail.js';
-import { BADGES, CHAPTERS, FRIENDS, advance, createLessons, filmBefore, firstPage, friendsIn, isBegun, isFresh, learn, lessonOf, loadProgress, openIn, playedBy, saveProgress, taskOf } from './campaign.js';
+import { BADGES, CHAPTERS, FRIENDS, advance, callDown, createLessons, filmBefore, firstPage, friendsIn, isBegun, isFresh, learn, lessonOf, loadProgress, openIn, playedBy, saveProgress, taskOf } from './campaign.js';
 import { createVeils } from './veil.js';
 import { createTheater } from './theater.js';
 import { createShop } from './shop.js';
 import { createBuilder } from './builder.js';
 import { PARTS, STARTER, loadBuild, partOf, saveBuild } from './builds.js';
 import { isUnlocked, pictureOf, unlock } from './unlocks.js';
-import { GRAND, award, isWon } from './trophies.js';
+import { FINISH, GRAND, award, isWon } from './trophies.js';
 import { createTrophyHall, trophyRow } from './trophyhall.js';
 import { saveWallets, walletOf } from './wallet.js';
 import { createAudio } from './audio.js';
@@ -168,7 +169,7 @@ const saved = loadProgress();
 
 /** The heroes that can be played now. */
 const heroesNow = () => (tale && !tale.again ? friendsIn(tale) : HEROES.map((_, i) => i));
-/** When the adventure is played again, the first player stays the hero it is about. The others can be anyone. */
+/** When the adventure is played as one hero, the first player can be nobody else. The others can be anyone. */
 const isLead = (player) => Boolean(tale?.again) && (players[0] ?? player) === player;
 /** Who a player is when they come in. */
 const heroFor = (player) => {
@@ -225,6 +226,12 @@ function setUp() {
   if (!theater.playing) placeFriend();
   villagerViews.forEach((v) => v.say(null));
   signs.forEach((sign, i) => sign.update(villagers[i], null, 0));
+  callDown(villagers, land, tale !== null);
+  if (!theater.playing) placePractice();
+}
+
+// The calm monster of the first lessons. Not during a film, where it would stand in the way.
+function placePractice() {
   const spot = tale && tale.step === 0 && CHAPTERS[tale.chapter].practice;
   if (practice) {
     dismiss(practice);
@@ -283,8 +290,13 @@ function showScene(name, begin, done, lead = tale?.lead) {
   hudRoot.hidden = true;
   if (friend !== null) lineup[friend].remove();
   friend = null;
+  // Monsters that ran after someone go home, out of the picture.
+  for (const f of world.fighters) if (f.kind === 'rock' && !f.spawn.siege) Object.assign(f, { x: f.spawn.x, y: f.spawn.y, z: f.spawn.z, vy: 0, attackTime: -1, wander: null });
+  if (practice) dismiss(practice);
+  practice = null;
   theater.show(name, begin, () => {
     placeFriend();
+    placePractice();
     theirs.forEach((v) => v.show());
     hudRoot.hidden = false;
     settle = 30;
@@ -304,10 +316,10 @@ function showCard() {
 function nextChapter() {
   audio.ui('ready');
   if (ended) {
-    const { lead } = tale;
+    const { lead, again } = tale;
     tale = null;
     trophyHall.polish();
-    showScene('ending', setUp, () => menu.open('chapter', { heading: `🎉 🏆 ${HEROES[lead].name} 🎉`, body: `<figure class="scene"><img src="./pictures/swap.webp" alt="" width="480" height="300"><figcaption>🏆 👉 🏰</figcaption></figure>${trophyRow()}` }), lead);
+    showScene('ending', setUp, () => menu.open('chapter', { heading: `🎉 🏆 ${again ? HEROES[lead].name : ''} 🎉`, body: `<figure class="scene"><img src="./pictures/swap.webp" alt="" width="480" height="300"><figcaption>🏆 👉 🏰</figcaption></figure>${trophyRow()}` }), lead);
     return;
   }
   // On they go from where they are. If a friend was found, everyone gets to know their moves.
@@ -395,6 +407,7 @@ function join(device, inputs) {
   players.sort((a, b) => a.slot - b.slot);
   player.dress(player.wallet.wearing);
   showHero(player);
+  if (isLead(players[0])) becomeHero(players[0], tale.lead); // also when the first player comes back later
   lineup.forEach((v) => v.remove());
   layout();
   keepScreenAwake();
@@ -472,6 +485,7 @@ const menu = createMenu(document.querySelector('#menu'), {
     if (saved.done) menu.open('pick');
     else startAdventure(device, firstPage());
   },
+  together: (device) => startAdventure(device, firstPage()),
   lead: (device, hero) => startAdventure(device, firstPage(hero, true)),
   carryOn(device) {
     const { chapter, step, spot, lead, again } = saved;
@@ -508,7 +522,7 @@ const menu = createMenu(document.querySelector('#menu'), {
     window.close(); // works in the installed app. A browser tab stays, with a goodbye.
   },
 }, (name) => audio.ui(name), () => ({ begun: isBegun(saved), done: saved.done, trophies: trophyRow(), heroes: HEROES.map(({ name }, i) => ({ name, heart: HEARTS[i], won: isWon(i) })) }));
-if (saved.done && !HEROES.some((_, i) => isWon(i))) award(firstPage().lead); // finished before there were trophies: that was with Muddletop
+if (saved.done && !isWon(FINISH)) award(FINISH); // finished before there were trophies
 trophyHall.polish();
 menu.open('title');
 
@@ -634,7 +648,7 @@ function finishTask() {
   const [task] = quests, next = advance(tale);
   if (next === 'end') {
     ended = true;
-    award(tale.lead);
+    award(tale.again ? tale.lead : FINISH);
     saveProgress(Object.assign(saved, firstPage(), { done: true }));
   } else keep();
   if (next !== 'end' && !filmBefore(tale)) setUp();

@@ -3,7 +3,7 @@
 // plus emoji signs over villagers who have something to offer.
 import * as THREE from '../vendor/three.module.js';
 import { Kit, cone, rod } from './kit.js';
-import { SPEECH } from './villagers.js';
+import { SPEECH } from './chase.js';
 
 const LAYER = 10; // the first player's own layer
 

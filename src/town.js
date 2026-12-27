@@ -14,8 +14,8 @@ const RAD = Math.PI / 180;
 const HOUSES = [-31, 17, 34, 68, 83, 124, 174, 225];
 
 /** People of the town, numbered after everyone else in land.js. See PEOPLE in villagers.js and the quests. */
-/** The trophies stand along the walls of the hall: one for each hero, and the one for all quests across from the mirror. See trophies.js. */
-const TROPHIES = [[-6.3, -26.1], [6.3, -26.1], [-6.3, -28.6], [6.3, -28.6], [-6.1, -23.4]];
+/** The trophies stand along the walls of the hall: one for each hero, the one for all quests across from the mirror, and the one for the adventure beside it. See trophies.js. */
+const TROPHIES = [[-6.3, -26.1], [6.3, -26.1], [-6.3, -28.6], [6.3, -28.6], [-6.1, -23.4], [-6.3, -21.1]];
 export const PLINTH = { r: 0.46, up: 0.9 };
 
 const PEOPLE = [
@@ -32,7 +32,7 @@ const PEOPLE = [
   { x: 20.5, z: 10, folk: 'owl', roam: 2 },
   { x: -15.5, z: -11.5, folk: 'owl', roam: 3 },
   { x: 4, z: 19, folk: 'kobold', roam: 3 },
-  { x: -4.8, z: -21.6, yaw: Math.PI, folk: 'owl', stays: true }, // at court
+  { x: -2.7, z: -23.6, yaw: Math.PI, folk: 'owl', stays: true }, // at court
   // The other two sellers. The first one has a stall with hats, see SHOPKEEPER in land.js. shop: which kinds of items
   { x: -10.3, z: 8.9, yaw: -2.2, folk: 'gnome', stays: true, shop: ['face', 'neck'] },
   { x: 12.7, z: 14.3, yaw: 2.4, folk: 'owl', stays: true, shop: ['trail'] },

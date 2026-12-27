@@ -5,7 +5,7 @@ import { biomes, createLand } from '../src/land.js';
 import { ROCK_HEARTS, createFighter, createWorld, step } from '../src/sim.js';
 import { board } from '../src/rides.js';
 import { QUESTS, WAVES, createQuests, createSiege, createTask, gather, goalOf, isFound, settle, stepQuests, talkTo } from '../src/quests.js';
-import { CHAPTERS, FRIENDS, advance, createLessons, firstPage, friendsIn, isBegun, learn, lessonOf, loadProgress, openIn, saveProgress, taskOf } from '../src/campaign.js';
+import { CHAPTERS, FRIENDS, advance, callDown, createLessons, firstPage, friendsIn, isBegun, learn, lessonOf, loadProgress, openIn, saveProgress, taskOf } from '../src/campaign.js';
 import { GATES, WALL } from '../src/town.js';
 import { ZONES } from '../src/zones.js';
 
@@ -59,6 +59,7 @@ test('the whole adventure can be walked by following the arrow, without ever bei
   const progress = firstPage();
   const world = createWorld(land);
   const villagers = world.fighters.filter((f) => f.kind === 'villager');
+  callDown(villagers, land, true);
   const { start } = CHAPTERS[0];
   const f = hero(start.x, start.z, 3);
   for (let next = ''; next !== 'end';) {
@@ -196,4 +197,15 @@ test('every hero can finish their lessons', () => {
     assert.equal(lessonOf(lessons), null, `${names[lessons.at]} of hero ${index}`);
     if (rock) assert.ok(Math.hypot(rock.x - x, rock.z - z + 5) < 4 && f.hearts === 3, 'the practice monster keeps calm');
   }
+});
+
+test('nobody has to climb the oak for a quest in the adventure, and in free play its gnomes are back up there', () => {
+  const villagers = createWorld(land).fighters.filter((f) => f.kind === 'villager'), before = villagers.map(({ x, y, z }) => ({ x, y, z }));
+  const above = (f) => f.y - land.height(f.x, f.z);
+  const high = villagers.filter((f) => f.spawn.folk === 'gnome' && above(f) > 2);
+  assert.ok(high.length > 0);
+  callDown(villagers, land, true);
+  for (const f of high) assert.ok(above(f) < 0.1 && !land.solid(f.x, f.y + 1.2, f.z, 0.9));
+  callDown(villagers, land, false);
+  assert.deepEqual(villagers.map(({ x, y, z }) => ({ x, y, z })), before);
 });

@@ -35,7 +35,7 @@ The four friends are blown apart, and Muddletop sets out to find the others. Nob
 
 | Chapter | What happens | What opens, one after the other |
 | --- | --- | --- |
-| 1 | Muddletop comes down in the hills, where a calm rock monster is there to practise on | The hills and the forest, then the mushroom caverns through the hollow oak |
+| 1 | Muddletop comes down in the hills, where a calm rock monster is there to practise on. The gnomes from the top of the oak wait on the ground beside it, so nobody has to climb. In free play they are up there again | The hills and the forest, then the mushroom caverns through the hollow oak |
 | 2 | Gimpers waits in the goblin village | The swamp and the castle town, then the snow with the balloon to the snowy owls, then the ice caverns |
 | 3 | Blinx waits in the kobold colony | The desert and the caverns below it, then the canyon |
 | 4 | Sledge waits at the foot of the volcano | The volcano, then the fire caverns |
@@ -45,7 +45,7 @@ When a friend is found, everyone turns into that hero and learns their moves wit
 
 **The last battle** is at the castle: one monster from every biome. Six come to the gates, each at the gate to its own land, three drop into the town, and the last one is the giant from the first day. These don't get up again.
 
-Whoever has finished the adventure can play it again with any of the four heroes in the lead. That one and Muddletop change places in the story, and the first player stays that hero to the end. The others can be anyone.
+Whoever has finished the adventure can play it again, all together or as one hero, in any order. As one hero, that one and Muddletop change places in the story, and the first player stays that hero to the end: the top button and the mirror do nothing for them. The others can be anyone.
 
 Sixteen short films tell the story, one whenever something opens or a friend is found. The heroes in them are the real ones, in the real valley, and they speak in emoji. To skip a film, **hold** the bottom button (or the skip button on the screen) for about a second until the bar is full. A tap does nothing. The scripts are in `src/scenes.js`.
 
@@ -53,7 +53,7 @@ Walls of light stand around the closed sections, and the round map shows them da
 
 ## Trophies
 
-Five plinths stand in the hall of the castle. Four are for finishing the adventure, one with each hero in the lead: a golden statue of that hero. The fifth is for doing all 44 quests, which also unlocks everything there is: a big golden cup. Until they are won, they are of dark stone, and whoever comes close can read what is missing. They are kept on the device, for all players together.
+Six plinths stand in the hall of the castle. A small golden castle is for finishing the adventure. After that, there are four more to win, one for going through all of it again as one hero: a golden statue of that hero. The last one is for doing all 44 quests, which also unlocks everything there is: a big golden cup. Until they are won, they are of dark stone, and whoever comes close can read what is missing. They are kept on the device, for all players together.
 
 ## The map
 
@@ -199,7 +199,7 @@ The game lowers its sharpness by itself when a device can't keep up.
 - `src/sounds.js`: how every sound is made. There are no sound files. `src/audio.js` plays them, and makes up the music.
 - `src/kit.js`, `src/noise.js`: the shapes and patterns that all models are built from. The only image files are the app icons and `pictures/`, which are shots from the game. `bodies.bin` is made by the code.
 - `src/menu.js`: the title, the pause menu and the controls. `src/buttons.js`: the pictures of the buttons.
-- `src/scene.js`: puts the drawn world together, plus the cameras.
+- `src/scene.js`: puts the drawn world together. `src/chase.js` is the camera behind each hero. It stays out of walls and rock.
 - `src/main.js`: joining, splitscreen and the game loop.
 - `sw.js`: offline play. Add new files to its list.
 - `vendor/`: three.js 0.188.0, unmodified.

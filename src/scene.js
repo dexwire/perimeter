@@ -1,13 +1,12 @@
 // Puts the drawn world together. Reads the simulation, never changes it.
 import * as THREE from '../vendor/three.module.js';
-import { forward, swingOf } from './sim.js';
 import { createEnvironment } from './environment.js';
 import { createEffects } from './effects.js';
 import { createHero, PLAYER_COLORS } from './heroes.js';
 import { createOwn } from './own.js';
 import { createShots } from './shots.js';
 import { createRockMonster } from './rockmonster.js';
-import { SPEECH, createVillager } from './villagers.js';
+import { createVillager } from './villagers.js';
 
 export function createRenderer(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -91,114 +90,6 @@ export function createFighterView(fighter, index, scene, land) {
       ring.position.set(f.x, f.y + 0.04, f.z);
       ring.quaternion.setFromUnitVectors(UP, slope.set(0, 1, 0));
       if (f.y < h + 0.1) ring.quaternion.setFromUnitVectors(UP, slope.set(height(f.x - e, f.z) - height(f.x + e, f.z), 2 * e, height(f.x, f.z - e) - height(f.x, f.z + e)).normalize());
-    },
-  };
-}
-
-// Follows a value like a soft spring: it starts gently, catches up, and never overshoots.
-function follower(value, softness) {
-  let speed = 0;
-  return (target, dt) => {
-    const w = 2 / softness;
-    const gap = value - target;
-    const pull = (speed + w * gap) * dt;
-    const fade = Math.exp(-w * dt);
-    speed = (speed - w * pull) * fade;
-    value = target + (gap + pull) * fade;
-    return value;
-  };
-}
-
-export function createChaseCamera(fighter, land) {
-  const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 200);
-  camera.layers.enable(SPEECH);
-  // Higher numbers follow more loosely.
-  let followX = follower(fighter.x, 0.2);
-  let followZ = follower(fighter.z, 0.2);
-  let followY = follower(fighter.y, 0.32);
-  let followYaw = follower(fighter.yaw, 0.26);
-  let followLook = follower(fighter.yaw, 0.12);
-  const followSpeed = follower(0, 0.5);
-  let shake = 0;
-  let punch = 0; // narrows the view for a moment when a blow lands
-  let tense = 0; // moves in while a finisher builds up
-  let slant = 0;
-  let y = fighter.y;
-  let facing = false;
-  let front = 0; // 1 looks the hero in the face, in the shop
-  let room = 1; // share of the full distance that is free of trees, walls and hills
-  return {
-    camera,
-    /** on: look at the front of the hero, without speech bubbles in the way. */
-    face(on) {
-      facing = on;
-      camera.layers[on ? 'disable' : 'enable'](SPEECH);
-    },
-    // A slam close by gives a small bump.
-    bump(x, z) {
-      shake = Math.max(shake, 0.16 * Math.max(0, 1 - Math.hypot(x - fighter.x, z - fighter.z) / 9));
-    },
-    /** A blow of this hero landed, or one hit them. power: 0 to 1. */
-    impact(power) {
-      shake = Math.max(shake, 0.05 + power * 0.17);
-      punch = Math.max(punch, power);
-      slant = (Math.random() < 0.5 ? -1 : 1) * power * 0.035;
-    },
-    update(dt, aspect) {
-      const f = fighter;
-      const building = f.attackTime >= 0 && f.combo === 2 && f.attackTime < swingOf(f).windup + swingOf(f).active;
-      tense += ((building ? 1 : 0) - tense) * (1 - Math.exp(-(building ? 9 : 5) * dt));
-      punch *= Math.exp(-9 * dt);
-      slant *= Math.exp(-8 * dt);
-      if (Math.hypot(f.x - camera.position.x, f.z - camera.position.z) > 20) {
-        // Woke up at a camp far away: go there at once.
-        followX = follower(f.x, 0.2);
-        followZ = follower(f.z, 0.2);
-        followY = follower(f.y, 0.32);
-        followYaw = follower(f.yaw, 0.26);
-        followLook = follower(f.yaw, 0.12);
-      }
-      const x = followX(f.x, dt);
-      // Keeps up with long falls and rides through the air.
-      y = followY(f.y, dt * (1 + Math.min(4, Math.max(0, Math.abs(f.y - y) - 1.2) * 2)));
-      const z = followZ(f.z, dt);
-      const speed = followSpeed(f.down > 0 ? 0 : f.speed / 7, dt);
-      // The view swings round after the hero, and looks into the turn a little sooner than it moves.
-      front += ((facing ? 1 : 0) - front) * (1 - Math.exp(-5 * dt));
-      const behind = forward(followYaw(f.yaw, dt) + front * 2.75);
-      const ahead = forward(followLook(f.yaw, dt));
-      shake *= Math.exp(-7 * dt);
-      const now = performance.now();
-      const jolt = Math.sin(now * 0.05) * shake;
-      const sideways = Math.sin(now * 0.037 + 1) * shake * 0.7;
-      // Pulls back a little at speed.
-      const big = Math.max(-0.3, (f.scale - 1) * 1.1); // looks up at the large ones, and down at the small ones
-      const distance = 6 + Math.abs(speed) * 0.7 - front * 2.4 - tense * 1.1 - punch * 0.5 + big * 1.6;
-      const eye = y + 1.2 - front * 0.2 + big;
-      const at = (t) => [x - behind.x * distance * t, eye + (2 - tense * 0.45) * t * (1 - front * 0.75), z - behind.z * distance * t];
-      // Come closer when something is in the way, quickly; move back out slowly.
-      let free = 1;
-      for (let t = 0.1; t <= 1; t += 0.05) {
-        if (land.solid(...at(t), 0.35, true)) { free = Math.max(0.12, t - 0.07); break; }
-      }
-      room += (free - room) * (1 - Math.exp(-(free < room ? 22 : 2.5) * dt));
-      camera.position.set(...at(room));
-      // Against a wall there is no room behind the hero, so look down from above.
-      const above = 1.5 * (1 - room) ** 2 * (1 - front);
-      let lifted = 0;
-      for (let up = above; up > 0.05; up -= 0.3) {
-        if (land.solid(camera.position.x, camera.position.y + up, camera.position.z, 0.12, true)) continue;
-        camera.position.y += lifted = up;
-        break;
-      }
-      camera.position.y = Math.max(camera.position.y, land.floorAt(camera.position.x, y + 1, camera.position.z) + 0.5) + jolt;
-      const reach = 2.6 * (1 - front) * (1 - Math.min(0.8, lifted * 0.7));
-      camera.lookAt(x + ahead.x * reach + behind.z * sideways, y + 1 - front * 0.4 - lifted * 0.2 + big + jolt, z + ahead.z * reach - behind.x * sideways);
-      camera.rotateZ(slant);
-      // Tall, narrow views need a wider angle to show enough to the sides.
-      camera.fov = (aspect < 1 ? 70 : 57) + Math.max(0, speed) * 4 - punch * 5;
-      camera.aspect = aspect;
-      camera.updateProjectionMatrix();
     },
   };
 }

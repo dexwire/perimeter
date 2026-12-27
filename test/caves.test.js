@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createLand, OAK_FORT, PLACES, placeAt } from '../src/land.js';
+import { createChaseCamera } from '../src/chase.js';
 import { QUESTS, createTask, goalOf } from '../src/quests.js';
 import { createFighter, createWorld, step } from '../src/sim.js';
 
@@ -200,4 +201,30 @@ test('lava below the volcano burns, but not on the hills above it, and nobody is
     }
     assert.ok(p.hearts > 0 && Math.hypot(p.x - goal.x, p.z - goal.z) < 2.6, `across at ${a.toFixed(1)}`);
   }
+});
+
+test('the camera never looks through the rock of a tunnel, wherever a hero runs, turns and jumps', () => {
+  let seed = 5;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  let frames = 0, out = 0;
+  for (const { points } of caves.roads) for (let n = 0; n < 4; n++) {
+    const k = 2 + Math.floor(random() * (points.length - 2)), a = points[k - 1], b = points[k], u = random();
+    const x = a.x + (b.x - a.x) * u, z = a.z + (b.z - a.z) * u;
+    if (!caves.sample(x, z).roofed) continue;
+    const p = hero(x, z, caves.sample(x, z).floor), world = { fighters: [p], events: [], shots: [], balloon: null, land };
+    p.yaw = random() * 6;
+    const { camera, update } = createChaseCamera(p, land);
+    for (let t = 0, turn = 0; t < 600; t++) {
+      if (t % 40 === 0) turn = random() < 0.6 ? (random() - 0.5) * 0.12 : 0;
+      p.yaw += turn;
+      p.hearts = 3;
+      step(world, new Map([[p, { ...forwards, jump: random() < 0.01 }]]), 1 / 60);
+      update(1 / 60, 1.7);
+      const { x: cx, y: cy, z: cz } = camera.position, c = caves.sample(cx, cz);
+      if (t < 30 || !land.under(p.x, p.y + 0.5, p.z) || !c.roofed) continue;
+      frames++;
+      if (caves.skin(cx, cy, cz, c) > -0.05) out++;
+    }
+  }
+  assert.ok(frames > 20000 && out < frames * 0.001, `${out} of ${frames}`);
 });

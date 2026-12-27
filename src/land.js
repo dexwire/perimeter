@@ -67,6 +67,13 @@ export class Land {
     return this.#cells[Number(under)].get(Math.floor(x / CELL) * 1000 + Math.floor(z / CELL)) ?? this.#none;
   }
 
+  /** True when a camera here would be in the rock of a cave, or so close that it looks through. */
+  buried(x, y, z, size) {
+    if (!this.under(x, y, z)) return false;
+    const c = this.caves.sample(x, z);
+    return c.roofed && this.caves.skin(x, y, z, c) > -size;
+  }
+
   /** True when a ball here would touch the ground or an obstacle. see: for a camera, which looks past railings, stairs and the great trunk. */
   solid(x, y, z, size, see = false) {
     const under = this.under(x, y, z);
