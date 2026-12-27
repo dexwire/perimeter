@@ -115,13 +115,32 @@ export function stepQuests(quests, events, dt, random = Math.random) {
 }
 
 const OUT = 172; // metres from the middle of the map: from here on it is the edge
-// Every spot of a biome that a hero can walk to from the campfire there, found once for each land. edge: far out, and maybe far from the camp.
-const known = new WeakMap();
-function spotsOf(biome, land) {
+const known = new WeakMap(); // land -> biome -> { search, spots: null until the search is over }
+function searchOf(biome, land) {
   if (!known.has(land)) known.set(land, {});
-  const spots = known.get(land);
-  if (spots[biome]) return spots[biome];
-  const under = BELOW.has(biome);
+  return (known.get(land)[biome] ??= { search: search(biome, land), spots: null });
+}
+/** Goes on with a search until a time, as of performance.now(). Returns the spots, or null if they are not all found yet. */
+function follow(found, until = Infinity) {
+  while (!found.spots && (until === Infinity || performance.now() < until)) {
+    const { done, value } = found.search.next();
+    if (done) found.spots = value;
+  }
+  return found.spots;
+}
+const spotsOf = (biome, land) => follow(searchOf(biome, land));
+
+const GATHERED = [...new Set(QUESTS.filter((q) => q.thing).map((q) => q.biome))];
+/** Finding the spots takes far longer than one frame. So this does it bit by bit before anyone takes a quest, those of these quests first. Returns true when all are found. */
+export function lookAhead(quests, land, until) {
+  const soon = quests.filter((q) => q.thing).map((q) => q.biome);
+  return [...soon, ...GATHERED].every((biome) => follow(searchOf(biome, land), until));
+}
+
+// Every spot of a biome that a hero can walk to from the campfire there. All sections count as open: gather() leaves out the closed ones.
+// edge: far out, and maybe far from the camp. Pauses after each spot it looks at.
+function* search(biome, land) {
+  const under = BELOW.has(biome), trails = trailsOf(land);
   const start = campOf(biome, land);
   const height = (x, z) => land.height(x, z, under);
   const wide = biome === 'meadow' ? 38 : 60;
@@ -139,6 +158,7 @@ function spotsOf(biome, land) {
   const seen = new Set(queue.map(String));
   const found = [];
   for (const [x, z] of queue) { // grows while it runs
+    yield;
     if (!free(x, z)) continue;
     if (under && land.caves.lairAt?.(x, z)) continue; // nothing lies about where the bosses are
     const share = under ? land.caves.shares(x, z)[biome] : biomes(x, z)[biome];
@@ -146,7 +166,9 @@ function spotsOf(biome, land) {
     const cool = [[2.5, 0], [-2.5, 0], [0, 2.5], [0, -2.5]].every(([dx, dz]) => !land.lava(x + dx, height(x + dx, z + dz), z + dz));
     const crater = !under && land.pools?.length && Math.hypot(land.pools[0].x - x, land.pools[0].z - z) < land.pools[0].r + 9; // easy to get into, hard to get out of
     const shade = under && land.near(x, z, true).some((c) => c.bottom > y + 1 && Math.hypot(c.x - x, c.z - z) < c.r + 0.8); // the cap of a mushroom, where heroes walk above it
-    if (share > 0.7 && cool && !crater && !shade && (under || (trailsOf(land).leadsTo(x, z) && trailsOf(land).far({ x, z }, start) < Infinity)) && !land.safe(x, y, z, 2) && land.monsters.every((m) => Math.hypot(m.x - x, m.z - z) > 4)) found.push({ x, y, z, edge: !under && Math.hypot(x, z) > OUT, near: Math.hypot(x - start.x, z - start.z) <= wide });
+    let joined = true;
+    if (!under && share > 0.7) while ((joined = trails.joins({ x, z }, start)) === null) yield;
+    if (share > 0.7 && cool && !crater && !shade && (under || (trails.leadsTo(x, z) && joined)) && !land.safe(x, y, z, 2) && land.monsters.every((m) => Math.hypot(m.x - x, m.z - z) > 4)) found.push({ x, y, z, edge: !under && Math.hypot(x, z) > OUT, near: Math.hypot(x - start.x, z - start.z) <= wide });
     for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const next = [x + dx, z + dz];
       if (seen.has(String(next)) || Math.abs(height(...next) - y) > 0.7) continue; // too steep
@@ -154,7 +176,7 @@ function spotsOf(biome, land) {
       queue.push(next);
     }
   }
-  return (spots[biome] = found);
+  return found;
 }
 
 /** True once a hero has reached the friend they look for. */
@@ -176,6 +198,8 @@ export function gather(quests, heroes, land, random = Math.random) {
       for (let apart = 14; quest.items.length < quest.need; apart *= 0.93) {
         const from = quest.edge && !quest.items.length && edge.length ? edge : near;
         const { x, y, z } = from[Math.floor(random() * from.length)], spot = { x, y, z };
+        // Right beside a closed section, the only way there may lead through it.
+        if (gates && [[1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]].some(([dx, dz]) => !gates.isOpen(x + dx, y, z + dz))) continue;
         if (quest.items.every((i) => Math.hypot(i.x - spot.x, i.z - spot.z) > apart)) quest.items.push(spot);
       }
     }

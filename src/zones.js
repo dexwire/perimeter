@@ -55,6 +55,8 @@ export function createGates(land) {
     zoneAt,
     has: (name) => open === null || open.has(name),
     isOpen: (x, y, z) => open === null || open.has(zoneAt(x, y, z)),
+    /** The section on top of the hills at a point, whatever lies below it. */
+    zoneOutside: zoneOnHills,
     /** For a point on top of the hills. */
     isOpenOutside: (x, z) => open === null || open.has(zoneOnHills(x, z)),
     /** Keeps a hero out of closed sections. from: where they were before this step. Returns true if a wall held them. */

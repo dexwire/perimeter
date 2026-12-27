@@ -38,6 +38,7 @@ export function createChaseCamera(fighter, land) {
   let far = false;
   let back = 0; // 1 stands further away, to see all of a boss
   let front = 0; // 1 looks the hero in the face, in the shop
+  let lift = 0; // metres the camera is raised where there is no room behind the hero
   let room = 1; // share of the full distance that is free of trees, walls and hills
   return {
     camera,
@@ -103,22 +104,35 @@ export function createChaseCamera(fighter, land) {
       const at = (t) => [cx - behind.x * distance * t, eye + (2 + back * 0.9 - tense * 0.45) * t * (1 - front * 0.75), cz - behind.z * distance * t];
       const inside = land.under(f.x, f.y + 0.5, f.z);
       // Come closer when something is in the way, quickly; move back out slowly.
+      const stuck = (t) => (t > 0.07 && land.solid(...at(t), 0.35, true)) || land.buried(...at(t), 0.35);
       let free = 1;
       for (let t = 0.05; t <= 1; t += 0.05) {
-        if ((t > 0.07 && land.solid(...at(t), 0.35, true)) || land.buried(...at(t), 0.35)) { free = Math.max(inside ? 0.02 : 0.12, t - 0.07); break; }
+        if (!stuck(t)) continue;
+        // The exact point, or else the camera would move in jerks.
+        let clear = t - 0.05, blocked = t;
+        for (let i = 0; i < 4; i++) {
+          const half = (clear + blocked) / 2;
+          if (stuck(half)) blocked = half;
+          else clear = half;
+        }
+        free = Math.max(inside ? 0.02 : 0.12, clear - 0.02);
+        break;
       }
-      // Below the ground at once, because behind the rock there is nothing to see.
-      if (inside && free < room) room = free;
-      else room += (free - room) * (1 - Math.exp(-(free < room ? 22 : 2.5) * dt));
+      room += (free - room) * (1 - Math.exp(-(free < room ? 22 : 2.5) * dt));
+      // Below the ground at once if it would be in the rock, because there is nothing to see behind it.
+      if (inside && free < room && land.buried(...at(room), 0.15)) room = free;
       camera.position.set(...at(room));
       // Against a wall there is no room behind the hero, so look down from above.
       const above = 1.5 * (1 - room) ** 2 * (1 - front);
-      let lifted = 0;
-      for (let up = above; up > 0.05; up -= 0.3) {
-        if (land.solid(camera.position.x, camera.position.y + up, camera.position.z, 0.12, true) || land.buried(camera.position.x, camera.position.y + up, camera.position.z, 0.3)) continue;
-        camera.position.y += lifted = up;
-        break;
-      }
+      const blocked = (up, size) => land.solid(camera.position.x, camera.position.y + up, camera.position.z, 0.12, true) || land.buried(camera.position.x, camera.position.y + up, camera.position.z, size);
+      let high = above;
+      while (high > 0.05 && blocked(high, 0.3)) high -= 0.1;
+      high = Math.max(0, high);
+      // Gently, because the ceilings are rough. Only where the rock is too close, at once.
+      lift += (high - lift) * (1 - Math.exp(-8 * dt));
+      if (lift > high && blocked(lift, 0.15)) lift = high;
+      const lifted = lift;
+      camera.position.y += lifted;
       camera.position.y = Math.max(camera.position.y, land.floorAt(camera.position.x, y + 1, camera.position.z) + 0.5) + jolt;
       const reach = 2.6 * (1 - front) * (1 - Math.min(0.8, lifted * 0.7));
       camera.lookAt(x + ahead.x * reach + behind.z * sideways, y + 1 - front * 0.4 - lifted * 0.2 + back * room * 2.3 + big + jolt, z + ahead.z * reach - behind.x * sideways);

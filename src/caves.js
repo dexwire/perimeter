@@ -265,12 +265,15 @@ export function createCaves(surface) {
     for (let i = 1; i < n; i++) if (sample(mix(a.x, b.x, i / n), mix(a.z, b.z, i / n)).d > -0.4) return false;
     return true;
   };
+  // The closest corner that a spot leads straight to, or else the closest of all. The arrows ask for the same spots again and again.
+  const asked = new Map();
   const closest = (p) => {
-    let best = 0, least = Infinity;
-    nodes.forEach((n, i) => {
-      const l = Math.hypot(n.x - p.x, n.z - p.z) + (open(p, n) ? 0 : 1000);
-      if (l < least) { least = l; best = i; }
-    });
+    const key = `${p.x},${p.z}`;
+    if (asked.has(key)) return asked.get(key);
+    const byWay = nodes.map((n, i) => ({ i, n, l: Math.hypot(n.x - p.x, n.z - p.z) })).sort((a, b) => a.l - b.l);
+    const best = (byWay.find(({ n }) => open(p, n)) ?? byWay[0]).i;
+    if (asked.size > 500) asked.clear();
+    asked.set(key, best);
     return best;
   };
   // From every corner to every other: how far it is, and which one comes next. Two caves that are not joined are Infinity apart.
