@@ -30,6 +30,7 @@ const MOODS = {
   colony: { fog: '#4a2c1c', near: 8, far: 60, top: '#4a2c1c', middle: '#4a2c1c', low: '#6a4028', sun: '#ffcf94', power: 1.5, fill: 0.7, shine: 0.35 },
   icecave: { fog: '#4f8cb8', near: 10, far: 72, top: '#2f6a9a', middle: '#4f8cb8', low: '#9cd4f0', sun: '#d8f0ff', power: 1.5, fill: 0.85, shine: 0.6 },
   magma: { fog: '#5c2416', near: 8, far: 66, top: '#3a1610', middle: '#5c2416', low: '#a0482c', sun: '#ffb084', power: 1.2, fill: 0.7, shine: 0.35 },
+  goldmine: { fog: '#4a3414', near: 8, far: 64, top: '#33240f', middle: '#4a3414', low: '#7a5a24', sun: '#ffe0a0', power: 1.4, fill: 0.72, shine: 0.45 },
   shrooms: { fog: '#1f4a50', near: 8, far: 64, top: '#1a3a48', middle: '#1f4a50', low: '#3a7a70', sun: '#a8ffdc', power: 1.1, fill: 0.7, shine: 0.4 },
 };
 MOODS.snowsky = { ...MOODS.sky, fog: '#d3e2f2', low: '#f4f0ec', power: 3 };
@@ -238,7 +239,7 @@ function createProps(land, below) {
   const uses = [];
   for (const prop of land.props) {
     if (Boolean(prop.under) !== below) continue;
-    const key = [prop.kind, prop.seed, prop.look, prop.w, prop.d, prop.kind === 'ruin' ? prop.tall : ''].join();
+    const key = [prop.kind, prop.seed, prop.look, prop.w, prop.d, prop.wide, prop.kind === 'ruin' ? prop.tall : ''].join();
     if (!models.has(key)) models.set(key, PROPS[prop.kind](prop).geometries());
     uses.push({ prop, key });
   }
@@ -273,7 +274,7 @@ function createProps(land, below) {
   for (const { prop, key } of uses) {
     if (!ids.has(key)) ids.set(key, new Map([...models.get(key)].map(([finish, g]) => [finish, meshes.get(finish).addGeometry(g)])));
     m.position.set(prop.x, prop.y, prop.z);
-    m.rotation.set(prop.hangs ? Math.PI : 0, prop.yaw, 0);
+    m.rotation.set(prop.hangs ? Math.PI : prop.tilt ?? 0, prop.yaw, 0, prop.tilt ? 'YXZ' : 'XYZ');
     m.scale.setScalar(prop.scale);
     if (prop.kind === 'basalt') m.scale.y = prop.tall;
     m.updateMatrix();

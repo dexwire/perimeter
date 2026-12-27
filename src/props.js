@@ -8,6 +8,7 @@ import { DWELLINGS } from './dwellings.js';
 import { MASONRY } from './masonry.js';
 import { WILDS } from './wilds.js';
 import { MIRE } from './mire.js';
+import { MINE } from './goldmine.js';
 import { OWLERY } from './owlery.js';
 import { WELL } from './land.js';
 
@@ -349,4 +350,4 @@ function campfire() {
   return kit;
 }
 
-export const PROPS = { oak, tree, pine, snowpine: pine, deadtree, basalt, ice, boulder: rockPile, log, mushroom, bush, ruin, windmill, well, stall, barrel, lantern, fence, campfire, ...DWELLINGS, ...OWLERY, ...MASONRY, ...WILDS, ...MIRE };
+export const PROPS = { oak, tree, pine, snowpine: pine, deadtree, basalt, ice, boulder: rockPile, log, mushroom, bush, ruin, windmill, well, stall, barrel, lantern, fence, campfire, ...DWELLINGS, ...OWLERY, ...MASONRY, ...WILDS, ...MIRE, ...MINE };

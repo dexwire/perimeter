@@ -23,6 +23,7 @@ const party = from({ x: 0, z: -1 }, 180);
 const home = from(PLACES.colony, 4.8), hall = from(PLACES.crystal, 4.8), isle = from(ISLE), oak = from(PLACES.treehouse), glow = from(PLACES.shrooms, -8.8);
 const ice = from(PLACES.icecave, 33), sands = from(PLACES.desert, 4.8), deep = from(PLACES.magma, 25), spring = from(SPRING, 34), coats = from(PLACES.snowcamp), red = from(PLACES.redcamp);
 const frost = from(MOUTHS[0], 18), burrow = from(MOUTHS[1], 4.8), vent = from(MOUTHS[7], 25);
+const pit = from(MOUTHS[11], -10.8), gold = from(PLACES.goldmine), delve = from(PLACES.delve);
 const [bog, fiery] = [GIMPERS, SLEDGE].map((hero) => from(FRIENDS[hero]));
 const cone = from(PLACES.volcano, 8); // its side towards the town is at -z
 
@@ -107,7 +108,7 @@ export const SCENES = {
     shots: [
       [0, { eye: [20, 4, -38], to: [25, 7, -44], look: [50, 4, -82], fov: 58 }],
       [3, { eye: coats.see([-2.6, 1.5, 4]), to: coats.see([-3, 1.5, 4.6]), look: coats.see([-5, 1.1, 8.8]), fov: 54 }],
-      [6, { eye: coats.see([-16, 9, 18]), to: coats.see([-17, 11, 21]), look: coats.see([-8, 6, 6]), lookTo: coats.see([4, 34, -12]), fov: 60 }],
+      [6, { eye: coats.see([-13.6, 9, 18.4]), to: coats.see([-14.4, 11, 21.4]), look: coats.see([-8, 6, 6]), lookTo: coats.see([4, 34, -12]), fov: 60 }],
     ],
     cues: [
       [0.5, null, 'open'], [0.5, null, 'sound', 'ready'], [3.2, 'gimpers', 'say', '🥶', 1.2], [3.5, 'muddletop', 'face', 'gimpers'], [4.5, 'muddletop', 'say', '🧥 😍', 1.3], [4.7, 'gimpers', 'jump'],
@@ -139,7 +140,7 @@ export const SCENES = {
     length: 9, where: 'hills',
     cast: { sledge: { hero: SLEDGE, at: fiery.at([0, 0, NORTH]) } },
     shots: [
-      [0, { eye: [-2, 3, 42], to: [-5, 6, 52], look: [-22, 16, 130], fov: 58 }],
+      [0, { eye: [-1, 3, 42], to: [-2, 6, 52], look: [-22, 16, 130], fov: 58 }],
       [3, { eye: cone.see([-24, 26, -44]), to: cone.see([-15, 30, -42]), look: cone.see([0, 6, 0]), fov: 60 }],
       [6, { eye: fiery.see([-3.6, 1.6, -5.8]), to: fiery.see([-2.8, 1.7, -5]), look: fiery.see([0, 1.3, 0]), fov: 50 }],
     ],
@@ -221,6 +222,21 @@ export const SCENES = {
     ],
     cues: [
       [0.5, null, 'open'], [0.5, null, 'sound', 'ready'], [6.2, 'blinx', 'say', '🏞️ 😍', 1.4], [6.8, 'blinx', 'jump'], [7.4, 'gimpers', 'say', '🌵 🗿 ❗', 1.3], [7.6, 'blinx', 'face', 'gimpers'], [8, 'gimpers', 'attack'],
+    ],
+  },
+  // Something glitters behind the red cliffs. Down there, the dark gnomes dig for gold, and they are not alone.
+  lode: {
+    length: 10, where: 'hills',
+    cast: { blinx: { hero: BLINX, at: pit.at([-0.7, -4.4, SOUTH]) }, gimpers: { hero: GIMPERS, at: pit.at([1.1, -5, SOUTH]) }, muddletop: { hero: MUDDLETOP, at: pit.at([-2.2, -5.2, SOUTH]) } },
+    shots: [
+      [0, { eye: pit.see([3, 2.9, -12.4]), to: pit.see([2.2, 2.6, -11.4]), look: pit.see([-0.3, 1.5, -2]), fov: 56 }],
+      [2.6, { eye: pit.see([1.6, 1.3, -1.6]), to: pit.see([1.2, 1.2, -1.9]), look: pit.see([-0.8, 0.8, -4.9]), fov: 54 }],
+      [4.9, { eye: gold.see([-13, 3.4, -10]), to: gold.see([-9, 3.8, -8]), look: gold.see([5, 1.6, 4]), fov: 60, where: 'cave' }],
+      [7.6, { eye: delve.see([-4.4, 2.3, 6]), to: delve.see([-3.6, 2, 5.2]), look: delve.see([1, 1.4, -2]), fov: 58, where: 'cave' }],
+    ],
+    cues: [
+      [0.5, null, 'open'], [0.5, null, 'sound', 'ready'], [0.8, null, 'gold', pit.see([0, 1.5, -0.5])], [1.2, 'gimpers', 'say', '✨ ❓', 1.2],
+      [2.8, 'blinx', 'say', '⛏️ 🪙 😍', 1.6], [3.2, 'muddletop', 'jump'], [3.6, 'gimpers', 'jump'], [4, 'blinx', 'attack'], [7.7, null, 'sound', 'talk'],
     ],
   },
   // Below the crater it glows.
@@ -316,7 +332,7 @@ export function createScene(name, land, { actors = [], act = {}, lead } = {}) {
     if (hearts) fighter.hearts = hearts;
     cast[who] = { fighter, hidden, to: null, look: null, flight: null, guard: 0, lying: false, words: null, until: 0 };
   }
-  const world = { land, balloon: null, shots: [], events: [], fighters: [] };
+  const world = { land, balloon: null, shots: [], marks: [], events: [], fighters: [] };
   const cues = script.cues.map((cue, i) => [cue, i]).sort(([a, i], [b, j]) => a[0] - b[0] || i - j).map(([cue]) => cue);
   let next = 0, time = 0;
 

@@ -101,7 +101,7 @@ test('the arrow leads up the stairs to the gnomes who pay', () => {
   const world = createWorld(land);
   for (const quest of allQuests()) {
     const giver = world.fighters.filter((f) => f.kind === 'villager')[quest.giver];
-    if (giver.spawn.folk !== 'gnome') continue;
+    if (giver.spawn.folk !== 'gnome' || giver.spawn.clan) continue; // the dark ones live far away
     quest.state = 'ready';
     for (const [x, z] of [[10, -18], [-13, 8], [12, 3], [-4.5, -4]]) walk(hero(PLACES.treehouse.x + x, PLACES.treehouse.z + z), (f) => { const goal = goalOf([quest], f, world.fighters, land); return goal.dist < 2 && Math.abs(goal.y - f.y) < 1 ? null : goal.via; });
   }
@@ -222,6 +222,7 @@ test('the camera never looks through the rock of a tunnel, wherever a hero runs,
       update(1 / 60, 1.7);
       const { x: cx, y: cy, z: cz } = camera.position, c = caves.sample(cx, cz);
       if (t < 30 || !land.under(p.x, p.y + 0.5, p.z) || !c.roofed) continue;
+      if (cy > land.height(cx, cz) + 0.3) continue; // out on the hills, and the hero just came down from there
       frames++;
       if (caves.skin(cx, cy, cz, c) > -0.05) out++;
     }

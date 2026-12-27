@@ -1,12 +1,12 @@
-// Draws the trophies in the hall of the castle: a golden statue for each hero, a golden castle, and a big golden cup.
+// Draws the trophies in the hall of the castle: a golden statue for each hero, a golden castle, the head of a boss, and a big golden cup.
 // Those that are not won yet stand there in plain dark stone.
 import * as THREE from '../vendor/three.module.js';
 import { HEROES, createHero } from './heroes.js';
-import { Kit, ball, limb, ring, rod } from './kit.js';
+import { Kit, ball, boulder, limb, ring, rod } from './kit.js';
 import { createFighter } from './sim.js';
 import { PLINTH } from './town.js';
 import { createBubble } from './villagers.js';
-import { FINISH, GRAND, isWon, wordsFor } from './trophies.js';
+import { BOSS, FINISH, GRAND, isWon, wordsFor } from './trophies.js';
 
 const GOLD = new THREE.MeshStandardMaterial({ color: '#f2b632', metalness: 0.75, roughness: 0.32, emissive: '#6b3d00', emissiveIntensity: 0.55 });
 const PLAIN = new THREE.MeshStandardMaterial({ color: '#565664', roughness: 0.95 });
@@ -51,6 +51,20 @@ function castle() {
   return kit.build();
 }
 
+/** For the bosses: a head of rock with horns and a crown, on two crossed swords. */
+function skull() {
+  const kit = new Kit(), gold = { finish: 'metal' };
+  kit.add(rod(0.4, 0.46, 0.1, 24), '#fff', { at: [0, 0.05, 0], ...gold });
+  for (const s of [-1, 1]) {
+    kit.add(new THREE.BoxGeometry(0.07, 1.25, 0.03), '#fff', { at: [s * 0.02, 0.72, 0.16], rot: [0, 0, s * 0.72], ...gold }).add(new THREE.BoxGeometry(0.3, 0.05, 0.06), '#fff', { at: [s * 0.36, 0.33, 0.16], rot: [0, 0, s * 0.72], ...gold });
+    kit.add(limb([[s * 0.27, 0.86, 0], [s * 0.55, 0.95, -0.02], [s * 0.6, 1.25, -0.06]], [0.1, 0.075, 0.01], 9), '#fff', gold);
+  }
+  kit.add(boulder(5, 2, 0.35), '#fff', { at: [0, 0.68, 0], scale: [0.4, 0.38, 0.34], ...gold }).add(boulder(8, 2, 0.3), '#fff', { at: [0, 0.4, -0.05], scale: [0.29, 0.17, 0.27], ...gold }).add(boulder(9, 2, 0.3), '#fff', { at: [0, 0.76, -0.25], scale: [0.36, 0.1, 0.14], ...gold });
+  for (const x of [-0.14, 0.14]) kit.add(ball(12, 8), '#fff', { at: [x, 0.62, -0.31], scale: [0.07, 0.06, 0.05], ...gold });
+  for (let i = 0; i < 5; i++) { const t = i / 2 - 1; kit.add(new THREE.ConeGeometry(0.07, 0.3 - Math.abs(t) * 0.08, 5), '#fff', { at: [t * 0.24, 1.1 - Math.abs(t) * 0.06, 0], rot: [0, 0, -t * 0.4], ...gold }); }
+  return kit.build();
+}
+
 /** spots: land.trophies. hearts: the sign of each hero. */
 export function createTrophyHall(scene, spots, hearts) {
   const hall = new THREE.Group();
@@ -58,7 +72,7 @@ export function createTrophyHall(scene, spots, hearts) {
     const holder = new THREE.Group();
     holder.position.set(x, y + PLINTH.up, z);
     holder.rotation.y = yaw;
-    holder.add(i === GRAND ? cup() : i === FINISH ? castle() : statue(i));
+    holder.add(i === GRAND ? cup() : i === FINISH ? castle() : i === BOSS ? skull() : statue(i));
     hall.add(holder);
     return holder;
   });
@@ -91,10 +105,10 @@ export function createTrophyHall(scene, spots, hearts) {
       if (which < 0) return;
       const { x, y, z } = spots[which];
       bubble.say(wordsFor(which, hearts[which]));
-      bubble.sprite.position.set(x, y + PLINTH.up + (which === GRAND ? 1.95 : which === FINISH ? 1.85 : TALL + 0.2), z);
+      bubble.sprite.position.set(x, y + PLINTH.up + (which === GRAND ? 1.95 : which === FINISH ? 1.85 : which === BOSS ? 1.6 : TALL + 0.2), z);
     },
   };
 }
 
 /** The trophies as a row of badges, in HTML. */
-export const trophyRow = () => `<p class="badges trophies">${[FINISH, ...HEROES.keys(), GRAND].map((i) => `<b class="${isWon(i) ? 'won' : ''}"${i < GRAND ? ` style="--of:${HEROES[i].color}"` : ''}>${i === GRAND ? '👑' : i === FINISH ? '🏰' : '🏆'}</b>`).join('')}</p>`;
+export const trophyRow = () => `<p class="badges trophies">${[FINISH, ...HEROES.keys(), GRAND, BOSS].map((i) => `<b class="${isWon(i) ? 'won' : ''}"${i < GRAND ? ` style="--of:${HEROES[i].color}"` : ''}>${i === GRAND ? '👑' : i === FINISH ? '🏰' : i === BOSS ? '💀' : '🏆'}</b>`).join('')}</p>`;

@@ -1,12 +1,15 @@
 // The sections of the map, and the walls between those that are open and those that are not. No drawing.
 // The town is a circle in the middle. Around it, the land is cut like a cake. The caves below and the islands are sections too.
 import { SLICES } from './atlas.js';
+import { LAIRS } from './caves.js';
 
 const DEGREE = Math.PI / 180;
 const TOWN = 46; // its radius
 const BODY = 0.55; // how far heroes stay from a wall
 
-export const ZONES = ['town', ...SLICES.map(([name]) => name), 'crystal', 'shrooms', 'icecave', 'magma', 'sky', 'snowsky'];
+export const ZONES = ['town', ...SLICES.map(([name]) => name), 'crystal', 'shrooms', 'icecave', 'magma', 'goldmine', 'sky', 'snowsky', ...LAIRS];
+/** All but the lairs of the bosses. Those open once the adventure has been finished. */
+export const VALLEY = ZONES.filter((name) => !LAIRS.includes(name));
 
 function zoneOnHills(x, z) {
   if (Math.hypot(x, z) < TOWN) return 'town';

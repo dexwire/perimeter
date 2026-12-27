@@ -7,7 +7,7 @@ import { board } from '../src/rides.js';
 import { QUESTS, WAVES, createQuests, createSiege, createTask, gather, goalOf, isFound, settle, stepQuests, talkTo } from '../src/quests.js';
 import { CHAPTERS, FRIENDS, advance, callDown, createLessons, firstPage, friendsIn, isBegun, learn, lessonOf, loadProgress, openIn, saveProgress, taskOf } from '../src/campaign.js';
 import { GATES, WALL } from '../src/town.js';
-import { ZONES } from '../src/zones.js';
+import { VALLEY } from '../src/zones.js';
 
 const land = createLand();
 const biomeAt = (x, z) => Object.entries(biomes(x, z)).sort((a, b) => b[1] - a[1])[0][0];
@@ -18,14 +18,14 @@ const alone = (f, foes = []) => ({ fighters: [f, ...foes], events: [], shots: []
 
 test('there are things to gather and monsters to beat in each new place, and in the end all is open', () => {
   assert.deepEqual(CHAPTERS.map((c) => c.hero), [3, 2, 0, 1, null]);
-  assert.deepEqual(openIn(CHAPTERS.length - 1).sort(), [...ZONES].sort());
+  assert.deepEqual(openIn(CHAPTERS.length - 1).sort(), [...VALLEY].sort()); // all but the lairs of the bosses
   const open = [];
   for (const { opens = [], quest } of STORY) {
     open.push(...opens);
     if (quest && quest[1] !== 'meadow') assert.ok(open.includes(quest[1]), `${quest[1]} is still closed`);
   }
   const biomes = [...new Set(QUESTS.map((q) => q.biome))].filter((b) => b !== 'meadow');
-  assert.equal(biomes.length, 10);
+  assert.equal(biomes.length, 11);
   for (const biome of biomes) for (const hunt of [false, true]) assert.ok(STORY.some(({ quest }) => quest?.[1] === biome && (quest[2] === null) === hunt), `${biome} ${hunt}`);
   // Everything the adventure asks for is a quest of the valley too, and each chapter leads to the edge of the map.
   for (const [i, { tasks }] of CHAPTERS.entries()) {

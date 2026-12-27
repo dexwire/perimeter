@@ -226,7 +226,7 @@ function mirror() {
 
 // For a trophy, with a ribbon in the colour of its hero. The last two are for all quests and for the adventure.
 function plinth({ seed }) {
-  const { r, up } = PLINTH, kit = new Kit(), color = ['#f0693c', '#b06cff', '#d3cf45', '#3fc4b6', '#e23b5a', '#3f6fd8'][seed];
+  const { r, up } = PLINTH, kit = new Kit(), color = ['#f0693c', '#b06cff', '#d3cf45', '#3fc4b6', '#e23b5a', '#3f6fd8', '#8a2438'][seed];
   kit.add(rod(r, r * 1.12, 0.16, 24), STONE, { at: [0, 0.08, 0], top: STONE_LIGHT, ...stone }).add(rod(r * 0.78, r * 0.86, up - 0.2, 24), '#e8e0d0', { at: [0, up / 2, 0], top: '#fbf4e6', ...stone }).add(rod(r, r * 0.86, 0.12, 24), STONE_LIGHT, { at: [0, up - 0.06, 0], top: '#fbf4e6', ...stone });
   kit.add(rod(r * 0.84, r * 0.86, 0.16, 24), color, { at: [0, up * 0.62, 0], finish: 'cloth' });
   for (const y of [0.16, up - 0.13]) kit.add(ring(r * 0.88, 0.025), GOLD, { at: [0, y, 0], rot: [Math.PI / 2, 0, 0], finish: 'metal' });

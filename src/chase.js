@@ -35,6 +35,8 @@ export function createChaseCamera(fighter, land) {
   let slant = 0;
   let y = fighter.y;
   let facing = false;
+  let far = false;
+  let back = 0; // 1 stands further away, to see all of a boss
   let front = 0; // 1 looks the hero in the face, in the shop
   let room = 1; // share of the full distance that is free of trees, walls and hills
   return {
@@ -44,6 +46,8 @@ export function createChaseCamera(fighter, land) {
       facing = on;
       camera.layers[on ? 'disable' : 'enable'](SPEECH);
     },
+    /** on: step back from a fight with a boss. */
+    widen(on) { far = on; },
     // A slam close by gives a small bump.
     bump(x, z) {
       shake = Math.max(shake, 0.16 * Math.max(0, 1 - Math.hypot(x - fighter.x, z - fighter.z) / 9));
@@ -83,7 +87,8 @@ export function createChaseCamera(fighter, land) {
       const sideways = Math.sin(now * 0.037 + 1) * shake * 0.7;
       // Pulls back a little at speed.
       const big = Math.max(-0.3, (f.scale - 1) * 1.1); // looks up at the large ones, and down at the small ones
-      const distance = 6 + Math.abs(speed) * 0.7 - front * 2.4 - tense * 1.1 - punch * 0.5 + big * 1.6;
+      back += ((far ? 1 : 0) - back) * (1 - Math.exp(-1.5 * dt));
+      const distance = 6 + back * 3.4 * (1 - front) + Math.abs(speed) * 0.7 - front * 2.4 - tense * 1.1 - punch * 0.5 + big * 1.6;
       let eye = y + 1.2 - front * 0.2 + big;
       // Around a corner in a tunnel, the point it swings around must not cut through the rock.
       let near = 0;
@@ -95,7 +100,7 @@ export function createChaseCamera(fighter, land) {
         cz += way.z * 0.12;
       }
       for (let i = 0; i < 8 && land.buried(cx, eye, cz, 0.3); i++) eye -= 0.15; // a jump below a low ceiling
-      const at = (t) => [cx - behind.x * distance * t, eye + (2 - tense * 0.45) * t * (1 - front * 0.75), cz - behind.z * distance * t];
+      const at = (t) => [cx - behind.x * distance * t, eye + (2 + back * 0.9 - tense * 0.45) * t * (1 - front * 0.75), cz - behind.z * distance * t];
       const inside = land.under(f.x, f.y + 0.5, f.z);
       // Come closer when something is in the way, quickly; move back out slowly.
       let free = 1;
@@ -116,7 +121,7 @@ export function createChaseCamera(fighter, land) {
       }
       camera.position.y = Math.max(camera.position.y, land.floorAt(camera.position.x, y + 1, camera.position.z) + 0.5) + jolt;
       const reach = 2.6 * (1 - front) * (1 - Math.min(0.8, lifted * 0.7));
-      camera.lookAt(x + ahead.x * reach + behind.z * sideways, y + 1 - front * 0.4 - lifted * 0.2 + big + jolt, z + ahead.z * reach - behind.x * sideways);
+      camera.lookAt(x + ahead.x * reach + behind.z * sideways, y + 1 - front * 0.4 - lifted * 0.2 + back * room * 2.3 + big + jolt, z + ahead.z * reach - behind.x * sideways);
       camera.rotateZ(slant);
       // Tall, narrow views need a wider angle to show enough to the sides.
       camera.fov = (aspect < 1 ? 70 : 57) + Math.max(0, speed) * 4 - punch * 5;

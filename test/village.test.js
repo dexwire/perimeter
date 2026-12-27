@@ -87,7 +87,7 @@ test('things to gather lie in their own biome, apart from each other, and the ar
       assert.deepEqual(gather(quests, [hero], land), []);
       assert.equal(quest.items.length, quest.need);
       for (const { x, y, z } of quest.items) {
-        const below = ['crystal', 'icecave', 'shrooms', 'magma'].includes(quest.biome);
+        const below = ['crystal', 'icecave', 'shrooms', 'magma', 'goldmine'].includes(quest.biome);
         assert.equal(land.under(x, y, z), below);
         assert.equal(placeAt(x, z, below ? land.caves : null), quest.biome === 'meadow' ? 'hills' : quest.biome);
         assert.ok(!land.solid(x, y + 0.7, z, 0.5) && !land.lava(x, y, z));
@@ -113,7 +113,7 @@ test('goblins, kobolds, gnomes and owls all have quests, and owls only want thin
   const count = {};
   for (const { giver, thing } of allQuests()) if (villagers[giver].folk === 'owl') assert.ok(thing);
   for (const { giver } of allQuests()) count[villagers[giver].folk] = (count[villagers[giver].folk] ?? 0) + 1;
-  assert.deepEqual(count, { gnome: 9, goblin: 11, kobold: 15, owl: 9 });
+  assert.deepEqual(count, { gnome: 13, goblin: 11, kobold: 15, owl: 9 });
 });
 
 test('three sellers stay at stalls of their own in the town, and between them they have everything', () => {
@@ -133,7 +133,7 @@ test('three sellers stay at stalls of their own in the town, and between them th
 test('there are as many quests for each new part of the valley as for the old ones', () => {
   const count = {};
   for (const { biome } of allQuests()) count[biome] = (count[biome] ?? 0) + 1;
-  for (const biome of ['forest', 'swamp', 'snow', 'canyon', 'volcano', 'desert', 'shrooms', 'icecave', 'magma', 'crystal', 'meadow']) assert.equal(count[biome], 4, biome);
+  for (const biome of ['forest', 'swamp', 'snow', 'canyon', 'volcano', 'desert', 'shrooms', 'icecave', 'magma', 'crystal', 'goldmine', 'meadow']) assert.equal(count[biome], 4, biome);
 });
 
 test('things cost gold once, and can be put on and taken off', () => {

@@ -38,23 +38,37 @@ The four friends are blown apart, and Muddletop sets out to find the others. Nob
 | --- | --- | --- |
 | 1 | Muddletop comes down in the hills, where a calm rock monster is there to practise on. The gnomes from the top of the oak wait on the ground beside it, so nobody has to climb. In free play they are up there again | The hills and the forest, then the mushroom caverns through the hollow oak |
 | 2 | Gimpers waits in the goblin village | The swamp and the castle town, then the snow with the balloon to the snowy owls, then the ice caverns |
-| 3 | Blinx waits in the kobold colony | The desert and the caverns below it, then the canyon |
+| 3 | Blinx waits in the kobold colony | The desert and the caverns below it, then the canyon, then the gold mine |
 | 4 | Sledge waits at the foot of the volcano | The volcano, then the fire caverns |
 | 5 | The hot spring leads up to the owls. Then the castle is attacked | The main island of the owls |
 
 When a friend is found, everyone turns into that hero and learns their moves with pictures. After that, the top button switches between all friends who are there.
 
-**The last battle** is at the castle: one monster from every biome. Six come to the gates, each at the gate to its own land, three drop into the town, and the last one is the giant from the first day. These don't get up again.
+**The last battle** is at the castle: one monster from every biome. Six come to the gates, each at the gate to its own land, four drop into the town, and the last one is the giant from the first day. These don't get up again.
 
 Whoever has finished the adventure can play it again, all together or as one hero, in any order. As one hero, that one and Muddletop change places in the story, and the first player stays that hero to the end: the top button and the mirror do nothing for them. The others can be anyone.
 
-Sixteen short films tell the story, one whenever something opens or a friend is found. The heroes in them are the real ones, in the real valley, and they speak in emoji. To skip a film, **hold** the bottom button (or the skip button on the screen) for about a second until the bar is full. A tap does nothing. The scripts are in `src/scenes.js`.
+Seventeen short films tell the story, one whenever something opens or a friend is found. The heroes in them are the real ones, in the real valley, and they speak in emoji. To skip a film, **hold** the bottom button (or the skip button on the screen) for about a second until the bar is full. A tap does nothing. The scripts are in `src/scenes.js`.
 
 Walls of light stand around the closed sections, and the round map shows them dark. The adventure is saved on the device after every quest. **Free play** has every hero, place and quest from the start. It is locked until the adventure has been finished once on this device.
 
+## The five bosses
+
+Once someone has finished the adventure, a tunnel is open in free play at the back of each big cavern. It leads down to a lair with a boss (💀 on the map, 🏅 once it is beaten). They never show up in the adventure. Each is stronger than the one before, and they can be fought again and again: a beaten one comes back after 40 seconds.
+
+| Boss | Lair | Hearts | Gold for everyone |
+| --- | --- | --- | --- |
+| 🍄 Grandcap | The Sporelord's Hollow, below the mushrooms | 70 | 60 |
+| 🧊 Frostmaw | The Howling Icepit, below the ice | 90 | 80 |
+| 💎 Shatterking | The Shatterking's Vault, below the crystals | 110 | 100 |
+| 🪙 Goldmaw | The Hoard of Goldmaw, below the gold mine | 135 | 120 |
+| 🌋 Cinderheart | The Heart of Cinder, the deepest place below the volcano | 170 | 160 |
+
+Every move shows on the ground before it hurts: a red mark fills up, and when it is full, it goes off. A **slam** hits a circle in front of the boss. **Falling things** hit circles all over the room. **Rays** and the **charge** run along lanes. The **wave** runs out from the feet of the boss, and heroes jump, roll or hop over it. Blocking helps against all of them. After each move, a boss stands still for a moment: the time to hit back. Below half of its hearts it gets angry, is faster and does more, and the strong ones do some moves twice. Each hero but the first gives it 40 percent more hearts, and it gets its hearts back while nobody is there. The numbers are in `src/bosses.js`.
+
 ## Trophies
 
-Six plinths stand in the hall of the castle. A small golden castle is for finishing the adventure. After that, there are four more to win, one for going through all of it again as one hero: a golden statue of that hero. The last one is for doing all 44 quests, which also unlocks everything there is: a big golden cup. Until they are won, they are of dark stone, and whoever comes close can read what is missing. They are kept on the device, for all players together.
+Seven plinths stand in the hall of the castle. A small golden castle is for finishing the adventure. After that, there are four more to win, one for going through all of it again as one hero: a golden statue of that hero. A big golden cup is for doing all 48 quests, which also unlocks everything there is. And a golden skull with horns is for beating all five bosses. Until they are won, they are of dark stone, and whoever comes close can read what is missing. They are kept on the device, for all players together.
 
 ## The map
 
@@ -62,7 +76,7 @@ The valley is a round of 460 metres. The town lies in the middle, and seven biom
 
 - **Kingshearth**, the castle town in the middle: a round wall with seven gates and a walk on top, a market, houses, and a castle whose hall is open to everyone. Goblins, kobolds, gnomes and owls live here together. The king sits on the throne. They all stop and talk to heroes who come close, in emoji only. Rock monsters can't get in.
 - **The Old Oakwood**, to the west: big oaks to walk under, and old ruins to climb. The gnomes live in **Acorn Keep**, a giant oak with two floors around it. The stairs start on the path side. It is safe there too.
-- **The Glowcap Caverns**, below the forest: mushrooms as big as trees, all aglow, with monsters between them. The flat caps throw heroes into the air. Two openings lead down, and so does the hollow trunk of Acorn Keep: walk in between the glowing roots. In a cavern of its own lies **Buttoncap**, where a small tribe of gnomes lives.
+- **The Glowcap Caverns**, below the forest: mushrooms as big as trees, all aglow, with monsters between them. Heroes can walk on top of them: the flat, springy caps throw them up there. Two openings lead down, and so does the hollow trunk of Acorn Keep: walk in between the glowing roots. In a cavern of its own lies **Buttoncap**, where a small tribe of gnomes lives.
 - **The Murkmire**, to the northwest, between the forest and the snow: a swamp in a light mist, with bogs to wade through and mangroves. **Grubble Green**, the big goblin village, stands in the middle of it. Rock monsters can't get in there.
 - **Frostpeak**, to the north: a snowy mountain with a frozen lake. On the way up lies **Shiverwick**, where a few goblins live in warm coats and look after the balloon.
 - **The Frozen Halls**, below Frostpeak: two caverns with pillars of ice from the floor to the ceiling. There are two openings, and a long tunnel to the Crystal Hollow.
@@ -70,6 +84,7 @@ The valley is a round of 460 metres. The town lies in the middle, and seven biom
 - **The Crystal Hollow**, below the desert: a cavern full of glowing crystals, with monsters of its own.
 - **Emberden**, the kobold colony in the cavern next door, a safe place with a campfire. It has two small tunnels of its own to the desert, a passage to the crystals, and one to the diggings, where the kobolds keep their treasure.
 - **Redspire Canyon**, to the southeast, between the desert and the volcano: red rock and clay in steps, with tall spires. A small tribe of kobolds lives in **Dusthorn**.
+- **The Goldvein Diggings**, below the canyon and the volcano: a gold mine with rails, carts and monsters full of gold. One opening is in the canyon, the other one in the side of the volcano. A tunnel leads down to **Gloomdelve**, where the clan of the dark gnomes lives around its melting pot. It is safe there.
 - **Cinder Mountain**, to the south, between the canyon and the hills: a volcano. Lava throws heroes back out and costs a heart.
 - **The Molten Deep**, below the crater: a big cavern with lakes of lava, some with more pouring down from the ceiling, and a small one next door. Three openings lead in, from the town side, the far side and the canyon side.
 - **The Tumbledown Hills**, to the southwest: round green hills, with **Windmill Farm** between them. Rock monsters can't get in there either.
@@ -84,7 +99,7 @@ A hero who runs out of hearts wakes up at the closest campfire.
 
 ## Quests, gold and the shop
 
-37 villagers have a ❗ over their head. Some of them have two quests, one after the other, which makes 44, four for each part of the valley. Walk up and press the left button to take their quest. There are two kinds: beat 1 to 3 rock monsters in one place, or gather 2 to 4 things that lie around there, by walking into them.
+41 villagers have a ❗ over their head. Some of them have two quests, one after the other, which makes 48, four for each part of the valley. Walk up and press the left button to take their quest. There are two kinds: beat 1 to 3 rock monsters in one place, or gather 2 to 4 things that lie around there, by walking into them.
 
 | Where | Who asks | Quest | Gold for each | Unlocks |
 | --- | --- | --- | --- | --- |
@@ -124,6 +139,10 @@ A hero who runs out of hearts wakes up at the closest campfire.
 |  | Kobold in the canyon | Cactuses 🌵, one far out | 9 | 🌺 |
 |  | Owl in the town | Feathers 🪶 | 10 | 🏅 |
 |  | Kobold in the canyon | Old jars 🏺 | 9 | 🕶️ |
+| Gold mine | Dark gnome | Monsters | 23 | ⛑️ |
+|  | Dark gnome | Nuggets 🪙 | 12 | trail of coins 🪙 |
+|  | Dark gnome | Lost lanterns 🏮 | 11 | 🥽 |
+|  | Dark gnome | Monsters | 23 | ⛓️ |
 | Volcano | Goblin | Monsters | 25 | fire dash, 🔥 |
 |  | Kobold in the town | Fire stones 🔥, one far out | 11 | 🎵 |
 |  | Owl | Lost books 📘, one far out | 10 | lightning |
@@ -139,7 +158,7 @@ Three sellers in the town have a stall each. The goblin with the top hat (🎩) 
 
 ## Rock monsters
 
-Rock monsters are bigger and slower than the heroes. They chase anyone close by, raise both fists (the glow flares) and slam. Muddletop's dome blocks the slam, which dazes them. So do Sledge's lightning and the blast of the dome, for a second. Raising the dome also makes the closest monster go for Muddletop, for as long as the dome is held and 4 seconds more. A mark over its head shows who drew it. A monster hit from far away also comes after whoever did it. Those in the forest have 6 hearts, in the mushroom caverns and the swamp 7, in the snow 8, in the desert 9, in the ice and crystal caverns 10, in the canyon 11, at the volcano 12, and in the fire caverns 13. Then they fall into a heap for a minute, and longer if a hero is standing close by.
+Rock monsters are bigger and slower than the heroes. They chase anyone close by, raise both fists (the glow flares) and slam. Muddletop's dome blocks the slam, which dazes them. So do Sledge's lightning and the blast of the dome, for a second. Raising the dome also makes the closest monster go for Muddletop, for as long as the dome is held and 4 seconds more. A mark over its head shows who drew it. A monster hit from far away also comes after whoever did it. Those in the forest have 6 hearts, in the mushroom caverns and the swamp 7, in the snow 8, in the desert 9, in the ice and crystal caverns 10, in the canyon 11, at the volcano and in the gold mine 12, and in the fire caverns 13. Then they fall into a heap for a minute, and longer if a hero is standing close by.
 
 ## Controls
 
@@ -185,11 +204,12 @@ The game lowers its sharpness by itself when a device can't keep up.
 - `src/bodies.bin`: the finished bodies, so the game starts fast. After a change to `heroes.js` or `sculpt.js`, run `npm run bake`. A test fails if you forget. `src/bodies.js` reads the file.
 - `src/rockmonster.js`, `src/villagers.js`: monsters and villagers. The goblins, kobolds, gnomes and owls are simpler, dyed versions of the heroes' bodies.
 - `src/environment.js`, `src/props.js`, `src/effects.js`: the ground, trees, houses, light, weather, dust and sparks.
-- `src/underground.js`: draws the caves and the light in them. `src/dwellings.js`: goblin huts, kobold burrows, the gnomes' oak, crystals and cave openings. `src/masonry.js`: the castle, its wall and the town houses. `src/wilds.js`: cactuses, palms, the pyramid, ice and giant mushrooms. `src/mire.js`: mangroves, bogs, the rock spires and the hot spring. `src/owlery.js`: the floating rock and the owl houses. `src/skyride.js`: the water of the hot spring, the balloon and the clouds.
+- `src/underground.js`: draws the caves and the light in them. `src/dwellings.js`: goblin huts, kobold burrows, the gnomes' oak, crystals and cave openings. `src/masonry.js`: the castle, its wall and the town houses. `src/wilds.js`: cactuses, palms, the pyramid, ice and giant mushrooms. `src/mire.js`: mangroves, bogs, the rock spires and the hot spring. `src/goldmine.js`: the mine and the houses of the dark gnomes. `src/owlery.js`: the floating rock and the owl houses. `src/skyride.js`: the water of the hot spring, the balloon and the clouds.
 - `src/minimap.js`: the small round map.
 - `src/pickups.js`: the things to gather.
 - `src/shots.js`: stones, magic balls and bombs in flight.
 - `src/quests.js`: what the villagers ask for, the pay, and where to go next. No drawing.
+- `src/bosses.js`: the five bosses and their moves. No drawing. `src/omens.js` draws the marks on the ground.
 - `src/campaign.js`: the chapters of the adventure, the lessons and the saved progress. `src/zones.js`: the sections of the map and the walls around closed ones. Neither draws anything. `src/veil.js` draws the walls.
 - `src/trail.js`: finds the way on foot for the arrow. No drawing.
 - `src/guide.js`: the arrows, the beams and the signs over villagers.

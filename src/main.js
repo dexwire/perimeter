@@ -23,7 +23,8 @@ import { createShop } from './shop.js';
 import { createBuilder } from './builder.js';
 import { PARTS, STARTER, loadBuild, partOf, saveBuild } from './builds.js';
 import { isUnlocked, pictureOf, unlock } from './unlocks.js';
-import { FINISH, GRAND, award, isWon } from './trophies.js';
+import { BOSS, FINISH, GRAND, award, beat, bossesBeaten, isBeaten, isWon } from './trophies.js';
+import { VALLEY } from './zones.js';
 import { createTrophyHall, trophyRow } from './trophyhall.js';
 import { saveWallets, walletOf } from './wallet.js';
 import { createAudio } from './audio.js';
@@ -35,11 +36,12 @@ const MAX_PLAYERS = land.spawns.length;
 const debug = new URLSearchParams(location.search).has('debug');
 
 const renderer = createRenderer(document.querySelector('#game'));
-const { scene, environment, effects, shots } = createStage(renderer, land);
+const { scene, environment, effects, shots, omens } = createStage(renderer, land);
 const world = createWorld(land);
 const minimap = createMinimap(document.querySelector('#map'), environment.survey, land.caves, land.radius + 4);
 const views = world.fighters.map((f, i) => createFighterView(f, i, scene, land));
 
+const bosses = world.fighters.filter((f) => f.boss);
 const villagers = world.fighters.filter((f) => f.kind === 'villager');
 const villagerViews = villagers.map((f) => views[world.fighters.indexOf(f)]);
 const sellers = villagers.filter((f) => f.spawn.shop); // each with one kind of goods
@@ -73,10 +75,10 @@ joinHint.innerHTML = `${rings('jump')} ➕🎮`;
 function createHud() {
   const el = document.createElement('div');
   el.className = 'view';
-  el.innerHTML = `<div class="tag"><b></b><span class="hearts"></span><span class="gold"></span></div><div class="quests"></div><p class="talk" hidden>${rings('attack')} <span></span></p><p class="place" hidden></p><p class="prize" hidden></p><p class="moves"></p><p class="lesson" hidden></p><p class="barred" hidden>🔒</p><p class="lost" hidden>🎮 Controller lost. Turn it on and press ${rings('jump')}</p><pre hidden></pre>`;
+  el.innerHTML = `<div class="tag"><b></b><span class="hearts"></span><span class="gold"></span></div><div class="quests"></div><p class="talk" hidden>${rings('attack')} <span></span></p><p class="place" hidden></p><p class="prize" hidden></p><p class="moves"></p><p class="lesson" hidden></p><p class="barred" hidden>🔒</p><p class="boss" hidden><b></b><i><s></s></i></p><p class="lost" hidden>🎮 Controller lost. Turn it on and press ${rings('jump')}</p><pre hidden></pre>`;
   el.querySelector('pre').hidden = !debug;
   hudRoot.append(el);
-  return { el, name: el.querySelector('b'), hearts: el.querySelector('.hearts'), lost: el.querySelector('.lost'), pre: el.querySelector('pre'), moves: el.querySelector('.moves'), place: el.querySelector('.place'), placeName: 'town', prize: el.querySelector('.prize'), gold: el.querySelector('.gold'), quests: el.querySelector('.quests'), talk: el.querySelector('.talk'), lesson: el.querySelector('.lesson'), barred: el.querySelector('.barred') };
+  return { el, name: el.querySelector('b'), hearts: el.querySelector('.hearts'), lost: el.querySelector('.lost'), pre: el.querySelector('pre'), moves: el.querySelector('.moves'), place: el.querySelector('.place'), placeName: 'town', prize: el.querySelector('.prize'), gold: el.querySelector('.gold'), quests: el.querySelector('.quests'), talk: el.querySelector('.talk'), lesson: el.querySelector('.lesson'), barred: el.querySelector('.barred'), boss: el.querySelector('.boss') };
 }
 
 /** What a quest would still unlock. */
@@ -166,6 +168,7 @@ function openBuilder(player) {
 let tale = null;
 let turning = 0; // seconds until the next film or chapter card
 let ended = false; // the last quest of all is done
+let wild = false; // someone fights a boss
 let practice = null; // the calm monster of the first lessons: its fighter
 let friend = null; // who waits to be found: a hero number
 const saved = loadProgress();
@@ -218,7 +221,9 @@ function enlist(spawn, index = 0) {
 
 // Opens and closes the sections, and brings the quests that belong to it.
 function setUp() {
-  land.gates.set(tale && openIn(tale.chapter, tale.step));
+  // The lairs of the bosses open once the adventure has been finished, and never during one.
+  land.gates.set(tale ? openIn(tale.chapter, tale.step) : saved.done ? null : VALLEY);
+  world.marks.length = 0;
   minimap.shade(land.gates);
   quests.forEach((q) => q.foes?.forEach(dismiss));
   quests.splice(0, quests.length, ...(tale ? [taskOf(tale)] : createQuests()));
@@ -479,7 +484,7 @@ function startAdventure(device, page) {
   begin(device);
   keep();
   menu.close();
-  land.gates.set(null);
+  land.gates.set(VALLEY);
   showScene('opening', setUp, () => showScene(filmBefore(tale), setUp, showCard));
 }
 
@@ -623,15 +628,8 @@ function doBusiness(player, { villager, quest, ride, build, shop }) {
   audio.ui(result);
   if (result !== 'pay') return;
   effects.pay(villager);
-  // Everyone gets the full amount, so nobody has to fight over it.
-  for (const p of players) {
-    p.wallet.gold += pay;
-    p.hud.gold.classList.remove('up');
-    void p.hud.gold.offsetWidth; // restarts the bounce
-    p.hud.gold.classList.add('up');
-    if (fresh.length) showPrize(p.hud, fresh);
-  }
-  saveWallets();
+  earn(pay);
+  if (fresh.length) for (const p of players) showPrize(p.hud, fresh);
   if (fresh.length && isWon(GRAND)) celebrate();
   if (quest.main) finishTask();
 }
@@ -644,6 +642,46 @@ function celebrate() {
     effects.pay(p.fighter);
     announce(p.hud, '🏆 👑 💯 <small>👉 🏰</small>');
   }
+}
+
+// Whoever is in the lair sees how much is left of its boss. When it falls, there is gold for everyone, and maybe the trophy.
+function followBosses() {
+  for (const event of world.events) {
+    if (event.type !== 'down' || !event.fighter.boss) continue;
+    const { id, sign, pay } = event.fighter.boss, had = isWon(BOSS);
+    beat(id);
+    audio.ui('ready');
+    for (let i = 0; i < 3; i++) effects.pay({ x: event.x + Math.cos(i * 2.1) * 1.5, y: event.y, z: event.z + Math.sin(i * 2.1) * 1.5 });
+    earn(pay);
+    for (const p of players) announce(p.hud, isWon(BOSS) && !had ? '🏆 💀 💯 <small>👉 🏰</small>' : `🎉 ${sign} 💥 <small>💀 ${bossesBeaten()} / ${bosses.length}</small>`);
+    trophyHall.polish();
+  }
+  const fighting = bosses.some((f) => f.boss.awake);
+  if (fighting !== wild) audio.battle(wild = fighting);
+}
+function showBoss({ fighter: f, hud, chase }) {
+  const boss = bosses.find((b) => b.boss.awake && Math.abs(b.y - f.y) < 9 && Math.hypot(b.spawn.x - f.x, b.spawn.z - f.z) < b.spawn.r + 3);
+  hud.boss.hidden = !boss;
+  chase.widen(Boolean(boss));
+  if (!boss) return;
+  const { sign, name, most, angry, id } = boss.boss;
+  if (hud.boss.dataset.id !== id) {
+    hud.boss.dataset.id = id;
+    hud.boss.firstChild.textContent = `${sign} ${name}`;
+  }
+  hud.boss.classList.toggle('angry', angry);
+  hud.boss.lastChild.firstChild.style.width = `${(100 * Math.max(0, boss.hearts)) / most}%`;
+}
+
+// Everyone gets the full amount, so nobody has to fight over it.
+function earn(gold) {
+  for (const p of players) {
+    p.wallet.gold += gold;
+    p.hud.gold.classList.remove('up');
+    void p.hud.gold.offsetWidth; // restarts the bounce
+    p.hud.gold.classList.add('up');
+  }
+  saveWallets();
 }
 
 // The quest of the adventure is done. On to the next one, maybe with a film before it.
@@ -768,7 +806,7 @@ function update(dt, seconds) {
   for (const event of world.events) {
     effects.play(event);
     audio.play(event);
-    if (event.type === 'slam' || event.type === 'boom' || event.type === 'storm' || event.type === 'nova') players.forEach((p) => p.chase.bump(event.x, event.z));
+    if (event.type === 'slam' || event.type === 'crash' || event.type === 'ray' || event.type === 'roar' || event.type === 'boom' || event.type === 'storm' || event.type === 'nova') players.forEach((p) => p.chase.bump(event.x, event.z));
     if (event.type === 'hit' || event.type === 'block' || event.type === 'blaze' || (event.type === 'finisher' && event.fighter.weapon < 2)) {
       for (const p of players) {
         if (event.type === 'hit' && event.by === p.fighter) p.chase.impact((event.close ? 0.3 : 0.12) * event.hurts);
@@ -778,6 +816,7 @@ function update(dt, seconds) {
     // The last blow plays out in slow motion, unless that would hold up other players.
     if (event.type === 'down' && event.kind === 'rock' && players.length === 1 && Math.hypot(event.x - players[0].fighter.x, event.z - players[0].fighter.z) < 9) slow = 0.45;
   }
+  followBosses();
   world.events.length = 0;
 
   views.forEach((v, i) => {
@@ -786,6 +825,7 @@ function update(dt, seconds) {
   });
   if (!players.length) lineup.forEach((v) => v.update(dt, seconds));
   shots.update(world.shots, seconds);
+  omens.update(world.marks, seconds);
   for (const f of world.fighters) if (f.fire) effects.flames(f, dt);
   effects.update(dt);
   environment.update(seconds, world.balloon);
@@ -809,6 +849,7 @@ function update(dt, seconds) {
   }
   trophyHall.update(players.map((p) => p.fighter));
   heartSign.update(friend === null ? posers[0] : posers[friend], friend === null ? null : HEARTS[friend], seconds, 2.2, true);
+  for (const f of bosses) if (land.gates.has(f.boss.id)) marks.push({ x: f.spawn.x, z: f.spawn.z, sign: isBeaten(f.boss.id) ? '🏅' : '💀', main: true });
   if (quests[0].battle) for (const f of quests[0].foes) if (f.down === 0) marks.push({ x: f.x, z: f.z, sign: '🗿', main: true });
   // Whoever has nothing to offer any more
   const talking = new Set(quests.map((q) => q.giver));
@@ -833,11 +874,12 @@ function update(dt, seconds) {
     if (sign && (main || quest.state === 'ready')) marks.push({ x: giver.x, z: giver.z, sign, main });
     if (quest.state !== 'active' || !main) continue;
     quest.items?.forEach((item) => marks.push({ x: item.x, z: item.z, sign: signOf(quest), main }));
-    if (!quest.thing) for (const f of world.fighters) if (f.biome === quest.biome && f.down === 0) marks.push({ x: f.x, z: f.z, sign: '🗿', main });
+    if (!quest.thing) for (const f of world.fighters) if (f.biome === quest.biome && !f.boss && f.down === 0) marks.push({ x: f.x, z: f.z, sign: '🗿', main });
   }
   minimap.update(players, marks);
   for (const p of players) {
     updateHud(p, inputs.get(p.device));
+    showBoss(p);
     showLesson(p);
     const main = goalFor(p, true);
     p.mainGuide.update(p.fighter, main, dt, seconds);

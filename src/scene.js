@@ -5,6 +5,7 @@ import { createEffects } from './effects.js';
 import { createHero, PLAYER_COLORS } from './heroes.js';
 import { createOwn } from './own.js';
 import { createShots } from './shots.js';
+import { createOmens } from './omens.js';
 import { createRockMonster } from './rockmonster.js';
 import { createVillager } from './villagers.js';
 
@@ -21,7 +22,7 @@ export function createRenderer(canvas) {
 export function createStage(renderer, land) {
   const environment = createEnvironment(renderer, land);
   const effects = createEffects(environment.scene, land);
-  return { scene: environment.scene, environment, effects, shots: createShots(environment.scene, effects) };
+  return { scene: environment.scene, environment, effects, shots: createShots(environment.scene, effects), omens: createOmens(environment.scene) };
 }
 
 const REACH = { player: 90, rock: 80, villager: 50 }; // metres to draw someone from
@@ -30,10 +31,11 @@ const slope = new THREE.Vector3();
 
 /** index picks the stone colour of a rock monster. */
 export function createFighterView(fighter, index, scene, land) {
-  const model = fighter.kind === 'rock' ? createRockMonster(index, fighter.biome)
+  const model = fighter.kind === 'rock' ? createRockMonster(index, fighter.biome, fighter.boss?.id)
     : fighter.kind === 'villager' ? createVillager(fighter.hero)
       : fighter.build ? createOwn(fighter.build) : createHero(fighter.hero);
   if (fighter.spawn?.giant) model.root.scale.multiplyScalar(1.5);
+  if (fighter.boss) model.root.scale.setScalar(fighter.boss.size * 1.05);
   scene.add(model.root);
   // A ring in the player's colour, to tell apart two players with the same hero.
   const ring = fighter.player === undefined ? null : new THREE.Mesh(new THREE.RingGeometry(0.5 * model.size, 0.6 * model.size, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: PLAYER_COLORS[fighter.player], transparent: true, opacity: 0.75, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));

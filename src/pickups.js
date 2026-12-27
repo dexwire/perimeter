@@ -1,6 +1,6 @@
 // The things to gather for a quest: they float, turn and shine until a hero walks into them. The rules are in quests.js.
 import * as THREE from '../vendor/three.module.js';
-import { Kit, ball, box, cone, lathe, limb, plume, ring, rod } from './kit.js';
+import { Kit, ball, boulder, box, cone, lathe, limb, plume, ring, rod } from './kit.js';
 
 const MODELS = {
   mushroom: () => {
@@ -146,6 +146,16 @@ Object.assign(MODELS, {
       .add(ball(10, 8), '#ff5a8a', { at: [0, 0.46, 0], scale: [0.1, 0.07, 0.1] }).add(ball(10, 8), '#ffd04a', { at: [0, 0.51, 0], scale: 0.04 })
       .add(rod(0.2, 0.15, 0.2, 14), '#b85c34', { at: [0, -0.24, 0], top: '#dc9a5e' });
   },
+  nugget: () => {
+    const kit = new Kit().add(boulder(3, 1, 0.55), '#d8901c', { scale: [0.3, 0.25, 0.26], top: '#ffcc3c', finish: 'crystal' });
+    for (let i = 0; i < 4; i++) kit.add(boulder(i + 9, 1, 0.5), '#d8901c', { at: [Math.cos(i * 1.7) * 0.24, -0.1 + i * 0.07, Math.sin(i * 1.7) * 0.22], scale: 0.11, top: '#ffcc3c', finish: 'crystal' });
+    return kit;
+  },
+  lantern: () => new Kit()
+    .add(rod(0.19, 0.22, 0.06, 12), '#4a4a54', { at: [0, -0.28, 0], finish: 'metal' }).add(rod(0.05, 0.2, 0.12, 12), '#4a4a54', { at: [0, 0.18, 0], finish: 'metal' })
+    .add(ball(14, 10), '#ffb02c', { at: [0, -0.06, 0], scale: [0.15, 0.2, 0.15], top: '#fff4c4', finish: 'glow' })
+    .add(rod(0.015, 0.015, 0.4, 5), '#4a4a54', { at: [0.17, -0.06, 0.05], finish: 'metal', mirror: true }).add(rod(0.015, 0.015, 0.4, 5), '#4a4a54', { at: [0.1, -0.06, -0.16], finish: 'metal', mirror: true })
+    .add(ring(0.11, 0.018), '#e8b440', { at: [0, 0.32, 0], finish: 'metal' }),
   feather: () => {
     const kit = new Kit().add(limb([[0, -0.36, 0], [0.02, 0, 0], [0.08, 0.4, 0]], [0.022, 0.018, 0.006], 6), '#fbf4e2');
     for (const s of [-1, 1]) for (let i = 0; i < 7; i++) kit.add(ball(8, 6), i > 4 ? '#c4503a' : i % 2 ? '#3a9ab0' : '#4fb8c4', { at: [0.02 + i * 0.008 + s * (0.085 - i * 0.006), -0.12 + i * 0.08, 0], rot: [0, 0, -s * 0.75], scale: [0.045, 0.12, 0.014], top: i > 4 ? '#f0a060' : '#a8eef0' });

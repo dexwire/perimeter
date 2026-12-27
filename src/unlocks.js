@@ -42,5 +42,6 @@ export function pictureOf(id) {
 /** Which quest unlocks something, in HTML: who has it, where it leads, and what is wanted there. villagers: see land.js. */
 export function hintOf(id, villagers) {
   const quest = QUESTS.find((q) => q.gives.includes(id));
-  return `${faceOf(villagers[quest.giver].folk)} ${BIOME_SIGNS[quest.biome]} ${signOf(quest)}`;
+  const { clan, folk } = villagers[quest.giver];
+  return `${clan === 'dark' ? '🧔' : faceOf(folk)} ${BIOME_SIGNS[quest.biome]} ${signOf(quest)}`;
 }

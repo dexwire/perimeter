@@ -19,11 +19,22 @@ export const ROOMS = [
   // Below the crater of Cinder Mountain
   { name: 'magma', kind: 'magma', zone: 'magma', x: -25.7, z: 145.8, r: 22, y: 0, h: 14 },
   { name: 'furnace', kind: 'magma', zone: 'magma', x: -1.7, z: 172.4, r: 11, y: -6, h: 7 },
+  // Below the cliffs between the canyon and the volcano: the gold mine, and the home of the dark gnomes who dig there
+  { name: 'goldmine', kind: 'goldmine', zone: 'goldmine', x: 77, z: 186, r: 20, y: -4, h: 13 },
+  { name: 'delve', kind: 'goldmine', zone: 'goldmine', x: 112, z: 172, r: 13, y: -11, h: 8.5 },
+  // Deeper than each cavern: the lair of its boss. These are sections of their own, which stay closed until the adventure is over.
+  { name: 'shroomlair', kind: 'shrooms', zone: 'shroomlair', x: -178, z: -95, r: 14, y: -17, h: 11, lair: true },
+  { name: 'icelair', kind: 'icecave', zone: 'icelair', x: 128, z: -150, r: 15, y: -10, h: 11, lair: true },
+  { name: 'crystallair', kind: 'crystal', zone: 'crystallair', x: 172, z: -75, r: 15, y: -21, h: 11, lair: true },
+  { name: 'goldlair', kind: 'goldmine', zone: 'goldlair', x: 40, z: 142, r: 15.5, y: -18, h: 11, lair: true },
+  { name: 'firelair', kind: 'magma', zone: 'firelair', x: -82, z: 168, r: 17, y: -14, h: 12, lair: true },
 ];
+export const LAIRS = ROOMS.filter((r) => r.lair).map((r) => r.zone);
 // Lava on the floor of a cavern, measured from its middle. fall: more of it pours down from the ceiling.
 const LAKES = [
   { room: 'magma', x: -11.6, z: 0.1, r: 4.6, fall: true }, { room: 'magma', x: 12.2, z: -4.8, r: 3.8 }, { room: 'magma', x: 2.2, z: 14.3, r: 3.4, fall: true }, { room: 'magma', x: -4.2, z: -12.4, r: 2.8 },
   { room: 'furnace', x: -1.2, z: 5, r: 2.6, fall: true },
+  { room: 'firelair', x: -13.4, z: -4.5, r: 2.8, fall: true }, { room: 'firelair', x: 2.5, z: 14.3, r: 2.6, fall: true }, { room: 'firelair', x: -7.5, z: 11.6, r: 2.2 }, { room: 'firelair', x: 11.5, z: 8, r: 2 },
 ];
 // The gnomes have a tunnel of their own, from an opening in the trunk of their oak.
 const { treehouse: TREE } = PLACES;
@@ -45,6 +56,8 @@ export const MOUTHS = [
   { ...opening(-48.6, 192.5, -40.1, 176.6, 2.9), look: 'volcano', zone: 'magma' },
   { ...opening(17.9, 168.3, 7.1, 167.7, 2.2), look: 'volcano', zone: 'magma' },
   { ...opening(...inTrunk(TRUNK_DOOR.out), TREE.x, TREE.z, TRUNK_DOOR.r), look: 'oak', zone: 'shrooms' },
+  { ...opening(68.5, 156.5, 70.5, 167, 2.9), look: 'canyon', zone: 'goldmine' },
+  { ...opening(41, 189, 52, 190.5, 2.9), look: 'mine', zone: 'goldmine' },
 ];
 // from and to: number of a mouth, or the name of a room. Heights in between are spread evenly.
 // dip: how far down it is at the first corner already.
@@ -69,10 +82,19 @@ const TUNNELS = [
   { from: 10, to: 'shrooms', r: TRUNK_DOOR.r, h: 3, dip: 5, via: [inTrunk(-3.7), [-145.1, -88.8], [-150.8, -79.8]] },
   // The long way from the ice to the crystals
   { from: 'icecave', to: 'crystal', r: 2.9, h: 5, via: [[108, -92], [118, -68]], door: 1 },
+  { from: 11, to: 'goldmine', r: 2.9, h: 5.2, via: [[70.5, 167]] },
+  { from: 12, to: 'goldmine', r: 2.9, h: 5.2, via: [[52, 190.5]] },
+  { from: 'goldmine', to: 'delve', r: 2.3, h: 4.2, via: [[98.5, 183]] },
+  // Down to the bosses
+  { from: 'shrooms', to: 'shroomlair', r: 2.9, h: 5, via: [[-162.5, -72.5], [-165.5, -81]], door: 0 },
+  { from: 'icecave', to: 'icelair', r: 2.9, h: 5, via: [[106, -133], [113, -142]], door: 1 },
+  { from: 'crystal', to: 'crystallair', r: 2.9, h: 5, via: [[146.5, -53], [156, -64]], door: 1 },
+  { from: 'goldmine', to: 'goldlair', r: 2.9, h: 5, via: [[56.5, 174], [50.5, 162]], door: 1 },
+  { from: 'magma', to: 'firelair', r: 2.9, h: 5, via: [[-52, 152], [-65, 153]], door: 1 },
 ];
 
 const STEP = 0.5;
-const BOX = { x0: -212, x1: 208, z0: -186, z1: 208 };
+const BOX = { x0: -212, x1: 208, z0: -186, z1: 222 };
 const ROOF = 1.2; // least thickness of the ground over a ceiling
 const REACH = 14; // metres around the caves that matter
 const NOWHERE = { d: 99, floor: 0, ceil: 0, roofed: false, inside: 0 };
@@ -173,6 +195,7 @@ export function createCaves(surface) {
       if (mouth) {
         const s = (x - mouth.x) * mouth.dx + (z - mouth.z) * mouth.dz;
         depth[k] = s < 6 ? s : Math.min(30, Math.max(6, Math.hypot(x - mouth.x, z - mouth.z)));
+        if (s < 0) floors[k] = mouth.y; // whatever lies deeper below
       }
     }
   }
@@ -305,6 +328,8 @@ export function createCaves(surface) {
     mouths, rooms: ROOMS, doors, lakes, roads, lamps, sample, skin, away, next, far, box: BOX,
     /** The section of the map that a spot below belongs to. */
     zoneAt: (x, z) => ZONES[zoned[Math.round((z - BOX.z0) / STEP) * nx + Math.round((x - BOX.x0) / STEP)] ?? 0],
+    /** The lair that a spot below belongs to: its room, or null. */
+    lairAt: (x, z) => ROOMS.find((c) => c.lair && Math.hypot(x - c.x, z - c.z) < c.r + 4) ?? null,
     /** True for a point between the floor and the ceiling. Nothing on the hills ever is. */
     holds(x, y, z) {
       const c = sample(x, z);
