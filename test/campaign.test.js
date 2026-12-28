@@ -30,14 +30,14 @@ test('there are things to gather and monsters to beat in each new place, and in 
   // Everything the adventure asks for is a quest of the valley too, and each chapter leads to the edge of the map.
   for (const [i, { tasks }] of CHAPTERS.entries()) {
     const wanted = tasks.filter((t) => t.quest).map((t) => createTask(...t.quest));
-    assert.ok(wanted.every((q) => q.gives.length > 0) && (i === CHAPTERS.length - 1 || wanted.some((q) => q.edge)), i);
+    assert.ok(wanted.every((q) => q.gives.length > 0) && wanted.some((q) => q.edge), i);
   }
 });
 
-test('the adventure goes through each part of the valley once, and never back', () => {
+test('the adventure goes through each part of the valley once, until the owls send the heroes down again', () => {
   const inTurn = (list) => list.filter((at, i) => at !== list[i - 1]);
   const quests = STORY.filter((t) => t.quest).map((t) => t.quest), places = inTurn(quests.map((q) => q[1]));
-  assert.deepEqual(places, ['meadow', 'forest', 'shrooms', 'swamp', 'grotto', 'snow', 'icecave', 'crystal', 'desert', 'canyon', 'goldmine', 'volcano', 'magma', 'sky']);
+  assert.deepEqual(places, ['meadow', 'forest', 'shrooms', 'swamp', 'grotto', 'snow', 'icecave', 'crystal', 'desert', 'canyon', 'goldmine', 'volcano', 'magma', 'meadow', 'volcano']);
   // Whoever asks for something lives where the players are by then. The snowy owls and the goblins below them take turns.
   const villagers = createWorld(land).fighters.filter((f) => f.kind === 'villager');
   callDown(villagers, land, true);

@@ -32,7 +32,7 @@ Each player number has one character, saved on that device, and starts free play
 
 The menu offers both. **Adventure** is chosen at first, until someone has finished it. An adventure that was begun shows up as **Continue adventure**, and goes on where the players were.
 
-The four friends are blown apart, and Muddletop sets out to find the others. Nobody is carried anywhere: the players walk all of it themselves. The blue parts are the main quest: a big blue arrow, a blue beam, a blue ring around the sign of whoever has it, and the first line in the list. Everyone else with a ❗ in the open parts of the valley has quests on the side, with a smaller yellow arrow, in any order or not at all. The way leads through each part of the valley once, and never back. In every new place there are things to gather and monsters to beat, and in every chapter but the last, some of the things lie far out at the edge of the map.
+The four friends are blown apart, and Muddletop sets out to find the others. Nobody is carried anywhere: the players walk all of it themselves. The blue parts are the main quest: a big blue arrow, a blue beam, a blue ring around the sign of whoever has it, and the first line in the list. Everyone else with a ❗ in the open parts of the valley has quests on the side, with a smaller yellow arrow, in any order or not at all. The way leads through each part of the valley once, until the owls at the end send everyone down again for flowers and books. In every new place there are things to gather and monsters to beat, and in every chapter, some of the things lie far out at the edge of the map.
 
 | Chapter | What happens | What opens, one after the other |
 | --- | --- | --- |
@@ -40,7 +40,7 @@ The four friends are blown apart, and Muddletop sets out to find the others. Nob
 | 2 | Gimpers waits in the goblin village | The swamp and the castle town, then the grotto behind the waterfall, then the snow with the balloon to the snowy owls, then the ice caverns |
 | 3 | Blinx waits in the kobold colony | The desert and the caverns below it, then the canyon, then the gold mine |
 | 4 | Sledge waits at the foot of the volcano | The volcano, then the fire caverns |
-| 5 | The hot spring leads up to the owls, who need help on their island. Then the castle is attacked | The main island of the owls |
+| 5 | The hot spring leads up to the owls. They want sunflowers from the hills below, and books from the volcano. Then the castle is attacked | The main island of the owls |
 
 When a friend is found, everyone turns into that hero and learns their moves with pictures. All players stay that hero until the next one is found: the top button only shows a 🔒. As soon as someone lands on Moonfeather Isle in chapter 5, everyone learns to switch with the top button, by being each of the four once. From then on, for the last quests and the last battle, they can be whoever they like.
 

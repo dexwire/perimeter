@@ -75,10 +75,10 @@ export const CHAPTERS = [
     ],
   },
   {
-    // The hot spring carries everyone up to the owls, and all there is to do for them is up there too. Then the giant comes back, and he is not alone.
+    // The hot spring carries everyone up to the owls. They send the heroes down again for flowers from the hills and books from the volcano. Then the giant comes back, and he is not alone.
     hero: null, signs: '♨️ ⬆️ 🏝️', picture: 'storm', lessons: ['swap'], // once they are up there, see canSwitch
     tasks: [
-      { film: 'sky', opens: ['sky'], quest: [17, 'sky', 'sunflower', 3] }, { quest: [19, 'sky', 'book', 3] },
+      { film: 'sky', opens: ['sky'], quest: [17, 'meadow', 'sunflower', 3] }, { quest: [19, 'volcano', 'book', 3] },
       { film: 'siege', battle: true },
     ],
   },
