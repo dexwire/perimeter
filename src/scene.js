@@ -51,7 +51,8 @@ const slope = new THREE.Vector3();
 export function createFighterView(fighter, index, scene, land) {
   const model = fighter.kind === 'rock' ? createRockMonster(index, fighter.biome, fighter.boss?.id)
     : fighter.kind === 'villager' ? createVillager(fighter.hero)
-      : fighter.build ? createOwn(fighter.build) : createHero(fighter.hero);
+      : fighter.person !== undefined ? createVillager(fighter.person) // an actor in a film
+        : fighter.build ? createOwn(fighter.build) : createHero(fighter.hero);
   if (fighter.spawn?.giant) model.root.scale.multiplyScalar(1.5);
   if (fighter.boss) model.root.scale.setScalar(fighter.boss.size * 1.05);
   scene.add(model.root);

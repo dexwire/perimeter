@@ -76,7 +76,7 @@ export const CHAPTERS = [
   },
   {
     // The hot spring carries everyone up to the owls, and all there is to do for them is up there too. Then the giant comes back, and he is not alone.
-    hero: null, signs: '♨️ ⬆️ 🏝️', picture: 'swap', lessons: [],
+    hero: null, signs: '♨️ ⬆️ 🏝️', picture: 'storm', lessons: ['swap'], // once they are up there, see canSwitch
     tasks: [
       { film: 'sky', opens: ['sky'], quest: [17, 'sky', 'sunflower', 3] }, { quest: [19, 'sky', 'book', 3] },
       { film: 'siege', battle: true },
@@ -101,17 +101,21 @@ export const LESSONS = {
   skystorm: { button: 'block', flying: true, sign: '🦉 ⚡', need: 1, on: 'storm' },
   bomb: { button: 'block', sign: '💣', need: 2, on: 'throw' },
   dash: { button: 'block', sign: '💨 🔥', need: 2, on: 'blaze' },
+  swap: { button: 'swap', sign: '', need: 4, on: 'change' }, // to be each of the four once
 };
 
-/** The lessons of one player: { names, at: which one, done: how much of it }. */
-export const createLessons = (names) => ({ names, at: 0, done: 0 });
+/** The lessons of one player: { names, at: which one, done: how much of it, met: the heroes they have been, for the lesson about that }. */
+export const createLessons = (names) => ({ names, at: 0, done: 0, met: [] });
 export const lessonOf = (lessons) => LESSONS[lessons.names[lessons.at]] ?? null;
 
 /** Counts what a hero did in this step. Returns true when a lesson is finished. */
 export function learn(lessons, f, events, dt) {
   const lesson = lessonOf(lessons);
   if (!lesson) return false;
-  if (lesson.charge) lessons.done = events.some((e) => e.type === lesson.on && e.fighter === f) ? lesson.need : Math.min(f.charge, lesson.need * 0.99);
+  if (lesson.on === 'change') {
+    if (!f.build && !lessons.met.includes(f.hero)) lessons.met.push(f.hero);
+    lessons.done = lessons.met.length;
+  } else if (lesson.charge) lessons.done = events.some((e) => e.type === lesson.on && e.fighter === f) ? lesson.need : Math.min(f.charge, lesson.need * 0.99);
   else if (lesson.on) lessons.done += events.filter((e) => e.type === lesson.on && (lesson.on === 'hit' ? e.by : e.fighter) === f && (!lesson.flying || e.high)).length;
   else lessons.done += f.grounded ? Math.abs(f.speed) * dt : 0;
   if (lessons.done < lesson.need) return false;
@@ -136,6 +140,22 @@ export const playedBy = (hero, lead = MUDDLETOP) => (hero === lead ? MUDDLETOP :
 
 /** The heroes who are together again, the newest one last. */
 export const friendsIn = ({ chapter, step, lead }) => [MUDDLETOP, ...stepsTo(chapter, step - 1).map(({ find }) => find).filter((hero) => hero !== undefined)].map((hero) => playedBy(hero, lead));
+
+/**
+ * Through most of the adventure, everyone is the hero of the chapter. In the last one, on the island of the owls, they learn to
+ * switch, and from then on they can be whoever they like. switching: they have been up there.
+ */
+export const canSwitch = ({ chapter, step, again, switching }) => again || (chapter === CHAPTERS.length - 1 && (step > 0 || switching));
+
+/** Who can be played now, for all players but the first one of an adventure as one hero. */
+export const playable = (progress) => (progress.again ? [BLINX, SLEDGE, GIMPERS, MUDDLETOP] : canSwitch(progress) ? friendsIn(progress) : friendsIn(progress).slice(-1));
+
+/** What everyone learns now: the names of the lessons. */
+export function lessonsNow(progress) {
+  const { chapter, again } = progress;
+  if (again || !isFresh(progress) || (chapter === CHAPTERS.length - 1 && !canSwitch(progress))) return [];
+  return CHAPTERS[chapter].lessons;
+}
 
 /** True for the first task with a new hero: there is a card to show, and there are lessons. Also when the owls come. */
 export function isFresh({ chapter, step }) {
@@ -162,15 +182,15 @@ export function advance(progress) {
  * A new adventure. lead: the hero it is about.
  * again: it has been finished before, and now the first player is that one hero all the way. Nobody needs lessons, and all heroes are there for the others.
  */
-export const firstPage = (lead = MUDDLETOP, again = false) => ({ chapter: 0, step: 0, spot: null, lead, again });
+export const firstPage = (lead = MUDDLETOP, again = false) => ({ chapter: 0, step: 0, spot: null, lead, again, switching: false });
 
 /** Whether an adventure was begun and is not over. */
 export const isBegun = ({ chapter, step, spot }) => chapter > 0 || step > 0 || Boolean(spot);
 
-/** { chapter, step, spot: where the players were, or null, lead, again, done: finished at least once }, as saved on this device. */
+/** { chapter, step, spot: where the players were, or null, lead, again, switching: see canSwitch, done: finished at least once }, as saved on this device. */
 export function loadProgress() {
   try {
-    const { version, chapter, step, spot, lead, again, done } = JSON.parse(localStorage.getItem(KEY));
+    const { version, chapter, step, spot, lead, again, switching, done } = JSON.parse(localStorage.getItem(KEY));
     // An adventure from before the map grew goes on at the beginning of its chapter.
     if (!(version >= 2) && CHAPTERS[chapter]) return { ...firstPage(), chapter, done: done === true };
     const sound = spot && [spot.x, spot.y, spot.z].every(Number.isFinite);
@@ -179,7 +199,7 @@ export function loadProgress() {
     // And the last quest of the fourth one is gone: it led back to the gold mine.
     const over = version === 3 && chapter === 3 && step === CHAPTERS[3].tasks.length;
     if (over) return { ...firstPage(FRIENDS[lead] ? lead : MUDDLETOP, again === true), chapter: 4, spot: sound ? spot : null, done: done === true };
-    if (CHAPTERS[chapter] && at >= 0 && at < CHAPTERS[chapter].tasks.length) return { ...firstPage(FRIENDS[lead] ? lead : MUDDLETOP, again === true), chapter, step: at, spot: sound ? spot : null, done: done === true };
+    if (CHAPTERS[chapter] && at >= 0 && at < CHAPTERS[chapter].tasks.length) return { ...firstPage(FRIENDS[lead] ? lead : MUDDLETOP, again === true), chapter, step: at, spot: sound ? spot : null, switching: switching === true, done: done === true };
   } catch {
     // Nothing saved, or not allowed to look: start at the beginning.
   }

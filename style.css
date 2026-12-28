@@ -144,6 +144,15 @@ body:not([data-menu="title"]) #install { display: none; }
 .lesson .dots { display: flex; gap: 8px; }
 .lesson .dots i { width: clamp(16px, 3vmin, 26px); aspect-ratio: 1; border: 4px solid #b9ab8c; border-radius: 50%; }
 .lesson .dots .full { border-color: #3a9d4a; background: #5fce6c; }
+.lesson .faces { display: flex; gap: clamp(4px, 1vmin, 10px); }
+.lesson .faces i { display: grid; padding: 3px; border: 4px solid #b9ab8c; border-radius: 50%; }
+.lesson .faces .face { width: clamp(30px, 7vmin, 60px); height: auto; opacity: 0.45; }
+body:not([data-players="1"]) .lesson .faces { gap: 2px; }
+body:not([data-players="1"]) .lesson .faces i { padding: 1px; border-width: 3px; }
+body:not([data-players="1"]) .lesson .faces .face { width: clamp(20px, 4.4vmin, 44px); }
+.lesson .faces .full { border-color: #3a9d4a; background: #5fce6c; }
+.lesson .faces .full .face { opacity: 1; }
+.lesson .faces .on { scale: 1.2; margin: 0 clamp(3px, 0.7vmin, 7px); }
 .lesson .tap .lit { animation: press 1s infinite; }
 .lesson .twice .lit { animation: press-twice 1.6s infinite; }
 :is(.lesson, #scene) .hold .lit { animation: press-long 2.6s infinite; }

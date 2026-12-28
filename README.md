@@ -11,11 +11,11 @@ A simple third-person splitscreen game for kids, for 1 to 4 players on one scree
 
 Tapping the left button runs through three attacks, and the third is the strongest. They take 1, 2 and 3 hearts for Blinx and Sledge, 1, 1 and 3 for Gimpers, and 1, 2 and 4 for Muddletop. The lightning and the bomb take 4, the blast of the dome 3, and the fire dash up to 5. The slingshot, magic and bomb go for the monster the hero is facing. Rolls and hops go where the stick points, and nothing can hurt a hero during a roll, a hop, a dash or the whirl after it.
 
-The top button switches hero, and after the four comes the player's own character, if they have made one. Several players can play the same one: each player keeps their own colour, shown as a ring on the ground, on the name tag and on the map. Players can't hurt each other.
+In free play, the top button switches hero, and after the four comes the player's own character, if they have made one. Several players can play the same one: each player keeps their own colour, shown as a ring on the ground, on the name tag and on the map. Players can't hurt each other.
 
 ## Make your own character
 
-In the hall of the castle, to the right of the king, stands a magic mirror (🎭). Press the left button there. Up and down pick a line, left and right change it, and the hero changes along. Everyone starts with a goblin that rolls, with a slingshot and bombs, in its natural colour and middle size. Everything else has to be unlocked by a quest (🔒, with a hint which one) and then bought once (💰). It can be tried on before that. The bottom button buys what is chosen in this line, and keeps the character once nothing is missing. The right button goes back to who was there before.
+In the hall of the castle, to the right of the king, stands a magic mirror (🎭). It is locked (🔒) until the adventure has been finished once on this device: then the king shows it to everyone. Press the left button there. Up and down pick a line, left and right change it, and the hero changes along. Everyone starts with a goblin that rolls, with a slingshot and bombs, in its natural colour and middle size. Everything else has to be unlocked by a quest (🔒, with a hint which one) and then bought once (💰). It can be tried on before that. The bottom button buys what is chosen in this line, and keeps the character once nothing is missing. The right button goes back to who was there before.
 
 | Line | Choices |
 | --- | --- |
@@ -26,7 +26,7 @@ In the hall of the castle, to the right of the king, stands a magic mirror (🎭
 | Special | Fire dash, lightning, bomb or magic dome |
 | Size | Five, from a mouse to an elephant. It only changes the looks |
 
-Each player number has one character, saved on that device, and starts free play as it. Clothes from the shop fit. In the adventure, the mirror and the character wait until a player has done the lessons of the chapter.
+Each player number has one character, saved on that device, and starts free play as it. Clothes from the shop fit. When the adventure is played again, the mirror and the character wait until the players can switch heroes, on the island of the owls.
 
 ## Adventure and free play
 
@@ -42,13 +42,13 @@ The four friends are blown apart, and Muddletop sets out to find the others. Nob
 | 4 | Sledge waits at the foot of the volcano | The volcano, then the fire caverns |
 | 5 | The hot spring leads up to the owls, who need help on their island. Then the castle is attacked | The main island of the owls |
 
-When a friend is found, everyone turns into that hero and learns their moves with pictures. After that, the top button switches between all friends who are there.
+When a friend is found, everyone turns into that hero and learns their moves with pictures. All players stay that hero until the next one is found: the top button only shows a 🔒. As soon as someone lands on Moonfeather Isle in chapter 5, everyone learns to switch with the top button, by being each of the four once. From then on, for the last quests and the last battle, they can be whoever they like.
 
 **The last battle** is at the castle: one monster from every biome. Six come to the gates, each at the gate to its own land, five drop into the town, and the last one is the giant from the first day. These don't get up again.
 
 Whoever has finished the adventure can play it again, all together or as one hero, in any order. As one hero, that one and Muddletop change places in the story, and the first player stays that hero to the end: the top button and the mirror do nothing for them. The others can be anyone.
 
-Eighteen short films tell the story, one whenever something opens or a friend is found. The heroes in them are the real ones, in the real valley, and they speak in emoji. To skip a film, **hold** the bottom button (or the skip button on the screen) for about a second until the bar is full. A tap does nothing. The scripts are in `src/scenes.js`.
+Nineteen short films tell the story, one whenever something opens or a friend is found. In the last one, the king shows the golden trophy and the magic mirror. The heroes in them are the real ones, in the real valley, and they speak in emoji. To skip a film, **hold** the bottom button (or the skip button on the screen) for about a second until the bar is full. A tap does nothing. The scripts are in `src/scenes.js`.
 
 Walls of light stand around the closed sections, and the round map shows them dark. The adventure is saved on the device after every quest. **Free play** has every hero, place and quest from the start. It is locked until the adventure has been finished once on this device.
 
