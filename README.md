@@ -32,15 +32,15 @@ Each player number has one character, saved on that device, and starts free play
 
 The menu offers both. **Adventure** is chosen at first, until someone has finished it. An adventure that was begun shows up as **Continue adventure**, and goes on where the players were.
 
-The four friends are blown apart, and Muddletop sets out to find the others. Nobody is carried anywhere: the players walk all of it themselves. The blue parts are the main quest: a big blue arrow, a blue beam, a blue ring around the sign of whoever has it, and the first line in the list. Everyone else with a ❗ in the open parts of the valley has quests on the side, with a smaller yellow arrow, in any order or not at all. In every new place there are things to gather and monsters to beat, and in every chapter, some of the things lie far out at the edge of the map.
+The four friends are blown apart, and Muddletop sets out to find the others. Nobody is carried anywhere: the players walk all of it themselves. The blue parts are the main quest: a big blue arrow, a blue beam, a blue ring around the sign of whoever has it, and the first line in the list. Everyone else with a ❗ in the open parts of the valley has quests on the side, with a smaller yellow arrow, in any order or not at all. The way leads through each part of the valley once, and never back. In every new place there are things to gather and monsters to beat, and in every chapter but the last, some of the things lie far out at the edge of the map.
 
 | Chapter | What happens | What opens, one after the other |
 | --- | --- | --- |
 | 1 | Muddletop comes down in the hills, where a calm rock monster is there to practise on. The gnomes from the top of the oak wait on the ground beside it, so nobody has to climb. In free play they are up there again | The hills and the forest, then the mushroom caverns through the hollow oak |
 | 2 | Gimpers waits in the goblin village | The swamp and the castle town, then the grotto behind the waterfall, then the snow with the balloon to the snowy owls, then the ice caverns |
 | 3 | Blinx waits in the kobold colony | The desert and the caverns below it, then the canyon, then the gold mine |
-| 4 | Sledge waits at the foot of the volcano | The volcano, then the fire caverns. The dark gnomes break through to them from the gold mine |
-| 5 | The hot spring leads up to the owls. Then the castle is attacked | The main island of the owls |
+| 4 | Sledge waits at the foot of the volcano | The volcano, then the fire caverns |
+| 5 | The hot spring leads up to the owls, who need help on their island. Then the castle is attacked | The main island of the owls |
 
 When a friend is found, everyone turns into that hero and learns their moves with pictures. After that, the top button switches between all friends who are there.
 
@@ -48,7 +48,7 @@ When a friend is found, everyone turns into that hero and learns their moves wit
 
 Whoever has finished the adventure can play it again, all together or as one hero, in any order. As one hero, that one and Muddletop change places in the story, and the first player stays that hero to the end: the top button and the mirror do nothing for them. The others can be anyone.
 
-Nineteen short films tell the story, one whenever something opens or a friend is found. The heroes in them are the real ones, in the real valley, and they speak in emoji. To skip a film, **hold** the bottom button (or the skip button on the screen) for about a second until the bar is full. A tap does nothing. The scripts are in `src/scenes.js`.
+Eighteen short films tell the story, one whenever something opens or a friend is found. The heroes in them are the real ones, in the real valley, and they speak in emoji. To skip a film, **hold** the bottom button (or the skip button on the screen) for about a second until the bar is full. A tap does nothing. The scripts are in `src/scenes.js`.
 
 Walls of light stand around the closed sections, and the round map shows them dark. The adventure is saved on the device after every quest. **Free play** has every hero, place and quest from the start. It is locked until the adventure has been finished once on this device.
 
@@ -97,7 +97,7 @@ Heroes can stand on the roofs of the goblin huts, the kobold burrows and the owl
 
 The round map shows every player as the face of their creature, in a ring of the player's colour with a tip that points where they look, and also the hot spring, the balloon, and the tunnels and caverns through the hills.
 
-A hero who runs out of hearts wakes up close by: at a campfire, on a path or in a tunnel, but never next to a monster. After a boss, that is in the tunnel right outside its lair.
+A hero who runs out of hearts gets up again right there, or just as far away as it takes to be out of the monsters' sight, mostly within 7 metres. That goes for the adventure, the caves, the islands, the battle for the castle and the bosses: heroes stay in the lair. Nothing can hurt them for the first 3 seconds.
 
 ## Quests, gold and the shop
 

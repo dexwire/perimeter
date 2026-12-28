@@ -17,15 +17,16 @@ export const FRIENDS = {
   [SLEDGE]: { x: -13.4, z: 85, yaw: 0, biome: 'volcano' },
 };
 
-// Two gnomes live high up in the oak. The climb is hard, so during the adventure they come down and wait beside the trunk. Villager number -> spot.
-const DOWN = { 15: { x: PLACES.treehouse.x + 5, z: PLACES.treehouse.z + 6 }, 16: { x: PLACES.treehouse.x + 6.5, z: PLACES.treehouse.z - 5 } };
+// Two gnomes live high up in the oak. The climb is hard, so during the adventure they come down and wait beside the trunk.
+// And two kobolds of the town go ahead to the foot of the volcano, so that nobody has to walk back for a quest. Villager number -> spot.
+const DOWN = { 15: { x: PLACES.treehouse.x + 5, z: PLACES.treehouse.z + 6 }, 16: { x: PLACES.treehouse.x + 6.5, z: PLACES.treehouse.z - 5 }, 28: { x: -17, z: 81 }, 31: { x: -9.6, z: 82 } };
 
-/** Brings the gnomes of the oak down for the adventure, or back home for free play. villagers: their fighters, in the order of land.js. */
+/** Brings these four to their spots for the adventure, or back home for free play. villagers: their fighters, in the order of land.js. */
 export function callDown(villagers, land, down) {
   for (const [i, spot] of Object.entries(DOWN)) {
     const f = villagers[i], home = land.villagers[i], { x, z } = down ? spot : home;
     if (f.spawn.x === x && f.spawn.z === z) continue;
-    f.spawn = { ...home, x, z, y: down ? land.height(x, z) : home.y };
+    f.spawn = { ...home, x, z, y: (down ? null : home.y) ?? land.height(x, z) };
     Object.assign(f, { x, z, y: f.spawn.y, vy: 0, wander: null });
   }
 }
@@ -70,16 +71,14 @@ export const CHAPTERS = [
     tasks: [
       { film: 'cinder', opens: ['volcano'], find: SLEDGE },
       { film: 'sledge', quest: [5, 'volcano', null, 2] }, { quest: [28, 'volcano', 'ember', 3] },
-      { film: 'depths', opens: ['magma'], quest: [31, 'magma', 'key', 3] }, { quest: [22, 'magma', null, 3] },
-      // The dark gnomes have dug through to the fire.
-      { film: 'breach', quest: [53, 'magma', null, 2] },
+      { film: 'depths', opens: ['magma'], quest: [31, 'magma', 'key', 3] }, { quest: [31, 'magma', null, 3] },
     ],
   },
   {
-    // The hot spring carries everyone up to the owls. Then the giant comes back, and he is not alone.
+    // The hot spring carries everyone up to the owls, and all there is to do for them is up there too. Then the giant comes back, and he is not alone.
     hero: null, signs: '♨️ ⬆️ 🏝️', picture: 'swap', lessons: [],
     tasks: [
-      { film: 'sky', opens: ['sky'], quest: [17, 'meadow', 'sunflower', 3] }, { quest: [19, 'volcano', 'book', 3] },
+      { film: 'sky', opens: ['sky'], quest: [17, 'sky', 'sunflower', 3] }, { quest: [19, 'sky', 'book', 3] },
       { film: 'siege', battle: true },
     ],
   },
@@ -177,6 +176,9 @@ export function loadProgress() {
     const sound = spot && [spot.x, spot.y, spot.z].every(Number.isFinite);
     // The grotto came into the second chapter later on.
     const at = version === 2 && chapter === 1 && step > 2 ? step + 2 : step;
+    // And the last quest of the fourth one is gone: it led back to the gold mine.
+    const over = version === 3 && chapter === 3 && step === CHAPTERS[3].tasks.length;
+    if (over) return { ...firstPage(FRIENDS[lead] ? lead : MUDDLETOP, again === true), chapter: 4, spot: sound ? spot : null, done: done === true };
     if (CHAPTERS[chapter] && at >= 0 && at < CHAPTERS[chapter].tasks.length) return { ...firstPage(FRIENDS[lead] ? lead : MUDDLETOP, again === true), chapter, step: at, spot: sound ? spot : null, done: done === true };
   } catch {
     // Nothing saved, or not allowed to look: start at the beginning.
@@ -186,7 +188,7 @@ export function loadProgress() {
 
 export function saveProgress(progress) {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ ...progress, version: 3 }));
+    localStorage.setItem(KEY, JSON.stringify({ ...progress, version: 4 }));
   } catch {
     // Not allowed here. The adventure starts over next time.
   }

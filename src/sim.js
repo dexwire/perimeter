@@ -152,6 +152,7 @@ export function createFighter(kind, spawn, hero = 0, build = null) {
     specialBuffer: 0, blockHeld: false, gliding: false,
     stun: 0, safe: 0, down: 0, rest: 0, wander: null, talking: null, taunter: null, taunt: 0, provoking: null, blockedFlash: 0,
     barred: 0, // above 0 while the wall of a closed section is in the way
+    steps: [], // where a player has walked lately, [{ x, y, z }]: they come back to one of these places after a fall
     ride: null, // from the hot spring or in the balloon, see rides.js
   };
 }
@@ -210,6 +211,7 @@ export function step(world, inputs, dt) {
       else strike(f, world);
     }
   }
+  for (const f of world.fighters) if (f.kind === 'player') remember(f, world.land);
   stepShots(world, dt);
   stepBosses(world, dt, hurt);
 }
@@ -265,7 +267,7 @@ function stepFighter(f, input, dt, world) {
     if (f.kind === 'rock' && f.spawn.calm) f.down = Math.min(f.down, 4);
     else if (f.kind === 'rock' && f.down < 1 && world.fighters.some((p) => p.kind === 'player' && !levelsApart(p, f) && Math.hypot(p.x - f.x, p.z - f.z) < 10)) f.down = 1;
     if (f.down === 0) {
-      comeBack(f, land);
+      comeBack(f, world);
       emit(events, 'return', f);
     }
     return;
@@ -936,31 +938,63 @@ function notice(rock, by) {
   rock.taunt = TUNING.tauntTime;
 }
 
-// Heroes come back at the closest camp. Monsters pull themselves together where they fell.
-const NOT_HERE = 9; // metres
-function comeBack(f, land) {
-  const { x, y, z, yaw } = f;
-  Object.assign(f, createFighter(f.kind, f.spawn, f.hero, f.build), { safe: 2, player: f.player });
+// Heroes come back right where they fell, or as close to it as there is room without a monster beside them. Monsters pull themselves together where they fell.
+const CLEAR = 9.5; // metres from any monster, a little more than they see
+const STEPS = 60; // so many places where a hero has walked are remembered, this many metres apart:
+const STRIDE = 1.5;
+const LOOK = 20; // how far around the spot to look, in metres
+
+// Where the heroes have walked lately. From all of these there is a way on, whatever the place is like: a roof, an island, the cap of a mushroom.
+function remember(f, land) {
+  if (!f.grounded || f.down > 0 || f.ride) return;
+  const last = f.steps.at(-1);
+  if (last && Math.hypot(last.x - f.x, last.y - f.y, last.z - f.z) < STRIDE) return;
+  if (hot(land, f.x, f.y, f.z)) return;
+  f.steps.push({ x: f.x, y: f.y, z: f.z });
+  if (f.steps.length > STEPS) f.steps.shift();
+}
+
+const hot = (land, x, y, z) => [[0, 0], [1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]].some(([dx, dz]) => land.lava(x + dx, y, z + dz));
+
+// Free places on the ground around a spot, the closest first, each with a way to it on foot from there
+function* around({ x, y, z }, land) {
+  const under = land.under(x, y, z), start = land.height(x, z, under);
+  if (Math.abs(start - y) > 2) return; // up on something: only the places the hero has walked on
+  const seen = new Set(['0,0']), queue = [[0, 0, start]];
+  for (const [dx, dz, floor] of queue) { // grows while it runs
+    const px = x + dx, pz = z + dz;
+    if (!hot(land, px, floor, pz)) yield { x: px, y: floor, z: pz };
+    for (const [nx, nz] of [[dx + 1, dz], [dx - 1, dz], [dx, dz + 1], [dx, dz - 1]]) {
+      const key = `${nx},${nz}`;
+      if (seen.has(key) || Math.hypot(nx, nz) > LOOK) continue;
+      seen.add(key);
+      const next = land.height(x + nx, z + nz, under);
+      if (Math.abs(next - floor) > 1.1 || land.under(x + nx, next, z + nz) !== under || land.solid(x + nx, next + 1.2, z + nz, 0.5) || !(land.gates?.isOpen(x + nx, next, z + nz) ?? true)) continue;
+      queue.push([nx, nz, next]);
+    }
+  }
+}
+
+function comeBack(f, { land, fighters }) {
+  const { x, y, z, yaw, steps } = f;
+  Object.assign(f, createFighter(f.kind, f.spawn, f.hero, f.build), { safe: 3, player: f.player, steps });
   if (f.boss) return; // in the middle of its lair, with all of its hearts
   if (f.kind === 'rock') {
-    Object.assign(f, { x, y, z, yaw });
+    Object.assign(f, { x, y, z, yaw, safe: 2 });
     return;
   }
-  const under = land.under(x, y, z);
-  // Someone in a cave wakes up in a cave that is joined to it, by the way on foot, and someone outside wakes up outside.
-  const far = (c) => {
-    const straight = Math.hypot(c.x - x, c.z - z);
-    if ((c.under ?? false) !== under) return straight + 1000;
-    if (c.fire === false && straight < NOT_HERE) return straight + 500; // whoever won that fight is still there
-    return under ? Math.min(900, land.caves.far(f, { x: c.x, y: land.height(c.x, c.z, true), z: c.z })) : straight;
-  };
-  const open = land.wakes.filter((c) => !land.gates || land.gates.isOpen(c.x, land.height(c.x, c.z, c.under), c.z));
-  const [spot] = open.map((c) => [c, far(c)]).reduce((a, b) => (a[1] <= b[1] ? a : b));
-  const a = (f.player ?? 0) * 1.57 + 0.8, out = spot.fire === false ? 1.1 : 2; // each player has a side of the fire
-  f.x = spot.x + Math.sin(a) * out;
-  f.z = spot.z + Math.cos(a) * out;
-  f.y = land.height(f.x, f.z, spot.under);
-  f.yaw = spot.fire === false ? Math.atan2(f.x - x, f.z - z) : a + Math.PI; // looks back to where it happened, or away from the fire
+  const foes = fighters.filter((r) => r.kind === 'rock' && r.down === 0 && !r.spawn.calm);
+  // How much closer a monster is than it should be
+  const crowded = (p) => Math.max(0, ...foes.filter((r) => Math.abs(r.y - p.y) < 5).map((r) => CLEAR - STATS.rock.radius + r.stats.radius - Math.hypot(r.x - p.x, r.z - p.z)));
+  const far = (p) => Math.hypot(p.x - x, (p.y - y) * 2, p.z - z) + crowded(p) * 20;
+  let best = steps.reduce((a, p) => (far(p) < far(a) ? p : a), steps[0] ?? { x, y, z });
+  for (const p of around({ x, y, z }, land)) {
+    if (far(p) < far(best)) best = p;
+    if (crowded(p) === 0) break;
+  }
+  Object.assign(f, best);
+  // Looks back to where it happened
+  f.yaw = Math.hypot(f.x - x, f.z - z) > 1 ? Math.atan2(f.x - x, f.z - z) : yaw;
 }
 
 // Villagers stroll about near home, and stop to face a hero who comes close.
