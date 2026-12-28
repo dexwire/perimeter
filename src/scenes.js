@@ -8,6 +8,7 @@ import { HEARTS } from './quests.js';
 import { MOUTHS } from './caves.js';
 
 const [BLINX, SLEDGE, GIMPERS, MUDDLETOP] = [0, 1, 2, 3];
+const KING = 22; // see land.js
 const SOUTH = Math.PI, NORTH = 0, WEST = Math.PI / 2, EAST = -Math.PI / 2;
 
 // Scenes are written down around one spot: [x, z, yaw, ...] or [x, metres up, z] from there. turn: degrees, clockwise as seen from above.
@@ -30,9 +31,9 @@ const cone = from(PLACES.volcano, 8); // its side towards the town is at -z
 
 /**
  * where: what the heights in a scene are measured from: the 'hills', or the floor of a 'cave'.
- * cast: name -> { hero, or rock: its biome, at: [x, z, yaw, metres up], hidden: until their first cue }
+ * cast: name -> { hero, or rock: its biome, or person: number of a villager, or build: a character from the mirror, at: [x, z, yaw, metres up], hidden: until their first cue }
  * shots: [second it starts, { eye, to: where the camera moves, look: a name or a place, lookTo, fov, where }], places are [x, metres up, z].
- * cues: [second, name, what to do, ...]. See ACTS. Without a name: 'open' the new part of the map, 'shake', a 'sound', 'gold', or a 'boom'.
+ * cues: [second, name, what to do, ...]. See ACTS. Without a name: 'open' the new part of the map, 'gild' the trophies, 'shake', a 'sound', 'gold', or a 'boom'.
  * unlocked: everything is open until the cue 'open'.
  */
 export const SCENES = {
@@ -341,6 +342,28 @@ export const SCENES = {
       [6.9, null, 'gold', party.see([-4, 4, -10])], [6.9, null, 'sound', 'ready'], [7.2, 'blinx', 'jump'], [7.4, null, 'gold', party.see([4, 4, -10])], [7.7, 'muddletop', 'jump'], [7.8, 'gimpers', 'jump'], [7.9, null, 'gold', party.see([0, 5, -11])], [7.9, null, 'sound', 'pay'], [8.1, 'sledge', 'jump'], [8.4, 'blinx', 'jump'], [8.6, 'muddletop', 'jump'],
     ],
   },
+  // The king thanks the heroes in his hall, and shows them their trophy and the magic mirror, where players make a character of their own.
+  gift: {
+    length: 10, where: 'hills',
+    cast: {
+      king: { person: KING, at: [0, -27.4, SOUTH, 0.6] },
+      blinx: { hero: BLINX, at: [-1.5, -22.6, NORTH] }, sledge: { hero: SLEDGE, at: [-0.55, -21.7, NORTH] }, gimpers: { hero: GIMPERS, at: [0.55, -21.7, NORTH] }, muddletop: { hero: MUDDLETOP, at: [1.5, -22.6, NORTH] },
+      first: { build: { creature: 1, move: 1, color: 6, weapon: 0, special: 0, size: 2 }, at: [2, -21, WEST], hidden: true },
+      second: { build: { creature: 0, move: 0, color: 8, weapon: 1, special: 1, size: 2 }, at: [2.6, -21, WEST], hidden: true },
+    },
+    shots: [
+      [0, { eye: [2.2, 2.7, -18.6], to: [1.3, 2.3, -20], look: [0, 1.3, -26.5], fov: 50 }],
+      [3, { eye: [-4.8, 1.75, -23.7], to: [-5.1, 1.75, -23.2], look: [-6.1, 1.4, -21.2], fov: 58 }],
+      [5.8, { eye: [1.4, 1.8, -24.6], to: [2, 1.7, -24.2], look: [5.6, 1.4, -22.9], fov: 56 }],
+    ],
+    cues: [
+      [0.4, 'king', 'say', '👑 ❤️ 👏 🎉', 2.1], [0.9, 'gimpers', 'jump'], [1.2, 'blinx', 'jump'], [1.5, 'muddletop', 'jump'], [1.7, 'sledge', 'jump'],
+      [3, 'king', 'put', [-5.35, -20.9, NORTH]], [3, 'muddletop', 'put', [-6.8, -21.9, SOUTH]], [3.1, 'king', 'face', [-4.2, -24.2]], [3, 'muddletop', 'face', [-6.3, -21.1]],
+      [3.8, null, 'gild'], [3.8, null, 'gold', [-6.1, 2.2, -21.2]], [3.8, null, 'sound', 'ready'], [3.9, 'king', 'say', '🏆 👈 😊', 1.7], [4.2, 'muddletop', 'jump'], [4.9, 'muddletop', 'jump'],
+      [5.8, 'king', 'put', [4.2, -21.5, NORTH]], [5.8, 'gimpers', 'put', [5.4, -23.2, WEST]], [5.8, 'king', 'face', [2, -24.2]], [5.9, 'king', 'say', '🎭 👉 ⭐ 🤩', 2.2],
+      [7.2, 'first', 'become', 'gimpers'], [7.6, 'first', 'jump'], [8.4, 'second', 'become', 'first'], [8.8, 'second', 'jump'], [8.8, 'king', 'say', '👍 ❤️', 1.1],
+    ],
+  },
 };
 
 const turnTo = (f, [x, z]) => Math.atan2(f.x - x, f.z - z);
@@ -357,10 +380,11 @@ export function createScene(name, land, { actors = [], act = {}, lead } = {}) {
   const floor = (x, z, where = script.where) => land.height(x, z, where === 'cave');
   const at = ([x, up, z], where) => ({ x, y: floor(x, z, where) + up, z });
   const cast = {};
-  for (const [who, { hero: part, rock, at: [x, z, yaw, up = 0], hearts, hidden = false }] of Object.entries(script.cast)) {
+  for (const [who, { hero: part, rock, person, build, at: [x, z, yaw, up = 0], hearts, hidden = false }] of Object.entries(script.cast)) {
     const hero = part === undefined ? undefined : playedBy(part, lead);
     const spawn = { x, y: floor(x, z) + up, z, yaw, ...(rock && { biome: rock, calm: true, anywhere: true }) };
-    const fighter = Object.assign(actors[hero] ?? {}, createFighter(rock ? 'rock' : 'player', spawn, hero));
+    const fighter = Object.assign(actors[hero] ?? {}, createFighter(rock ? 'rock' : 'player', spawn, person === undefined ? build?.creature ?? hero : MUDDLETOP, build));
+    if (person !== undefined) fighter.person = person; // moves like a gnome
     if (hearts) fighter.hearts = hearts;
     cast[who] = { fighter, hidden, to: null, look: null, flight: null, guard: 0, lying: false, words: null, until: 0 };
   }
@@ -385,6 +409,13 @@ export function createScene(name, land, { actors = [], act = {}, lead } = {}) {
     go: (a, to) => Object.assign(a, { to, look: null }),
     face: (a, look) => Object.assign(a, { look, to: null }),
     put: (a, [x, z, yaw], where) => Object.assign(a.fighter, { x, z, yaw, y: floor(x, z, where), pushX: 0, pushZ: 0, speed: 0 }),
+    /** Takes the place of someone else. */
+    become: (a, who) => {
+      const { x, y, z, yaw } = cast[who].fighter;
+      Object.assign(a.fighter, { x, y, z, yaw });
+      cast[who].hidden = true;
+      emit('change', a.fighter);
+    },
     say: (a, words, seconds) => Object.assign(a, { words: told(words), until: time + seconds }),
     /** From where it hangs in the air. */
     drop: ({ fighter: f }) => { f.vy = -5; },
@@ -461,7 +492,7 @@ export function createScene(name, land, { actors = [], act = {}, lead } = {}) {
         inputs.set(a.fighter, control(a, dt));
         if (a.words && time > a.until) a.words = null;
       }
-      world.fighters = [...seen.map((a) => a.fighter), ...extras];
+      world.fighters = [...seen.map((a) => a.fighter), ...extras.filter((_, i) => !Object.values(cast).some((a) => a.fighter.person === i))];
       step(world, inputs, dt);
       for (const a of seen) if (a.flight) fly(a, dt);
     },

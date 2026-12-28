@@ -11,17 +11,18 @@ import { splitScreen } from './layout.js';
 import { signsReady } from './signs.js';
 import { BIOME_SIGNS, HEARTS, WAVES, createQuests, createSiege, gather, goalAt, goalOf, isFound, lookAhead, payOf, settle as settleQuest, signOf, stepQuests, talkTo, wordsOf } from './quests.js';
 import { board, canBoard } from './rides.js';
+import { ISLE } from './island.js';
 import { createGuide, createSign } from './guide.js';
 import { createPickups } from './pickups.js';
 import { createMenu } from './menu.js';
 import { rings, stick } from './buttons.js';
 import { trailsOf } from './trail.js';
-import { BADGES, CHAPTERS, advance, callDown, createLessons, filmBefore, firstPage, friendsIn, isBegun, isFresh, learn, lessonOf, loadProgress, openIn, playedBy, saveProgress, taskOf } from './campaign.js';
+import { BADGES, CHAPTERS, advance, callDown, canSwitch, createLessons, filmBefore, firstPage, isBegun, isFresh, learn, lessonOf, lessonsNow, loadProgress, playable, openIn, playedBy, saveProgress, taskOf } from './campaign.js';
 import { createVeils } from './veil.js';
 import { createTheater } from './theater.js';
 import { createShop } from './shop.js';
 import { createBuilder } from './builder.js';
-import { PARTS, STARTER, loadBuild, partOf, saveBuild } from './builds.js';
+import { CREATURES, PARTS, STARTER, faceOf, loadBuild, partOf, saveBuild } from './builds.js';
 import { isUnlocked, pictureOf, unlock } from './unlocks.js';
 import { BOSS, FINISH, GRAND, award, beat, bossesBeaten, isBeaten, isWon } from './trophies.js';
 import { VALLEY } from './zones.js';
@@ -65,7 +66,7 @@ const lineUp = (i) => createFighter('player', { x: i * 1.7 - 2.55, z: 9 + (i % 2
 const posers = HEROES.map((_, i) => lineUp(i));
 const lineup = posers.map((f, i) => createFighterView(f, i, scene, land));
 // They are also the actors in the scenes of the adventure.
-const theater = createTheater(document.querySelector('#scene'), { land, scene, effects, shots, audio, heroes: posers.map((fighter, i) => ({ fighter, view: lineup[i] })), extras: villagers });
+const theater = createTheater(document.querySelector('#scene'), { land, scene, effects, shots, audio, heroes: posers.map((fighter, i) => ({ fighter, view: lineup[i] })), extras: villagers, gild: () => trophyHall.polish() });
 const players = []; // sorted by slot: { slot: 0 to 3, which gives the colour and the wallet, device, fighter, chase, hud, wallet, shop, guide, outfit: what the hero wears now, looks: the heroes built so far, builder, own: the character from the castle, or null }
 const idleCamera = new THREE.PerspectiveCamera(32, 1, 0.1, 200);
 
@@ -102,8 +103,15 @@ function showHero({ fighter, hud, slot }) {
 function swapHero(player) {
   const { fighter } = player;
   if (fighter.down > 0 || player.shop.open || player.builder.open) return;
-  // Round through the heroes and the player's own character. In the adventure, only those who have been found.
-  if (isLead(player) || (tale && lessonOf(player.lessons))) return; // the lessons are about one hero
+  // Round through the heroes and the player's own character. In the adventure, everyone is the hero of the chapter until they reach the owls.
+  if (isLead(player)) return;
+  if (tale && !canSwitch(tale)) {
+    audio.ui('poor');
+    announce(player.hud, `${HEARTS[fighter.hero]} 🔒 <small>👉 🏝️ 🦉</small>`);
+    return;
+  }
+  const lesson = tale && lessonOf(player.lessons);
+  if (lesson && lesson.on !== 'change') return; // the others are about one hero
   const heroes = heroesNow();
   const choices = player.own && ownAllowed(player) ? [...heroes, OWN] : heroes;
   if (choices.length < 2) return;
@@ -115,8 +123,9 @@ function swapHero(player) {
 const OWN = 'own'; // stands for a player's own character where others have the number of a hero
 const become = (player, who) => (who === OWN ? becomeHero(player, player.own.creature, player.own) : becomeHero(player, who));
 
-/** The lessons of a chapter are about its hero. After those, everyone may play as they like. */
-const ownAllowed = (player) => !isLead(player) && (!tale || !lessonOf(player.lessons));
+/** The magic mirror is the gift of the king for finishing the adventure. In a later one, it waits until everyone may be who they like. */
+const mirrorOpen = () => saved.done && (!tale || canSwitch(tale));
+const ownAllowed = (player) => mirrorOpen() && !isLead(player) && (!tale || !lessonOf(player.lessons));
 
 /** build: for a character from the castle. */
 function becomeHero(player, hero, build = null) {
@@ -166,7 +175,7 @@ function openBuilder(player) {
 
 // ---------------------------------------------------------------- The adventure
 
-// What the players are in the middle of. tale: null in free play, or { chapter, step }.
+// What the players are in the middle of. tale: null in free play, or what loadProgress returns, without done.
 let tale = null;
 let turning = 0; // seconds until the next film or chapter card
 let ended = false; // the last quest of all is done
@@ -176,15 +185,14 @@ let friend = null; // who waits to be found: a hero number
 const saved = loadProgress();
 
 /** The heroes that can be played now. */
-const heroesNow = () => (tale && !tale.again ? friendsIn(tale) : HEROES.map((_, i) => i));
+const heroesNow = () => (tale ? playable(tale) : HEROES.map((_, i) => i));
 /** When the adventure is played as one hero, the first player can be nobody else. The others can be anyone. */
 const isLead = (player) => Boolean(tale?.again) && (players[0] ?? player) === player;
 /** Who a player is when they come in. */
 const heroFor = (player) => {
   if (isLead(player)) return tale.lead;
   const heroes = heroesNow();
-  if (tale && !tale.again && isFresh(tale) && CHAPTERS[tale.chapter].hero !== null) return heroes.at(-1);
-  return player.favourite === OWN || heroes.includes(player.favourite) ? player.favourite : heroes.at(-1);
+  return (player.favourite === OWN && mirrorOpen()) || heroes.includes(player.favourite) ? player.favourite : heroes.at(-1);
 };
 
 const startOf = (slot) => {
@@ -305,7 +313,7 @@ function followBattle(dt) {
 }
 
 function beginLessons(player) {
-  player.lessons = createLessons(tale && !tale.again && isFresh(tale) ? CHAPTERS[tale.chapter].lessons : []);
+  player.lessons = createLessons(tale ? lessonsNow(tale) : []);
 }
 
 // A short film without the players, and then what comes next. begin: opens the new part of the map, somewhere in the middle.
@@ -343,8 +351,16 @@ function nextChapter() {
   if (ended) {
     const { lead, again } = tale;
     tale = null;
-    trophyHall.polish();
-    showScene('ending', setUp, () => menu.open('chapter', { heading: `🎉 🏆 ${again ? HEROES[lead].name : ''} 🎉`, body: `<figure class="scene"><img src="./pictures/swap.webp" alt="" width="480" height="300"><figcaption>🏆 👉 🏰</figcaption></figure>${trophyRow()}` }), lead);
+    for (const player of players) player.lessons = createLessons([]); // whoever has not finished theirs
+    const party = () => menu.open('chapter', { heading: `🎉 🏆 ${again ? HEROES[lead].name : ''} 🎉`, body: `<figure class="scene"><img src="./pictures/swap.webp" alt="" width="480" height="300"><figcaption>🏆 🎭 👉 🏰</figcaption></figure>${trophyRow()}` });
+    // The king shows what there is in his hall now. As one hero, players have seen that before.
+    showScene('ending', setUp, () => {
+      if (!again) showScene('gift', () => {}, () => { trophyHall.polish(); party(); });
+      else {
+        trophyHall.polish();
+        party();
+      }
+    }, lead);
     return;
   }
   // On they go from where they are. If a friend was found, everyone gets to know their moves.
@@ -363,6 +379,22 @@ function nextChapter() {
   }
 }
 
+// The first hero sets foot on the island of the owls: from now on, everyone can be any of the four, and learns how.
+function learnToSwitch() {
+  tale.switching = true;
+  keep();
+  for (const player of players) {
+    if (player.shop.open) player.shop.close();
+    player.hud.prize.hidden = true; // it may still say that this is locked
+    beginLessons(player);
+  }
+  audio.ui('ready');
+  menu.open('chapter', {
+    heading: `🔓 ${heroesNow().map((hero) => HEARTS[hero]).join(' ')}`,
+    body: `<figure class="scene"><img src="./pictures/swap.webp" alt="" width="480" height="300"><figcaption>${rings('swap')} 👉 ${heroesNow().map((hero) => faceOf(CREATURES[hero])).join(' ')}</figcaption></figure>`,
+  });
+}
+
 // Counts what the players learn, and goes on with the story a moment after a quest is paid.
 function followTale(dt) {
   if (!tale) return;
@@ -371,6 +403,8 @@ function followTale(dt) {
     if (learn(lessons, fighter, world.events, dt)) audio.ui(lessonOf(lessons) ? 'pickup' : 'ready');
   }
   offerSides();
+  const arrived = ({ fighter: f }) => f.grounded && !f.ride && f.down === 0 && land.aloft(f.x, f.y, f.z) === ISLE.name;
+  if (turning === 0 && tale.chapter === CHAPTERS.length - 1 && !canSwitch(tale) && players.some(arrived)) learnToSwitch();
   if (turning === 0 && quests[0].find !== undefined && isFound(quests[0], players.map((p) => p.fighter), land)) finishTask();
   if (turning === 0) followBattle(dt);
   if (turning === 0) return;
@@ -387,19 +421,20 @@ function goalFor({ fighter: f, shop, builder, lessons }, main) {
   return goalOf(quests.filter((q) => Boolean(q.main) === main), f, world.fighters, land);
 }
 
-function showLesson({ hud, lessons }) {
+function showLesson({ hud, lessons, fighter }) {
   const lesson = lessonOf(lessons);
   hud.lesson.hidden = !lesson;
   hud.el.classList.toggle('learning', lesson !== null);
   if (!lesson) return;
   const dots = lesson.dots ?? lesson.need, full = Math.floor((lessons.done / lesson.need) * dots + 1e-6);
-  const key = `${lessons.at} ${full}`;
+  const faces = lesson.on === 'change'; // instead of the dots
+  const key = `${lessons.at} ${full}${faces ? ` ${fighter.hero}` : ''}`;
   if (hud.lesson.dataset.key === key && hud.lesson.dataset.sign === lesson.sign) return;
   Object.assign(hud.lesson.dataset, { key, sign: lesson.sign });
   const button = lesson.button === 'stick' ? stick('all') : rings(lesson.button);
   // In the air first, then the button
   const before = lesson.flying ? `<span class="press twice">${rings('jump')}</span>` : '';
-  hud.lesson.innerHTML = `${before}<span class="press${lesson.hold ? ' hold' : lesson.twice ? ' twice' : lesson.button === 'stick' ? '' : ' tap'}">${button}</span><span class="sign">${lesson.sign}</span><span class="dots">${Array.from({ length: dots }, (_, i) => `<i class="${i < full ? 'full' : ''}"></i>`).join('')}</span>`;
+  hud.lesson.innerHTML = `${before}<span class="press${lesson.hold ? ' hold' : lesson.twice ? ' twice' : lesson.button === 'stick' ? '' : ' tap'}">${button}</span>${faces ? `<span class="faces">${heroesNow().map((hero) => `<i class="${lessons.met.includes(hero) ? 'full' : ''}${hero === fighter.hero ? ' on' : ''}">${faceOf(CREATURES[hero])}</i>`).join('')}</span>` : `<span class="sign">${lesson.sign}</span><span class="dots">${Array.from({ length: dots }, (_, i) => `<i class="${i < full ? 'full' : ''}"></i>`).join('')}</span>`}`;
 }
 
 function place(player) {
@@ -517,8 +552,8 @@ const menu = createMenu(document.querySelector('#menu'), {
   together: (device) => startAdventure(device, firstPage()),
   lead: (device, hero) => startAdventure(device, firstPage(hero, true)),
   carryOn(device) {
-    const { chapter, step, spot, lead, again } = saved;
-    tale = { chapter, step, spot, lead, again };
+    const { done, ...page } = saved;
+    tale = page;
     begin(device);
     showCard();
   },
@@ -721,7 +756,7 @@ function finishTask() {
 
 // What a quest unlocked, for a few seconds. It is waiting at a stall in the town or at the magic mirror.
 function showPrize(hud, ids) {
-  const at = [...new Set(ids.map((id) => (id.includes(':') ? '🎭' : '🛍️')))].join('');
+  const at = [...new Set(ids.map((id) => (!id.includes(':') ? '🛍️' : saved.done ? '🎭' : '🎭🔒')))].join('');
   announce(hud, `🔓 ${ids.map(pictureOf).join(' ')} <small>${at} 🏰</small>`);
 }
 function announce(hud, html) {
@@ -768,6 +803,7 @@ function update(dt, seconds) {
     effects.update(dt);
     environment.update(seconds, world.balloon);
     veils.update(dt, seconds, true);
+    trophyHall.update([theater.focus]);
     return;
   }
   const inMenu = menu.page !== null;
@@ -856,9 +892,9 @@ function update(dt, seconds) {
   const flying = land.gates.has('snowsky');
   const marks = flying ? [{ x: world.balloon.x, z: world.balloon.z, sign: '🎈' }] : [];
   if (land.gates.has('sky')) marks.push({ x: spring.x, z: spring.z, sign: '♨️' });
-  const mirrorOpen = land.gates.has('town') && !players.some((p) => p.builder.open);
-  mirrorSign.update(land.mirror, mirrorOpen ? '🎭' : null, seconds, 3.7);
-  if (mirrorOpen) marks.push({ x: land.mirror.x, z: land.mirror.z, sign: '🎭' });
+  const mirrorFree = land.gates.has('town') && !players.some((p) => p.builder.open);
+  mirrorSign.update(land.mirror, !mirrorFree ? null : mirrorOpen() ? '🎭' : '🔒', seconds, 3.7);
+  if (mirrorFree && mirrorOpen()) marks.push({ x: land.mirror.x, z: land.mirror.z, sign: '🎭' });
   lock.update(world.balloon, flying ? null : '🔒', seconds, 4.6);
   veils.update(dt, seconds);
   for (const seller of sellers) {
@@ -963,8 +999,8 @@ function draw(dt, time) {
     theater.frame(innerWidth / innerHeight);
     views.forEach((v, i) => {
       const f = world.fighters[i];
-      // Nobody stands in front of the camera.
-      if (Math.hypot(f.x - camera.position.x, f.z - camera.position.z) < 3.8) v.hide();
+      // Nobody stands in front of the camera, or beside themselves.
+      if (Math.hypot(f.x - camera.position.x, f.z - camera.position.z) < 3.8 || theater.plays(f)) v.hide();
       else v.cull(camera, focus);
     });
     environment.prepare(camera, focus, focus.cut ? 100 : dt, (innerHeight * renderer.getPixelRatio()) / 700);

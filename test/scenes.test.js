@@ -28,9 +28,10 @@ const RUNS = [
   ['opening', null, [0, 0]],
   ...STORY.flatMap(({ film, chapter, step }, i) => (film ? [[film, i ? [STORY[i - 1].chapter, STORY[i - 1].step] : [0, 0], [chapter, step]]] : [])),
   ['ending', [4], [4]],
+  ['gift', [4], [4]],
 ];
 
-test('there is an opening, an ending, a film whenever land opens and one for each friend who is found, all 5 to 10 seconds long', () => {
+test('there is an opening, an ending, the gift of the king, a film whenever land opens and one for each friend who is found, all 5 to 10 seconds long', () => {
   assert.deepEqual(RUNS.map(([name]) => name).sort(), Object.keys(SCENES).sort());
   for (const { length } of Object.values(SCENES)) assert.ok(length >= 5 && length <= 10);
   for (const { opens, film } of STORY) if (opens) assert.ok(SCENES[film]);
@@ -80,6 +81,17 @@ test('Sledge strikes the giant with lightning from the air, and lands with a thu
   const { events } = watch('sledge', [3, 0], [3, 1]);
   assert.deepEqual(events.filter((e) => e.type === 'storm').map((e) => e.high), [true, false]);
   assert.ok(events.some((e) => e.type === 'down' && e.kind === 'rock'));
+});
+
+test('the king gilds the trophy, and at the mirror a hero turns into other characters', () => {
+  let gilded = 0;
+  const scene = createScene('gift', land, { act: { gild: () => { gilded++; } } });
+  while (!scene.over) scene.step(1 / 60);
+  const { king, gimpers, first, second } = scene.cast, { mirror } = land;
+  assert.equal(gilded, 1);
+  assert.equal(king.fighter.person, land.villagers.findIndex((v) => Math.hypot(v.x, v.z + 27.6) < 0.1));
+  assert.ok(gimpers.hidden && first.hidden && !second.hidden);
+  assert.ok(Math.hypot(second.fighter.x - mirror.x, second.fighter.z - mirror.z) < 0.5);
 });
 
 test('the party ends with a thunderclap and a blast of magic', () => {

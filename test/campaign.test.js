@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PLACES } from '../src/atlas.js';
 import { biomes, createLand } from '../src/land.js';
-import { ROCK_HEARTS, createFighter, createWorld, step } from '../src/sim.js';
+import { ROCK_HEARTS, changeHero, createFighter, createWorld, step } from '../src/sim.js';
 import { board } from '../src/rides.js';
 import { QUESTS, WAVES, createQuests, createSiege, createTask, gather, goalOf, isFound, settle, stepQuests, talkTo } from '../src/quests.js';
-import { CHAPTERS, FRIENDS, advance, callDown, createLessons, firstPage, friendsIn, isBegun, learn, lessonOf, loadProgress, openIn, saveProgress, taskOf } from '../src/campaign.js';
+import { CHAPTERS, FRIENDS, advance, callDown, canSwitch, createLessons, lessonsNow, playable, firstPage, friendsIn, isBegun, learn, lessonOf, loadProgress, openIn, saveProgress, taskOf } from '../src/campaign.js';
 import { GATES, WALL } from '../src/town.js';
 import { VALLEY } from '../src/zones.js';
 
@@ -152,13 +152,45 @@ test('with another hero in the lead, that one and Muddletop change places', () =
   }
 });
 
+test('everyone is the hero of the chapter until they reach the owls, and then learns to be all four', () => {
+  const progress = firstPage(), seen = [];
+  for (let next = ''; next !== 'end'; next = advance(progress)) {
+    const { chapter, step: at } = progress, last = chapter === CHAPTERS.length - 1;
+    if (last && at === 0) {
+      assert.deepEqual([canSwitch(progress), playable(progress), lessonsNow(progress)], [false, [1], []], 'not before they are up there');
+      progress.switching = true;
+      assert.deepEqual(lessonsNow(progress), ['swap']);
+    }
+    assert.equal(canSwitch(progress), last);
+    const heroes = playable(progress);
+    if (last) assert.deepEqual([...heroes].sort(), [0, 1, 2, 3]);
+    else {
+      assert.equal(heroes.length, 1);
+      if (seen.at(-1) !== heroes[0]) seen.push(heroes[0]);
+      if (taskOf(progress).find === undefined) assert.equal(heroes[0], CHAPTERS[chapter].hero);
+    }
+  }
+  assert.deepEqual(seen, [3, 2, 0, 1]);
+  assert.ok(canSwitch({ ...firstPage(), chapter: CHAPTERS.length - 1, step: 1 }), 'whoever saved the game further on has been up there');
+  assert.equal(playable(firstPage(0, true)).length, 4);
+
+  const f = hero(0, 0, 1), lessons = createLessons(['swap']), events = [];
+  learn(lessons, f, events, 0);
+  for (const next of [3, 1, 3, 2]) {
+    changeHero(f, next, events);
+    assert.equal(learn(lessons, f, events, 0), false, 'going back and forth between two is not enough');
+  }
+  changeHero(f, 0, events);
+  assert.ok(learn(lessons, f, events, 0) && lessonOf(lessons) === null);
+});
+
 test('an adventure that was begun can be continued, also one from before the map grew', () => {
   const kept = new Map();
   globalThis.localStorage = { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value) };
   assert.ok(!isBegun(loadProgress()));
   const spot = { x: 1, y: 2, z: 3, yaw: 0 };
   saveProgress({ ...firstPage(1, true), chapter: 2, step: 3, spot, done: true });
-  assert.deepEqual(loadProgress(), { chapter: 2, step: 3, spot, lead: 1, again: true, done: true });
+  assert.deepEqual(loadProgress(), { chapter: 2, step: 3, spot, lead: 1, again: true, switching: false, done: true });
   assert.ok(isBegun(loadProgress()));
   kept.set('perimeter-campaign', '{"chapter":3,"step":2,"done":false}');
   assert.deepEqual(loadProgress(), { ...firstPage(), chapter: 3, done: false });
@@ -184,7 +216,7 @@ test('nothing goes up to the islands while they are closed', () => {
 
 test('every hero can finish their lessons', () => {
   const { x, z } = CHAPTERS[0].start;
-  for (const { hero: index, lessons: names, practice } of CHAPTERS) {
+  for (const { hero: index, lessons: names, practice } of CHAPTERS.slice(0, -1)) { // the last one is about switching
     const f = hero(x, z, index ?? 0);
     const rock = practice && createFighter('rock', { x, y: land.height(x, z - 5), z: z - 5, yaw: 0, calm: true });
     const world = { fighters: practice ? [f, rock] : [f], events: [], shots: [], balloon: null, land };
