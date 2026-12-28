@@ -30,8 +30,19 @@ test('there are things to gather and monsters to beat in each new place, and in 
   // Everything the adventure asks for is a quest of the valley too, and each chapter leads to the edge of the map.
   for (const [i, { tasks }] of CHAPTERS.entries()) {
     const wanted = tasks.filter((t) => t.quest).map((t) => createTask(...t.quest));
-    assert.ok(wanted.every((q) => q.gives.length > 0) && wanted.some((q) => q.edge), i);
+    assert.ok(wanted.every((q) => q.gives.length > 0) && (i === CHAPTERS.length - 1 || wanted.some((q) => q.edge)), i);
   }
+});
+
+test('the adventure goes through each part of the valley once, and never back', () => {
+  const inTurn = (list) => list.filter((at, i) => at !== list[i - 1]);
+  const quests = STORY.filter((t) => t.quest).map((t) => t.quest), places = inTurn(quests.map((q) => q[1]));
+  assert.deepEqual(places, ['meadow', 'forest', 'shrooms', 'swamp', 'grotto', 'snow', 'icecave', 'crystal', 'desert', 'canyon', 'goldmine', 'volcano', 'magma', 'sky']);
+  // Whoever asks for something lives where the players are by then. The snowy owls and the goblins below them take turns.
+  const villagers = createWorld(land).fighters.filter((f) => f.kind === 'villager');
+  callDown(villagers, land, true);
+  const homes = inTurn(quests.map(([giver]) => { const { x, y, z } = villagers[giver].spawn; return land.gates.zoneAt(x, y, z); }));
+  assert.deepEqual(homes, ['hills', 'forest', 'shrooms', 'swamp', 'grotto', 'snow', 'snowsky', 'snow', 'crystal', 'canyon', 'goldmine', 'volcano', 'sky']);
 });
 
 test('nobody gets into a closed section, whatever they do', () => {
@@ -197,6 +208,11 @@ test('an adventure that was begun can be continued, also one from before the map
   // The grotto came in between: whoever was past it goes on where they were, and the others go through it.
   const [frost] = STORY.filter((t) => t.film === 'frost'), old = (step) => { kept.set('perimeter-campaign', `{"version":2,"chapter":1,"step":${step}}`); return loadProgress(); };
   assert.deepEqual([old(2).step, old(3).step, STORY.filter((t) => t.chapter === 1)[old(3).step]], [2, frost.step, frost]);
+  // The last quest of the fourth chapter is gone. Whoever was at it goes on with the fifth.
+  for (const [step, at] of [[4, [3, 4]], [5, [4, 0]]]) {
+    kept.set('perimeter-campaign', `{"version":3,"chapter":3,"step":${step}}`);
+    assert.deepEqual([loadProgress().chapter, loadProgress().step], at);
+  }
   kept.set('perimeter-campaign', 'nonsense');
   assert.ok(!isBegun(loadProgress()));
   delete globalThis.localStorage;

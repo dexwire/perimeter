@@ -3,13 +3,13 @@
 // Everyone works on the same quests, and everyone gets the full pay.
 
 import { KINDS } from './caves.js';
-import { SPRING, isleAt, reachOf } from './island.js';
+import { ISLE, SPRING, isleAt, reachOf } from './island.js';
 import { SLICES } from './atlas.js';
 import { biomes } from './land.js';
 import { GATES } from './town.js';
 import { trailsOf } from './trail.js';
 
-export const BIOME_SIGNS = { forest: '🌳', swamp: '🐸', snow: '❄️', desert: '🏜️', canyon: '🏞️', volcano: '🌋', crystal: '💎', shrooms: '🍄', icecave: '🧊', magma: '♨️', goldmine: '⛏️', grotto: '💧', meadow: '🌼', castle: '🏰' };
+export const BIOME_SIGNS = { forest: '🌳', swamp: '🐸', snow: '❄️', desert: '🏜️', canyon: '🏞️', volcano: '🌋', crystal: '💎', shrooms: '🍄', icecave: '🧊', magma: '♨️', sky: '🏝️', goldmine: '⛏️', grotto: '💧', meadow: '🌼', castle: '🏰' };
 const BELOW = new Set(KINDS); // biomes under the ground
 const PAY = { forest: 10, shrooms: 13, swamp: 12, grotto: 14, snow: 15, desert: 17, icecave: 19, crystal: 20, canyon: 21, goldmine: 23, volcano: 25, magma: 27 }; // gold per monster
 export const THINGS = { mushroom: '🍄', herb: '🌿', ember: '🔥', ring: '💍', sunflower: '🌻', star: '⭐', book: '📘', blossom: '🌺', snail: '🐌', fish: '🐟', jar: '🏺', egg: '🥚', butterfly: '🦋', key: '🔑', lizard: '🦎', apple: '🍎', honey: '🍯', frog: '🐸', lily: '🪷', cactus: '🌵', feather: '🪶', nugget: '🪙', lantern: '🏮', pearl: '🦪', shell: '🐚' };
@@ -58,8 +58,10 @@ export function createQuests(random = Math.random) {
 
 /** A quest of the adventure: it is asked for only once, and the arrow leads to whoever has it. */
 export function createTask(giver, biome, thing, need) {
-  const quest = QUESTS.find((q) => q.giver === giver && q.biome === biome && q.thing === thing);
-  return { ...quest, rest: 0, state: 'open', need, done: 0, items: null, once: true, main: true };
+  // It may lead somewhere else than in free play, or someone else may ask for it. What it unlocks stays the same.
+  const fits = [(q) => q.giver === giver && q.biome === biome && q.thing === thing, (q) => q.giver === giver && thing && q.thing === thing, (q) => q.biome === biome && q.thing === thing];
+  const { gives, edge } = QUESTS.find(fits.find((fit) => QUESTS.some(fit)));
+  return { giver, biome, thing, gives, edge: edge && biome !== 'sky', rest: 0, state: 'open', need, done: 0, items: null, once: true, main: true };
 }
 
 export const HEARTS = ['🧡', '💜', '💛', '💚']; // of the four heroes
@@ -141,6 +143,7 @@ export function lookAhead(quests, land, until) {
 // Every spot of a biome that a hero can walk to from the campfire there. All sections count as open: gather() leaves out the closed ones.
 // edge: far out, and maybe far from the camp. Pauses after each spot it looks at.
 function* search(biome, land) {
+  if (biome === 'sky') return onIsle(land);
   const under = BELOW.has(biome), trails = trailsOf(land);
   const start = campOf(biome, land);
   const height = (x, z) => land.height(x, z, under);
@@ -176,6 +179,16 @@ function* search(biome, land) {
       seen.add(String(next));
       queue.push(next);
     }
+  }
+  return found;
+}
+
+// All over the island of the owls, but not at its rim, where a hero in a hurry falls off.
+function onIsle(land) {
+  const found = [], { x, z, top: y } = ISLE;
+  for (let dx = -18; dx <= 18; dx++) for (let dz = -18; dz <= 18; dz++) {
+    if (Math.hypot(dx, dz) > reachOf(Math.atan2(dz, dx)) - 2.5 || [0.7, 1.4].some((up) => land.solid(x + dx, y + up, z + dz, 0.6))) continue;
+    found.push({ x: x + dx, y, z: z + dz, edge: false, near: true });
   }
   return found;
 }

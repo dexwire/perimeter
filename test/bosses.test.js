@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { BOSSES, BOSS_NAMES } from '../src/bosses.js';
 import { CHAPTERS, openIn } from '../src/campaign.js';
 import { CAP, createLand } from '../src/land.js';
-import { createQuests, stepQuests } from '../src/quests.js';
+import { ISLE } from '../src/island.js';
+import { WAVES, createQuests, createSiege, stepQuests } from '../src/quests.js';
 import { createFighter, createWorld, step } from '../src/sim.js';
 import { VALLEY, ZONES } from '../src/zones.js';
 
@@ -103,17 +104,47 @@ test('a boss has more hearts for more heroes, gets them back when all have left,
   assert.ok(!boss.boss.angry && !boss.boss.awake && world.marks.length === 0);
 });
 
-test('whoever falls wakes up close by, and outside the lair of a boss but in front of it', () => {
+// Someone falls in front of a monster. Returns the hero after getting up again, and where it happened.
+function fall(home, who, more = []) {
+  const { x, z, under = false } = home, a = who * 1.57 + 0.4, out = home.r ? 3.6 : 2.4;
+  const spot = { x: x + Math.sin(a) * out, z: z + Math.cos(a) * out };
+  const f = Object.assign(createFighter('player', { ...spot, y: land.height(spot.x, spot.z, under), yaw: 0 }, who), { player: who });
+  const rocks = [home, ...more].map((m) => createFighter('rock', { ...m, y: m.y ?? land.height(m.x, m.z, m.under) }));
+  const world = { fighters: [f, ...rocks], events: [], shots: [], marks: [], balloon: null, land };
+  step(world, new Map(), DT);
+  Object.assign(f, { hearts: 0, down: DT / 2, safe: 0 });
+  const at = { x: f.x, y: f.y, z: f.z };
+  step(world, new Map(), DT);
+  assert.equal(f.down, 0);
+  return { f, at, rocks, away: Math.hypot(f.x - at.x, f.z - at.z) };
+}
+
+test('whoever falls gets up again close by, in the same place, and not beside the monster', () => {
   for (const home of land.monsters) for (let who = 0; who < 4; who++) {
-    const { x, z, under = false } = home, f = Object.assign(createFighter('player', { x, y: land.height(x, z, under), z, yaw: 0, under }, who), { player: who, down: DT / 2 });
-    step({ fighters: [f], events: [], shots: [], balloon: null, land }, new Map(), DT);
-    const away = Math.hypot(f.x - x, f.z - z), name = home.boss ?? `${home.biome} ${x.toFixed()} ${z.toFixed()}`;
-    assert.ok(f.down === 0 && away > 8 && away < 56, `${name}: ${away.toFixed()} m`);
-    assert.equal(land.under(f.x, f.y, f.z), under, name);
+    const { f, away, rocks } = fall(home, who), name = `${home.boss ?? home.biome} ${home.x.toFixed()} ${home.z.toFixed()}: ${away.toFixed()} m`;
+    assert.ok(away < 15, name);
+    assert.equal(land.under(f.x, f.y, f.z), Boolean(home.under), name);
     assert.ok(!land.solid(f.x, f.y + 1, f.z, 0.4) && !land.lava(f.x, f.y, f.z), name);
-    if (under) assert.ok(land.caves.far(f, { x, y: land.height(x, z, true), z }) < 60, name);
-    if (home.boss) assert.ok(away < 28 && !land.caves.lairAt(f.x, f.z), name);
+    assert.ok(Math.abs(f.y - rocks[0].y) > 4.5 || Math.hypot(f.x - rocks[0].x, f.z - rocks[0].z) > (home.boss ? 7.5 : 8), name);
+    if (home.boss) assert.equal(land.caves.lairAt(f.x, f.z)?.name, home.boss, 'still in the fight');
   }
+});
+
+test('in the battle for the castle too, and up on an island, where they have just walked', () => {
+  for (const wave of WAVES.keys()) for (const foe of createSiege(wave, land)) {
+    const y = land.height(foe.x, foe.z);
+    for (let who = 0; who < 4; who++) {
+      const { away } = fall({ ...foe, y }, who, createSiege(wave, land).filter((o) => o.biome !== foe.biome).map((o) => ({ ...o, y: land.height(o.x, o.z) })));
+      assert.ok(away < 25, `${foe.biome}: ${away.toFixed()} m`);
+    }
+  }
+  const top = { x: ISLE.x, y: ISLE.top, z: ISLE.z - 5 }, f = Object.assign(createFighter('player', { ...top, yaw: 0 }), { player: 0 });
+  const world = { fighters: [f], events: [], shots: [], marks: [], balloon: null, land };
+  for (let t = 0; t < 30; t++) step(world, new Map([[f, { x: 0, y: -1 }]]), DT);
+  const { z } = f;
+  Object.assign(f, { hearts: 0, down: DT / 2 });
+  step(world, new Map(), DT);
+  assert.ok(f.down === 0 && Math.abs(f.y - ISLE.top) < 0.1 && Math.abs(f.z - z) < 2);
 });
 
 test('a beaten boss counts for no quest', () => {

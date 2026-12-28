@@ -25,7 +25,7 @@ const home = from(PLACES.colony, 4.8), hall = from(PLACES.crystal, 4.8), isle = 
 const ice = from(PLACES.icecave, 33), sands = from(PLACES.desert, 4.8), deep = from(PLACES.magma, 25), spring = from(SPRING, 34), coats = from(PLACES.snowcamp), red = from(PLACES.redcamp);
 const frost = from(MOUTHS[0], 18), burrow = from(MOUTHS[1], 4.8), vent = from(MOUTHS[7], 25);
 const pit = from(MOUTHS[11], -10.8), gold = from(PLACES.goldmine), delve = from(PLACES.delve);
-const fall = from(MOUTHS[13], -16.7), grotto = from(PLACES.grotto), breach = from({ x: 70.5, z: 199.5 }), fire = from({ x: 4, z: 178 });
+const fall = from(MOUTHS[13], -16.7), grotto = from(PLACES.grotto);
 const [bog, fiery] = [GIMPERS, SLEDGE].map((hero) => from(FRIENDS[hero]));
 const cone = from(PLACES.volcano, 8); // its side towards the town is at -z
 
@@ -270,22 +270,6 @@ export const SCENES = {
     cues: [
       [0.4, null, 'shake', 0.7], [0.4, null, 'sound', 'growl'], [0.6, 'gimpers', 'say', '😱', 1], [1.5, null, 'shake', 1], [1.6, null, 'boom', vent.see([0, 2.5, -2])], [1.7, null, 'open'], [1.7, null, 'sound', 'ready'],
       [3.4, 'sledge', 'say', '♨️ 🔥 🗿', 1.4], [3.7, 'blinx', 'face', 'sledge'], [4.2, 'blinx', 'say', '😎', 1.2], [4.4, 'muddletop', 'jump'], [4.7, 'sledge', 'attack'], [4.8, 'gimpers', 'jump'],
-    ],
-  },
-  // The dark gnomes have dug on and on, until the rock bursts open: from now on, their rails run from the gold to the fire.
-  breach: {
-    length: 9, where: 'cave',
-    cast: {
-      sledge: { hero: SLEDGE, at: breach.at([1.4, -5, SOUTH]) }, blinx: { hero: BLINX, at: breach.at([0.2, -5.4, SOUTH]) }, gimpers: { hero: GIMPERS, at: breach.at([3, -6, SOUTH]) },
-    },
-    shots: [
-      [0, { eye: breach.see([3.4, 2.4, -10.5]), to: breach.see([2.8, 2.2, -9.5]), look: breach.see([-0.8, 1.5, 3]), fov: 58 }],
-      [2.9, { eye: breach.see([-0.6, 1.4, -0.6]), to: breach.see([-0.2, 1.3, -1.2]), look: breach.see([1.3, 1.2, -5.6]), fov: 54 }],
-      [5.6, { eye: fire.see([-6, 2.2, -8]), to: fire.see([-3.4, 2, -4.6]), look: fire.see([4, 1.8, 5]), fov: 60 }],
-    ],
-    cues: [
-      [0.3, null, 'sound', 'growl'], [0.3, null, 'shake', 0.5], [0.6, 'blinx', 'say', '❓', 0.9], [1.5, null, 'shake', 1], [1.5, null, 'boom', breach.see([-1, 1.6, 4])], [1.7, null, 'gold', breach.see([-0.6, 1.6, 2])], [1.9, 'gimpers', 'say', '😱', 0.9], [2, 'gimpers', 'jump'],
-      [3.1, 'sledge', 'say', '⛏️ 🪙 👉 🌋', 1.8], [3.5, 'blinx', 'face', 'sledge'], [4, 'blinx', 'say', '😎', 1.1], [4.2, 'gimpers', 'jump'], [4.7, 'sledge', 'attack'], [5.7, null, 'sound', 'ready'],
     ],
   },
   // A hot spring wakes up at the edge of the volcano. It reaches all the way to the island of the owls.

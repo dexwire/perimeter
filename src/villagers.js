@@ -34,8 +34,8 @@ const PEOPLE = [
   { say: '🌋 🔥 👣 😱', folk: GOBLIN, cloth: '#8a4a7a', hair: '#e0582c', skin: '#a8b870', size: 0.74, wears: { face: 'glasses' } },
   // Monsters stay out, they do not like the bell
   { say: '🗿 🚫 🔔 😌', folk: GOBLIN, cloth: '#54699a', hair: '#8a8f98', skin: '#7fa88a', holds: 'cane', size: 0.88, wears: { neck: 'scarf' } },
-  // A fallen hero wakes up at a campfire
-  { say: '💔 😴 🔥 😊', folk: GOBLIN, cloth: '#c4566a', hair: '#f0e8d8', size: 0.76, wears: { hat: 'flowers' } },
+  // A fallen hero soon gets up again, close by
+  { say: '💔 😴 💪 😊', folk: GOBLIN, cloth: '#c4566a', hair: '#f0e8d8', size: 0.76, wears: { hat: 'flowers' } },
   // Muddletop's magic bubble goes off with a bang
   { say: '🧙 🔮 💥 🤩', folk: GOBLIN, cloth: '#3f9a8a', hair: '#7a4a9a', skin: '#b4d69a', size: 0.52, wears: { hat: 'party' } },
   // The tailor sells things to wear
