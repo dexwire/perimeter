@@ -80,15 +80,16 @@ export function createSign(scene) {
   scene.add(sprite);
   let shown = null;
   return {
-    /** emoji: null hides the sign. main: big and blue, for the adventure. */
-    update(villager, emoji, time, tall = 2.45, main = false) {
+    /** emoji: null hides the sign. main: big and blue, for the adventure. again: green, for a quest that was done before. */
+    update(villager, emoji, time, tall = 2.45, main = false, again = false) {
       sprite.visible = emoji !== null && !villager.talking;
       if (emoji === null) return;
-      if (emoji + main !== shown) {
-        shown = emoji + main;
+      const look = `${emoji} ${main} ${again}`;
+      if (look !== shown) {
+        shown = look;
         ctx.clearRect(0, 0, 160, 160);
         ctx.fillStyle = '#fbf4e2';
-        ctx.strokeStyle = main ? '#2f8cff' : '#e0a52e';
+        ctx.strokeStyle = main ? '#2f8cff' : again ? '#3fae49' : '#e0a52e';
         ctx.lineWidth = main ? 15 : 9;
         ctx.beginPath();
         ctx.arc(80, 80, main ? 68 : 70, 0, Math.PI * 2);

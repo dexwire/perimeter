@@ -101,7 +101,7 @@ A hero who runs out of hearts gets up again right there, or just as far away as 
 
 ## Quests, gold and the shop
 
-45 villagers have a ❗ over their head. Some of them have two quests, one after the other, which makes 52, four for each part of the valley. Walk up and press the left button to take their quest. There are two kinds: beat 1 to 3 rock monsters in one place, or gather 2 to 4 things that lie around there, by walking into them.
+45 villagers have a ❗ over their head. Some of them have two quests, one after the other, which makes 52, four for each part of the valley. The ❗ has a yellow rim, or a green one if that quest was done before on this device, in free play or in any adventure. In the adventure, the main quest is always blue. Walk up and press the left button to take their quest. There are two kinds: beat 1 to 3 rock monsters in one place, or gather 2 to 4 things that lie around there, by walking into them.
 
 | Where | Who asks | Quest | Gold for each | Unlocks |
 | --- | --- | --- | --- | --- |

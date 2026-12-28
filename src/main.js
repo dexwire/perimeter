@@ -927,8 +927,9 @@ function update(dt, seconds) {
       quest.items?.forEach((item) => marks.push({ x: item.x, z: item.z, sign: signOf(quest), main }));
       continue;
     }
-    signs[quest.giver].update(giver, sign, seconds, villagerViews[quest.giver].tall, main);
-    villagerViews[quest.giver].say(wordsOf(quest, prizesOf(quest).length > 0));
+    const fresh = prizesOf(quest).length > 0; // never done before on this device: every quest unlocks something
+    signs[quest.giver].update(giver, sign, seconds, villagerViews[quest.giver].tall, main, sign === '❗' && !fresh);
+    villagerViews[quest.giver].say(wordsOf(quest, fresh));
     // The map would be full of the quests on the side. It shows only those that are done and wait for the pay.
     if (sign && (main || quest.state === 'ready')) marks.push({ x: giver.x, z: giver.z, sign, main });
     if (quest.state !== 'active' || !main) continue;
