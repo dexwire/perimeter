@@ -396,9 +396,9 @@ const KOBOLDS = [[-3.6, 3.8], [5.2, 4.4], [-5.8, -4.4], [3.6, -5.6]];
 const HOLLOW_FOLK = [[-2.4, 3.6], [3.4, -2.6]]; // gnomes in their cavern
 /** The cap of a giant mushroom: height of its edge, how far out that is, and how much higher the middle is. */
 export const CAP = { up: 4.35, r: 2.35, tall: 1.5 };
-const CAPS = [[62, 9, 1.15], [128, 8.6, 1], [178, 9, 1.2], [318, 8.6, 1.05]]; // and their houses: angle, metres out, size
+const CAPS = [[12, 9, 1.15], [128, 8.6, 1], [178, 9, 1.2], [245, 8.8, 1.05]]; // and their houses: angle, metres out, size. The ways in are at 60 and 306 degrees
 const DELVERS = [[-3.4, 3.4], [3.8, 3], [-3.6, -3.4], [3.2, -4]]; // the dark gnomes
-const SLATES = [[20, 9.6, 1.15], [75, 9.8, 1], [125, 9.4, 1.2], [282, 9.4, 1.1], [335, 9.8, 1]]; // and their houses: angle, metres out, size
+const SLATES = [[20, 9.6, 1.15], [75, 9.8, 1], [212, 9.6, 1.2], [303, 9.6, 1.1], [338, 9.8, 1]]; // and their houses: angle, metres out, size. The way in is at 141 degrees
 const FISHERS = [[-1.5, 4], [4, 1.4], [-2.8, -3.4], [2.6, -3.8]]; // the goblins by the water
 const SHACKS = [[22, 8.6, 0.66], [232, 8.7, 0.7], [283, 8.9, 0.64], [334, 8.6, 0.68]]; // and their huts: angle, metres out, size
 const HUTS = [[100, 10.6, 1.7], [182, 11, 1.8], [214, 11.2, 1.5], [280, 10.8, 1.7], [352, 11, 1.6]]; // angle, metres out, size
@@ -637,7 +637,7 @@ export function createLand() {
     // Ice: frozen pillars from the floor to the ceiling, spikes and icicles
     for (const cave of [room('icecave'), room('gallery'), lair('icelair')]) {
       const wide = cave.r > 15;
-      for (const [x, z] of wide ? [[-6, -3], [7, 1], [-1, 8], [2, -9]] : cave.lair ? [] : [[4, 4]]) {
+      for (const [x, z] of wide ? [[-6, -3], [7, 1], [-1, 8], [2, -9]] : cave.lair ? [] : [[6, -3.5]]) {
         below({ kind: 'icepillar', x: cave.x + x, z: cave.z + z, seed: 0, scale: cave.h / 14 }, { r: 1.5 * (cave.h / 14) });
         kept.push({ x: cave.x + x, z: cave.z + z, r: 2.6 });
       }
@@ -653,7 +653,7 @@ export function createLand() {
         plantShroom(cave.x + x, cave.z + z, scale, Math.abs(x) % 3);
         kept.push({ x: cave.x + x, z: cave.z + z, r: 2 * scale });
       }
-      for (const [x, z] of wide ? [[-4, 3.5], [10, 1], [-10, -10], [0, 14]] : cave.lair ? [] : [[4.5, 5.5]]) {
+      for (const [x, z] of wide ? [[-4, 3.5], [10, 1], [-10, -10], [0, 14]] : cave.lair ? [] : [[0.8, 6.4]]) {
         addDrum({ x: cave.x + x, z: cave.z + z }, (px, pz) => caves.sample(px, pz).floor, wide ? 18.5 : 14, 'bouncecap', false, true);
         kept.push({ x: cave.x + x, z: cave.z + z, r: 1.6 });
       }
@@ -800,7 +800,7 @@ export function createLand() {
     });
     below({ kind: 'smelter', x: home.x + 0.5, z: home.z - 9.4, yaw: Math.PI }, { r: 1.25, tall: 1.8 });
     kept.push({ x: home.x + 0.5, z: home.z - 9.4, r: 2.8 });
-    for (const [x, z] of [[-5.6, -5.4], [5.6, -5], [6, 5.4], [-5, 6]]) below({ kind: 'lantern', x: home.x + x, z: home.z + z, yaw: 0 }, { r: 0.18 });
+    for (const [x, z] of [[-3.4, -7], [5.6, -4.4], [6, 5.4], [-3.4, 7.4]]) below({ kind: 'lantern', x: home.x + x, z: home.z + z, yaw: 0 }, { r: 0.18 });
     fill(home, 4, 9, [0.5, 0.3, 0.25, 0.2], (x, z, scale, big, i) => below({ kind: 'goldvein', x, z, scale, seed: i % 3 }, big ? { r: 0.85 * scale } : null));
     ceiling(home, 14, () => ({ kind: 'stalactite', scale: 0.35 + rand() * 0.25 }));
 
@@ -820,7 +820,7 @@ export function createLand() {
       }
     }
     const hall = room('grotto'), home = room('den'), deep = lair('grottolair');
-    for (const [x, z] of [[-5, -5], [9.5, 11.5], [-13, 13]]) {
+    for (const [x, z] of [[-5, -5], [9.5, 11.5], [-7, 14.5]]) {
       below({ kind: 'rootpillar', x: hall.x + x, z: hall.z + z, seed: Math.abs(x) % 2 }, { r: 1.15 });
       kept.push({ x: hall.x + x, z: hall.z + z, r: 2.4 });
     }
@@ -835,7 +835,7 @@ export function createLand() {
       kept.push({ x, z, r: 2.7 * scale });
     });
     for (const [x, z] of [[-4.6, 5.2], [5.4, 4.6], [5.6, -2.2], [-6, -3.6]]) below({ kind: 'lantern', x: home.x + x, z: home.z + z, yaw: 0 }, { r: 0.18 });
-    for (const [x, z, s] of [[-4.6, 2.4, 0.75], [-4.9, -1.4, 0.65]]) below({ kind: 'barrel', x: home.x + x, z: home.z + z, scale: s }, { r: 0.45 * s, tall: s });
+    for (const [x, z, s] of [[-3.4, 6.6, 0.75], [-4.9, -1.4, 0.65]]) below({ kind: 'barrel', x: home.x + x, z: home.z + z, scale: s }, { r: 0.45 * s, tall: s });
     fill(home, 0, 14, [0, 0, 0.4, 0.4], (x, z, scale, big, i) => below({ kind: i % 2 ? 'glowlily' : 'reeds', x, z, scale, seed: i % 2 }));
     ceiling(home, 12, (i) => ({ kind: 'hangroot', scale: 0.35 + rand() * 0.25, seed: i % 3 }));
 

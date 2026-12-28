@@ -258,3 +258,17 @@ test('nobody on the hills gets wet from the water in a cave below them', () => {
     }
   }
 });
+
+test('nothing stands in the way where a tunnel comes into a cave', () => {
+  for (const { from, to, points } of caves.roads) for (const [name, [end, before]] of [[from, points], [to, [...points].reverse()]]) {
+    const room = caves.rooms.find((r) => r.name === name);
+    if (!room) continue; // an opening to the hills
+    const l = Math.hypot(end.x - before.x, end.z - before.z), dx = (end.x - before.x) / l, dz = (end.z - before.z) / l;
+    for (let s = -4; s <= 5; s += 0.5) {
+      const x = end.x + dx * s, z = end.z + dz * s;
+      if (Math.hypot(x - room.x, z - room.z) < 4) break; // the fire in the middle
+      const free = Array.from({ length: 13 }, (_, i) => (i - 6) * 0.25).filter((w) => { const px = x - dz * w, pz = z + dx * w; return !land.solid(px, land.height(px, pz, true) + 1.1, pz, 0.5); });
+      assert.ok(free.length >= 8, `${name}, ${from} to ${to}, ${s} m`);
+    }
+  }
+});
