@@ -18,8 +18,8 @@ export class Land {
   #cells = [new Map(), new Map()]; // on the hills, and below
   #none = [];
 
-  constructor({ radius = 18, height, lava, colliders = [], village = { x: 1e6, z: 1e6, r: 0 }, havens = [village], caves = null, camps = [{ x: 0, z: 0 }], wakes = camps, monsters = [], villagers = [], spawns = [], drums = [], waters = [] } = {}) {
-    Object.assign(this, { radius, village, havens, caves, camps, wakes, monsters, villagers, spawns, drums, waters, colliders });
+  constructor({ radius = 18, height, lava, colliders = [], village = { x: 1e6, z: 1e6, r: 0 }, havens = [village], caves = null, camps = [{ x: 0, z: 0 }], monsters = [], villagers = [], spawns = [], drums = [], waters = [] } = {}) {
+    Object.assign(this, { radius, village, havens, caves, camps, monsters, villagers, spawns, drums, waters, colliders });
     if (height) this.height = height;
     if (lava) this.lava = lava;
     for (const c of colliders) {
@@ -1026,28 +1026,7 @@ export function createLand() {
     spawns: [-3.3, -1.1, 1.1, 3.3].map((x) => ({ x, y: 0, z: 10, yaw: 0 })),
   }), { props, pools, ice, pond, bogs, stream, stairs: oakStairs(TREE, height(TREE.x, TREE.z)), streamWidth: STREAM_WIDTH, size: SIZE, aloft, ways, mirror, trophies });
   land.gates = createGates(land); // which sections of the map are open
-  land.wakes = layWakes(land);
   return land;
-}
-
-/** Where fallen heroes wake up: at the campfires, and along the paths and tunnels in between, but never close to a monster's home, and right outside the lair of a boss. */
-function layWakes(land) {
-  const clear = ({ x, z, under }) => {
-    const y = land.height(x, z, under);
-    if (land.monsters.some((m) => Boolean(m.under) === Boolean(under) && Math.hypot(m.x - x, m.z - z) < (m.r ? m.r + 2 : 12))) return false;
-    if (!under && Math.hypot(x, z) < TOWN_FLAT) return false;
-    // Room for all four of them
-    return Array.from({ length: 8 }, (_, i) => [x + Math.cos(i * 0.785) * 1.1, z + Math.sin(i * 0.785) * 1.1]).every(([px, pz]) => {
-      const floor = land.height(px, pz, under);
-      return !(under && land.caves.lairAt(px, pz)) && land.gates.zoneAt(px, floor, pz) === land.gates.zoneAt(x, y, z) && land.under(px, floor, pz) === Boolean(under) && Math.abs(floor - y) < 1 && !land.lava(px, floor, pz) && !land.solid(px, floor + 1.2, pz, 0.5);
-    });
-  };
-  const along = (points, under, every = 8) => points.slice(1).flatMap(([bx, bz], i) => {
-    const [ax, az] = points[i], n = Math.ceil(Math.hypot(bx - ax, bz - az) / every);
-    return Array.from({ length: n }, (_, k) => ({ x: mix(ax, bx, (k + 1) / n), z: mix(az, bz, (k + 1) / n), under, fire: false }));
-  });
-  // Closer together in front of a lair, where the tunnel is short
-  return [...land.camps, ...[...PATHS.flatMap((path) => along(path, false)), ...land.caves.roads.flatMap((t) => along(t.points.map((p) => [p.x, p.z]), true, t.to.endsWith('lair') ? 3 : 8))].filter(clear)];
 }
 
 /** The name of the place a point belongs to, or null in the meadows between. */
