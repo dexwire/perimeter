@@ -19,6 +19,7 @@ export const PLACES = {
   desert: { x: 148.4, z: 0, name: 'The Sunscorch Desert' },
   canyon: { x: 94, z: 117, name: 'Redspire Canyon' },
   redcamp: { x: 118, z: 126, name: 'Dusthorn' }, // kobolds
+  redtop: { x: 85, z: 62, name: 'Highclaw' }, // more of them, up on a plateau
   volcano: { x: -25.7, z: 145.8, name: 'Cinder Mountain' },
   // Below the ground
   crystal: { x: 129.3, z: -35.7, name: 'The Crystal Hollow' },
