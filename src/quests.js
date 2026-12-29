@@ -16,6 +16,7 @@ export const THINGS = { mushroom: '🍄', herb: '🌿', ember: '🔥', ring: '�
 const THING_PAY = { mushroom: 5, herb: 7, ember: 11, ring: 9, sunflower: 5, star: 9, book: 10, blossom: 8, snail: 8, fish: 10, jar: 9, egg: 11, butterfly: 7, key: 13, lizard: 12, apple: 5, honey: 6, frog: 6, lily: 7, cactus: 9, feather: 10, nugget: 12, lantern: 11, pearl: 9, shell: 8 }; // gold each
 const GRAB = 1.6; // metres from which a hero picks something up
 const REST = 12; // seconds until someone has a new quest
+const NEVER = () => false;
 
 // [number of the villager in land.js, biome, what to gather there or null for a monster hunt, what it unlocks, 'edge' if one of the things lies far out].
 // Everything in the shops and at the mirror is unlocked by one of these: an item by its id, see cosmetics.js, and a part of a character by its name, see builds.js.
@@ -45,14 +46,15 @@ export const QUESTS = [
 ].map(([giver, biome, thing, gives, edge]) => ({ giver, biome, thing, gives, edge: edge === 'edge' }));
 
 /**
- * One for each villager who has any. Those with several take turns, a new one each time.
+ * One for each villager who has any. Those with several take turns, a new one each time, and those never done before come first.
+ * isDone(quest): whether it was ever done on this device, see unlocks.js.
  * state: open (ask for it), active, ready (go back for the gold), and then resting, or done in the adventure. giver: number of the villager.
  * thing: what to gather, or null for monsters. items: where the things still lie, [{ x, y, z }]. gives: what it unlocks.
  */
-export function createQuests(random = Math.random) {
+export function createQuests(random = Math.random, isDone = NEVER) {
   return [...new Set(QUESTS.map((q) => q.giver))].map((giver) => {
     const turns = QUESTS.filter((q) => q.giver === giver);
-    return renew({ turns, turn: -1, rest: 0 }, random);
+    return renew({ turns, turn: -1, rest: 0 }, random, isDone);
   });
 }
 
@@ -87,24 +89,26 @@ export function createSiege(wave, land) {
   });
 }
 
-/** For side quests in the adventure: moves on to the next one of its villager until its biome is open. Returns false if none is. */
-export function settle(quest, isOpen, random = Math.random) {
-  for (let i = 0; i < quest.turns.length && quest.state === 'open' && !isOpen(quest.biome); i++) renew(quest, random);
+/** For side quests in the adventure: moves on to another one of its villager if its biome is closed, or if one never done before can be had instead. Returns false if none is open. */
+export function settle(quest, isOpen, random = Math.random, isDone = NEVER) {
+  const isFresh = (q) => isOpen(q.biome) && !isDone(q);
+  if (quest.state === 'open' && !isFresh(quest) && (!isOpen(quest.biome) || quest.turns.some(isFresh))) renew(quest, random, isDone, isOpen);
   return quest.state !== 'open' || isOpen(quest.biome);
 }
 
-function renew(quest, random) {
-  const turn = (quest.turn + 1) % quest.turns.length, now = quest.turns[turn];
+function renew(quest, random, isDone, isOpen = () => true) {
+  const { turns } = quest, next = turns.map((_, i) => turns[(quest.turn + 1 + i) % turns.length]), open = next.filter((q) => isOpen(q.biome));
+  const now = open.find((q) => !isDone(q)) ?? open[0] ?? next[0], turn = turns.indexOf(now);
   return Object.assign(quest, now, { turn, state: 'open', need: (now.thing ? 2 : 1) + Math.floor(random() * 3), done: 0, items: null });
 }
 
 /** Counts the monsters that fell in this step. Returns the quests that became ready. */
-export function stepQuests(quests, events, dt, random = Math.random) {
+export function stepQuests(quests, events, dt, random = Math.random, isDone = NEVER) {
   const ready = [];
   for (const quest of quests) {
     if (quest.state === 'resting') {
       quest.rest -= dt;
-      if (quest.rest <= 0) renew(quest, random);
+      if (quest.rest <= 0) renew(quest, random, isDone);
     }
     for (const event of events) {
       if (quest.state !== 'active' || quest.thing || quest.find !== undefined || quest.battle || event.type !== 'down' || event.fighter.biome !== quest.biome || event.fighter.boss) continue;
