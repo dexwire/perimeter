@@ -183,6 +183,7 @@ body:not([data-players="1"]) .lesson .faces .face { width: clamp(20px, 4.4vmin, 
 .badges .won { background: #5fce6c; }
 .menu.title .trophies { position: absolute; top: 16px; left: 16px; flex-direction: column; gap: 6px; }
 .menu.title .trophies b { width: clamp(30px, 6vmin, 52px); font-size: clamp(15px, 3vmin, 28px); }
+.trophies { flex-wrap: wrap; justify-content: center; }
 .trophies b { filter: grayscale(1) brightness(0.55); }
 .trophies .won { background: var(--of, #ffd76b); filter: none; }
 .badges .now { background: #ffd76b; outline: 5px solid #fff; }

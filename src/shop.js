@@ -4,8 +4,8 @@ import { rings, stick } from './buttons.js';
 import { hintOf, isUnlocked } from './unlocks.js';
 import { choose, saveWallets } from './wallet.js';
 
-/** element: the player's view. dress(wearing) changes what the hero wears. villagers: see land.js. */
-export function createShop(element, wallet, dress, sound, villagers) {
+/** element: the player's view. dress(wearing) changes what the hero wears. villagers: see land.js. bought(): called after something new was paid for. */
+export function createShop(element, wallet, dress, sound, villagers, bought) {
   const panel = document.createElement('div');
   panel.className = 'shop';
   panel.hidden = true;
@@ -49,6 +49,7 @@ export function createShop(element, wallet, dress, sound, villagers) {
     }
     saveWallets();
     show();
+    if (result === 'buy') bought();
     if (result === 'off') dress(wallet.wearing);
   };
 

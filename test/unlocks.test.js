@@ -8,8 +8,8 @@ import { createLand } from '../src/land.js';
 import { QUESTS, createQuests, createTask, settle, stepQuests, talkTo } from '../src/quests.js';
 import { hintOf, isUnlocked, pictureOf, unlock } from '../src/unlocks.js';
 import { BOSS_NAMES } from '../src/bosses.js';
-import { BOSS, FINISH, GRAND, award, beat, isWon, questsDone, wordsFor } from '../src/trophies.js';
-import { buy, choose } from '../src/wallet.js';
+import { BOSS, FINISH, GOODS, GRAND, SHOPPER, award, beat, isWon, questsDone, wordsFor } from '../src/trophies.js';
+import { buy, choose, walletOf } from '../src/wallet.js';
 
 const { villagers } = createLand();
 const giverOf = (id) => villagers[QUESTS.find((q) => q.gives.includes(id)).giver].folk;
@@ -144,6 +144,19 @@ test('the trophy for the bosses needs all five, and beating one twice counts onc
   assert.ok(!isWon(BOSS));
   beat(BOSS_NAMES[0]);
   assert.ok(isWon(BOSS));
+});
+
+test('the trophy for buying everything counts what all players have together', () => {
+  assert.equal(new Set(GOODS).size, ITEMS.length + EXTRAS.length);
+  assert.equal(wordsFor(SHOPPER), `🛍️ 0 / ${GOODS.length}`);
+  const [first, second] = [walletOf(0), walletOf(1)];
+  GOODS.slice(1).forEach((id, i) => (i % 2 ? first : second).owned.add(id));
+  first.owned.add(GOODS[1]).add(GOODS[2]);
+  assert.ok(!isWon(SHOPPER));
+  assert.equal(wordsFor(SHOPPER), `🛍️ ${GOODS.length - 1} / ${GOODS.length}`);
+  second.gold = 1000;
+  assert.equal(choose(second, ITEMS[0]), 'buy');
+  assert.ok(isWon(SHOPPER));
 });
 
 test('the first trophy from before there was one for the adventure is not lost', async () => {

@@ -11,8 +11,8 @@ function sign(part, choices, at) {
   return `<i>${choices[at]}</i>`;
 }
 
-/** element: the player's view. change(build): turns the hero into it. villagers: see land.js. */
-export function createBuilder(element, wallet, change, sound, villagers) {
+/** element: the player's view. change(build): turns the hero into it. villagers: see land.js. bought(): called after something was paid for. */
+export function createBuilder(element, wallet, change, sound, villagers, bought) {
   const panel = document.createElement('div');
   panel.className = 'builder';
   panel.hidden = true;
@@ -53,8 +53,10 @@ export function createBuilder(element, wallet, change, sound, villagers) {
     }
     const result = buy(wallet, it, isUnlocked(it.id));
     sound(result === 'buy' ? 'buy' : 'poor');
-    if (result === 'buy') saveWallets();
-    else {
+    if (result === 'buy') {
+      saveWallets();
+      bought();
+    } else {
       rows[row].classList.remove('no');
       void rows[row].offsetWidth; // restarts the shake
       rows[row].classList.add('no');
