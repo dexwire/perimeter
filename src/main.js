@@ -1,4 +1,5 @@
 import { splash, splashShown } from './splash.js'; // first, so that it can tell of faults in the others
+import { updateIfWaiting, updateUnless } from './update.js'; // also early, so that a new version can mend a broken one
 import * as THREE from '../vendor/three.module.js';
 import { changeHero, createFighter, createWorld, step } from './sim.js';
 import { createLand, placeAt, PLACES } from './land.js';
@@ -517,6 +518,7 @@ function leave(player) {
       v.show();
     });
     menu.open('title');
+    updateIfWaiting();
   }
   layout();
 }
@@ -1180,6 +1182,7 @@ renderer.setAnimationLoop((time) => {
 });
 layout();
 
+updateUnless(() => players.length > 0);
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch((e) => console.warn('Offline mode unavailable:', e));
 }

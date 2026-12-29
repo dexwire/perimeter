@@ -193,6 +193,8 @@ Some browsers keep the sound off until someone clicks or presses a key once. The
 
 The game is an app for the home screen or desktop, and plays offline after the first visit. Chrome and Edge show an Install button on the menu. On an iPad or iPhone, use Share and then Add to Home Screen.
 
+It keeps itself up to date. Every start loads the newest version, and so does coming back to a game that was still open in the background. On the menu, that happens at once. In the middle of a game, it waits until the players are back on the menu, unless they were away for 10 minutes or more. Then the adventure goes on from the last finished quest, as after closing the game.
+
 ## Run it
 
 There is no build step. `npm start`, then open http://localhost:8080. Add `?debug` to the address to see each player's stick, position and state. `npm test` runs the rule tests.
@@ -232,5 +234,6 @@ The game lowers its sharpness by itself when a device can't keep up.
 - `src/scene.js`: puts the drawn world together. `src/chase.js` is the camera behind each hero. It stays out of walls and rock.
 - `src/splash.js`: the Dexwire Games loading screen, with Muddletop's hat. It stays until the valley is drawn, and for about two seconds at least. What it looks like is in `index.html` and `style.css`.
 - `src/main.js`: joining, splitscreen and the game loop.
+- `src/update.js`: looks for a newer version when the game is reopened.
 - `sw.js`: offline play. Add new files to its list.
 - `vendor/`: three.js 0.188.0, and the emoji font [Twemoji](https://github.com/jdecked/twemoji) (graphics CC-BY 4.0) from the npm package `twemoji-colr-font` 15.0.3. Both unmodified.
