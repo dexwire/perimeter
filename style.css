@@ -113,7 +113,10 @@ body:not([data-menu="title"]) #install { display: none; }
 .goods i { display: block; font-size: 32px; font-style: normal; line-height: 1.2; }
 .goods small { font-size: 14px; white-space: nowrap; }
 .shop p { margin: 8px 0 0; text-align: center; }
-.shop .rings:last-of-type { margin-left: 20px; }
+.shop .out { margin-left: 20px; }
+:is(.shop, .builder) { pointer-events: auto; }
+:is(.shop, .builder) button { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+:is(.goods span, .builder .part) { cursor: pointer; }
 /* The magic mirror: one line for each part of a character. Sized by the height of the view. */
 .builder { position: absolute; top: 58px; bottom: 10px; left: 14px; display: flex; flex-direction: column; justify-content: center; width: 200px; container-type: size; }
 .builder > * { width: max-content; background: #fbf4e2; }
@@ -209,3 +212,80 @@ body:not([data-players="1"]) .lesson .faces .face { width: clamp(20px, 4.4vmin, 
 @keyframes glimmer { 0%, 70%, 100% { opacity: 0.35; transform: none; } 30% { opacity: 1; transform: translateY(-45%); } }
 @media (prefers-reduced-motion: reduce) { #splash img { animation: none; } #splash i { animation-name: glow; } }
 @keyframes glow { 0%, 70%, 100% { opacity: 0.35; } 30% { opacity: 1; } }
+
+/* The controls on a touch screen, for one player. The three buttons lie as on a controller: left, right and bottom. */
+:root { --edge-left: max(14px, env(safe-area-inset-left)); --edge-right: max(14px, env(safe-area-inset-right)); --edge-top: max(12px, env(safe-area-inset-top)); --edge-bottom: max(14px, env(safe-area-inset-bottom)); --key: clamp(62px, 17vmin, 104px); }
+html { touch-action: manipulation; overscroll-behavior: none; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+body { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#game, #touch, #touch * { touch-action: none; }
+#touch { position: fixed; inset: 0; pointer-events: none; }
+#touch .ground { position: absolute; bottom: 0; left: 0; width: 45%; height: calc(100% - 90px); pointer-events: auto; }
+#touch .base { position: absolute; left: calc(var(--edge-left) + 72px); width: 128px; height: 128px; margin: -64px; border: 4px solid #fbf4e2b3; border-radius: 50%; background: #2f334066; opacity: 0.8; }
+#touch .base { bottom: calc(var(--edge-bottom) + 72px); }
+#touch .base i { position: absolute; inset: 29px; border: 4px solid #fff; border-radius: 50%; background: #ffb81fd9; }
+#touch .base.down { opacity: 1; }
+#touch button { position: absolute; display: grid; place-items: center; width: var(--key); height: var(--key); margin: 0; padding: 0; border: 4px solid #fbf4e2; border-radius: 50%; background: #2f3340a6; color: #fff; font-size: calc(var(--key) * 0.5); line-height: 1; pointer-events: auto; cursor: pointer; }
+#touch button.down { background: #ffb81f; scale: 0.92; }
+#touch .jump { right: calc(var(--edge-right) + var(--key) * 0.8); bottom: var(--edge-bottom); }
+#touch .attack { right: calc(var(--edge-right) + var(--key) * 1.6); bottom: calc(var(--edge-bottom) + var(--key) * 0.85); }
+#touch .block { right: var(--edge-right); bottom: calc(var(--edge-bottom) + var(--key) * 0.85); }
+#touch .swap { top: var(--edge-top); right: var(--edge-right); }
+#touch .swap .face { width: 76%; height: auto; pointer-events: none; }
+#touch .start { top: var(--edge-top); left: var(--edge-left); width: 52px; height: 52px; border: 0; background: none; font-size: 52px; }
+#touch .start-button { display: block; pointer-events: none; }
+#touch .talks { background: #fbf4e2; border-color: #ffb81f; font-size: calc(var(--key) * 0.4); }
+#touch .learn { border-color: #ffb81f; box-shadow: 0 0 0 5px #ffb81f80; animation: nudge 1s ease-in-out infinite; }
+#touch.panel > :not(.start) { display: none; }
+
+/* What else is on the screen makes room for them. */
+[data-touch] .rings { background: #2f3340; }
+[data-touch] .rings i { display: none; }
+[data-touch] .rings::after { content: "🔄"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 0.56em; line-height: 1; }
+[data-touch] .rings.jump::after { content: var(--jump); }
+[data-touch] .rings.attack::after { content: var(--attack); }
+[data-touch] .rings.block::after { content: var(--block); }
+[data-touch] .lesson .tap .rings { animation: tap 1s infinite; }
+[data-touch] .lesson .twice .rings { animation: tap-twice 1.6s infinite; }
+[data-touch] .lesson .hold .rings { animation: tap-long 2.6s infinite; }
+@keyframes tap { 0%, 45%, 100% { scale: 1; } 22% { scale: 0.8; background: #ffb81f; } }
+@keyframes tap-twice { 0%, 20%, 28%, 48%, 100% { scale: 1; } 10%, 38% { scale: 0.8; background: #ffb81f; } }
+@keyframes tap-long { 0%, 10%, 85%, 100% { scale: 1; } 20%, 75% { scale: 0.8; background: #ffb81f; } }
+[data-touch] .skip .rings, [data-touch] :is(.shop, .builder) p :is(.rings, .stick), [data-touch] :is(.talk, .moves) { display: none; }
+[data-touch] .skip { right: var(--edge-right); padding: 12px 24px; }
+[data-touch] .tag { top: calc(var(--edge-top) + 5px); left: calc(var(--edge-left) + 62px); }
+[data-touch] .quests { top: calc(var(--edge-top) + 62px); left: var(--edge-left); }
+[data-touch] #map { top: var(--edge-top); right: calc(var(--edge-right) + var(--key) + 12px); bottom: auto; width: clamp(92px, 21vmin, 170px); }
+[data-touch] :is(.lesson, .boss) { bottom: var(--edge-bottom); }
+[data-touch] .lesson { max-width: calc(100% - var(--key) * 2.6 - 190px); }
+[data-touch] .boss { width: min(calc(100% - var(--key) * 5.2 - 60px), 520px); }
+[data-touch] :is(.shop, .builder) button { padding: 6px 22px; border-radius: 99px; background: #2f3340; color: #fff; }
+[data-touch] .goods { overflow-x: auto; touch-action: pan-x; scrollbar-width: none; }
+[data-touch] .shop { bottom: var(--edge-bottom); }
+[data-touch] .builder { top: calc(var(--edge-top) + 58px); left: var(--edge-left); }
+[data-touch] .builder p { display: flex; flex-wrap: wrap; justify-content: space-evenly; }
+[data-touch] .builder .hint { width: 100%; }
+[data-touch] .builder button { width: 44%; height: min(48px, 13cqh); padding: 0; font-size: min(26px, 7cqh); }
+[data-touch] .builder .part b { visibility: visible; }
+[data-touch][data-menu=""]:not([data-scene]) :is(#sound, #fullscreen) { display: none; }
+#sound { right: calc(var(--edge-right) + 50px); }
+#fullscreen { right: var(--edge-right); }
+.or-touch { display: none; }
+@media (any-pointer: coarse) { .or-touch { display: inline; } }
+@media (max-width: 760px) { [data-touch] .tag b { display: none; } [data-touch] .tag { padding-left: 14px; } }
+/* A phone held upright */
+@media (max-aspect-ratio: 1) {
+  [data-touch] .tag { top: calc(var(--edge-top) + 62px); left: var(--edge-left); }
+  [data-touch] .quests { top: calc(var(--edge-top) + 112px); }
+  [data-touch] :is(.lesson, .boss) { bottom: calc(var(--edge-bottom) + var(--key) * 1.85 + 24px); }
+  [data-touch] .lesson { max-width: 94%; }
+  [data-touch] .boss { width: 80%; }
+  #touch .ground { height: 60%; }
+}
+/* The menus on the low screen of a phone */
+@media (max-height: 480px) {
+  .menu { gap: 10px; }
+  .menu:not(.title) nav { flex-flow: row wrap; justify-content: center; }
+  .menu button { padding: 8px 24px; }
+}
+@media (max-height: 480px) { .cards { gap: 8px; width: min(100%, 112vh); } .cards figcaption { gap: 8px; padding: 4px; } .cards figcaption :is(.rings, .stick, .start-button) { font-size: 34px; } }
+@media (max-aspect-ratio: 1) { .menu.title h1 { margin-top: 64px; } }

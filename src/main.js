@@ -3,7 +3,8 @@ import * as THREE from '../vendor/three.module.js';
 import { changeHero, createFighter, createWorld, step } from './sim.js';
 import { createLand, placeAt, PLACES } from './land.js';
 import { createMinimap } from './minimap.js';
-import { pollInputs } from './input.js';
+import { addDevice, pollInputs } from './input.js';
+import { createTouch } from './touch.js';
 import { createChaseCamera } from './chase.js';
 import { createFighterView, createPainter, createRenderer, createStage } from './scene.js';
 import { HEROES, PLAYER_COLORS } from './heroes.js';
@@ -73,12 +74,15 @@ const idleCamera = new THREE.PerspectiveCamera(32, 1, 0.1, 200);
 const hudRoot = document.querySelector('#hud');
 const benched = []; // players who left, by slot. They keep what was built for them, for when they come back.
 const joinHint = document.querySelector('#join-hint');
+const TOUCH = 'touch'; // the device of a player who plays with their fingers. There is only ever one, and nobody beside them.
+const touch = createTouch(document.querySelector('#touch'));
+addDevice(TOUCH, touch.read);
 joinHint.innerHTML = `${rings('jump')} ➕🎮`;
 
 function createHud() {
   const el = document.createElement('div');
   el.className = 'view';
-  el.innerHTML = `<div class="tag"><b></b><span class="hearts"></span><span class="gold"></span></div><div class="quests"></div><p class="talk" hidden>${rings('attack')} <span></span></p><p class="place" hidden></p><p class="prize" hidden></p><p class="moves"></p><p class="lesson" hidden></p><p class="barred" hidden>🔒</p><p class="boss" hidden><b></b><i><s></s></i></p><p class="lost" hidden>🎮 Controller lost. Turn it on and press ${rings('jump')}</p><pre hidden></pre>`;
+  el.innerHTML = `<div class="tag"><b></b><span class="hearts"></span><span class="gold"></span></div><div class="quests"></div><p class="talk" hidden>${rings('attack')} <span></span></p><p class="place" hidden></p><p class="prize" hidden></p><p class="moves"></p><p class="lesson" hidden></p><p class="barred" hidden>🔒</p><p class="boss" hidden><b></b><i><s></s></i></p><p class="lost" hidden>🎮 Controller lost. Turn it on and press ${rings('jump')}<span class="or-touch">, or touch the screen</span></p><pre hidden></pre>`;
   el.querySelector('pre').hidden = !debug;
   hudRoot.append(el);
   return { el, name: el.querySelector('b'), hearts: el.querySelector('.hearts'), lost: el.querySelector('.lost'), pre: el.querySelector('pre'), moves: el.querySelector('.moves'), place: el.querySelector('.place'), placeName: 'town', prize: el.querySelector('.prize'), gold: el.querySelector('.gold'), quests: el.querySelector('.quests'), talk: el.querySelector('.talk'), lesson: el.querySelector('.lesson'), barred: el.querySelector('.barred'), boss: el.querySelector('.boss') };
@@ -90,14 +94,26 @@ const prizesOf = (quest) => quest.gives.filter((id) => !isUnlocked(id));
 /** Their own characters have a star for a name. */
 const nameOf = ({ player, hero, build }) => `P${player + 1} ${build ? '⭐' : HEROES[hero].name}`;
 
+/** A sign for what the bottom, left and right buttons do. */
+const movesOf = (fighter) => [fighter.move, fighter.weapon, fighter.power].map((from, i) => HEROES[from].moves[i]);
+
 function showHero({ fighter, hud, slot }) {
   hud.el.style.setProperty('--player', PLAYER_COLORS[slot]);
   hud.name.textContent = nameOf(fighter);
   // What this hero can do, for a few seconds.
   const fresh = hud.moves.cloneNode();
-  fresh.innerHTML = [fighter.move, fighter.weapon, fighter.power].map((from, i) => HEROES[from].moves[i]).map((move) => `<span>${move}</span>`).join('');
+  fresh.innerHTML = movesOf(fighter).map((move) => `<span>${move}</span>`).join('');
   hud.moves.replaceWith(fresh); // a new element starts its fade again
   hud.moves = fresh;
+}
+
+/** Who comes after the hero of a player: a number or OWN. Null if they can't change. */
+function nextOf(player) {
+  const { fighter } = player;
+  if (isLead(player) || (tale && !canSwitch(tale))) return null;
+  const heroes = heroesNow();
+  const choices = player.own && ownAllowed(player) ? [...heroes, OWN] : heroes;
+  return choices.length < 2 ? null : choices[(choices.indexOf(fighter.build ? OWN : fighter.hero) + 1) % choices.length];
 }
 
 function swapHero(player) {
@@ -112,10 +128,8 @@ function swapHero(player) {
   }
   const lesson = tale && lessonOf(player.lessons);
   if (lesson && lesson.on !== 'change') return; // the others are about one hero
-  const heroes = heroesNow();
-  const choices = player.own && ownAllowed(player) ? [...heroes, OWN] : heroes;
-  if (choices.length < 2) return;
-  const next = choices[(choices.indexOf(fighter.build ? OWN : fighter.hero) + 1) % choices.length];
+  const next = nextOf(player);
+  if (next === null) return;
   become(player, next);
   player.favourite = next;
 }
@@ -444,9 +458,11 @@ function place(player) {
 
 function join(device, inputs) {
   // A controller that comes back under a new number takes over the player it left.
-  const abandoned = players.find((p) => !inputs.has(p.device));
+  // And whoever played with their fingers goes on with the controller or keyboard they picked up.
+  const abandoned = players.find((p) => !inputs.has(p.device) || p.device === TOUCH);
   if (abandoned) {
     abandoned.device = device;
+    layout();
     return;
   }
   if (players.length >= MAX_PLAYERS) return;
@@ -530,10 +546,30 @@ function begin(device) {
   ended = false;
   sides = [];
   setUp();
-  // With a mouse or a finger, the first controller gets to play, or else the keyboard.
+  // A finger gets the controls on the screen. With a mouse, the first controller gets to play, or else the keyboard.
   const inputs = pollInputs();
-  join(device ?? inputs.keys().next().value, inputs);
+  const chosen = device ?? (touch.finger ? TOUCH : inputs.keys().next().value);
+  join(chosen, inputs);
+  if (chosen === TOUCH) fillPhone();
 }
+
+// A phone has no room to spare for the address bar. Where the screen can't be turned from here (iPhone, iPad), it stays as it is.
+async function fillPhone() {
+  if (!document.fullscreenEnabled || !screen.orientation?.lock) return;
+  try {
+    if (!document.fullscreenElement) await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+    await screen.orientation.lock('landscape');
+  } catch {
+    // Not allowed here. The game works in any shape.
+  }
+}
+
+// Whoever lost their controller can go on with their fingers.
+document.querySelector('#game').addEventListener('pointerdown', () => {
+  if (!touch.finger || players.length !== 1 || players[0].device === TOUCH || pollInputs().has(players[0].device)) return;
+  players[0].device = TOUCH;
+  layout();
+});
 
 function startAdventure(device, page) {
   tale = page;
@@ -639,7 +675,7 @@ function layout() {
     Object.assign(hud.el.style, { left: `${r.x}px`, top: `${r.y}px`, width: `${r.w}px`, height: `${r.h}px` });
   });
   document.body.dataset.players = players.length;
-  joinHint.hidden = players.length === 0 || players.length >= MAX_PLAYERS;
+  joinHint.hidden = players.length === 0 || players.length >= MAX_PLAYERS || players[0].device === TOUCH;
 }
 addEventListener('resize', layout);
 
@@ -778,8 +814,9 @@ function visitVillage(player, state, dt) {
   chase.face(isOpen());
   const business = isOpen() ? null : businessOf(player);
   hud.talk.hidden = !business;
+  player.sign = null;
   if (business) {
-    const sign = business.ride ? '🎈' : business.build ? '🎭' : business.shop ? `🛍️ ${GOODS_SIGNS[business.shop[0]]}` : business.quest.state === 'ready' ? '💰' : '💬';
+    const sign = player.sign = business.ride ? '🎈' : business.build ? '🎭' : business.shop ? `🛍️ ${GOODS_SIGNS[business.shop[0]]}` : business.quest.state === 'ready' ? '💰' : '💬';
     if (hud.talk.lastChild.textContent !== sign) hud.talk.lastChild.textContent = sign;
   }
   // The hero stands still in the shop and at the mirror, and until B is let go after leaving, so that it does not start a special move.
@@ -792,6 +829,25 @@ function visitVillage(player, state, dt) {
     return { ...state, attack: false };
   }
   return state;
+}
+
+// The controls on the touch screen, with what the hero can do on the buttons.
+function showTouch() {
+  const [player] = players;
+  if (player?.device !== TOUCH) {
+    touch.update({ fingers: !player && touch.finger });
+    return;
+  }
+  const { fighter, sign = null, lessons } = player, next = nextOf(player);
+  touch.update({
+    fingers: true,
+    playing: !theater.playing && menu.page === null,
+    panel: player.shop.open || player.builder.open,
+    moves: movesOf(fighter),
+    next: next === null ? '🔒' : faceOf(CREATURES[next === OWN ? player.own.creature : next]),
+    sign,
+    lesson: lessonOf(lessons)?.button ?? null,
+  });
 }
 
 const NOBODY = new Map();
@@ -1104,6 +1160,7 @@ renderer.setAnimationLoop((time) => {
   prepare();
   trailsOf(land).hurry(performance.now() + TRAIL);
   update(dt, time / 1000);
+  showTouch();
   if (!warm) {
     warmUp();
     warm = true;

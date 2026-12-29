@@ -168,6 +168,8 @@ Rock monsters are bigger and slower than the heroes. They chase anyone close by,
 
 ## Controls
 
+On a touch screen, one player can play without a controller: tap the menu, and the controls are there. The stick is on the left, and comes to the thumb wherever it goes down. At the bottom right are the three buttons, in the places they have on a controller, each with a sign of what it does right now. The next hero is at the top right, and the menu at the top left. In the shop and at the mirror, tap the things themselves. Whoever presses a button on a controller or keyboard takes over from the fingers, and a tap on the screen goes on for a controller that is lost. On Android, the game fills the screen and turns it sideways by itself.
+
 The game shows buttons as four rings, with the one to press lit up, because their place is the same on every controller and their letters are not.
 
 | Control | Controller | Keyboard 1 | Keyboard 2 |
@@ -204,7 +206,7 @@ The game lowers its sharpness by itself when a device can't keep up.
 - `src/land.js`: the shape of the map, and where everything stands. `src/town.js`: the castle town. No drawing.
 - `src/caves.js`: the tunnels and caverns below: where they run, how high they are, and the way through them. No drawing.
 - `src/island.js`: the two islands of the owls: their shape, what stands on them, and the paths of the hot spring and the balloon. `src/rides.js`: who rides them and when they leave. No drawing.
-- `src/input.js`: controllers and keyboard.
+- `src/input.js`: controllers and keyboard. `src/touch.js`: the controls on a touch screen.
 - `src/heroes.js`: the four heroes. `src/sculpt.js` melts simple shapes into one smooth body with bones; `src/gear.js` has what they carry and the glow around it.
 - `src/poses.js`, `src/rig.js`: how the heroes stand, run and fight, and what moves them there.
 - `src/bodies.bin`: the finished bodies, so the game starts fast. After a change to `heroes.js` or `sculpt.js`, run `npm run bake`. A test fails if you forget. `src/bodies.js` reads the file.

@@ -9,7 +9,7 @@ export function createShop(element, wallet, dress, sound, villagers) {
   const panel = document.createElement('div');
   panel.className = 'shop';
   panel.hidden = true;
-  panel.innerHTML = `<div class="goods"></div><p>${stick('sides')} ${rings('jump')} <span class="deal"></span> ${rings('block')} 👋</p>`;
+  panel.innerHTML = `<div class="goods"></div><p>${stick('sides')} <button type="button" class="do" tabindex="-1">${rings('jump')} <span class="deal"></span></button> <button type="button" class="out" tabindex="-1">${rings('block')} 👋</button></p>`;
   element.append(panel);
   const row = panel.querySelector('.goods');
   let goods = [], cells = [];
@@ -36,6 +36,33 @@ export function createShop(element, wallet, dress, sound, villagers) {
     dress(wallet.wearing);
     sound('close');
   };
+
+  /** Buys what is chosen, puts it on or takes it off. */
+  const press = () => {
+    const result = choose(wallet, goods[at], isUnlocked(goods[at].id));
+    sound(result === 'locked' ? 'poor' : result);
+    if (result === 'poor' || result === 'locked') {
+      cells[at].classList.remove('no');
+      void cells[at].offsetWidth; // restarts the shake
+      cells[at].classList.add('no');
+      return;
+    }
+    saveWallets();
+    show();
+    if (result === 'off') dress(wallet.wearing);
+  };
+
+  // With a finger or a mouse
+  panel.addEventListener('pointerdown', (e) => e.preventDefault()); // keeps the keyboard with the game
+  panel.querySelector('.do').addEventListener('click', press);
+  panel.querySelector('.out').addEventListener('click', close);
+  row.addEventListener('click', (e) => {
+    const i = cells.findIndex((cell) => cell.contains(e.target));
+    if (i < 0 || i === at) return;
+    at = i;
+    sound('tick');
+    show();
+  });
 
   return {
     get open() { return !panel.hidden; },
@@ -65,19 +92,7 @@ export function createShop(element, wallet, dress, sound, villagers) {
         show();
       }
       leaning = lean;
-      if (input.jump) {
-        const result = choose(wallet, goods[at], isUnlocked(goods[at].id));
-        sound(result === 'locked' ? 'poor' : result);
-        if (result === 'poor' || result === 'locked') {
-          cells[at].classList.remove('no');
-          void cells[at].offsetWidth; // restarts the shake
-          cells[at].classList.add('no');
-          return;
-        }
-        saveWallets();
-        show();
-        if (result === 'off') dress(wallet.wearing);
-      }
+      if (input.jump) press();
       if (back) close();
     },
   };
