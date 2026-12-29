@@ -37,7 +37,7 @@ export const QUESTS = [
   [10, 'desert', null, ['creature:0', 'move:0', 'color:2']], [12, 'desert', 'blossom', ['daisies'], 'edge'], [24, 'desert', 'jar', ['pirate'], 'edge'], [22, 'desert', null, ['crown']],
   [10, 'crystal', null, ['weapon:0']], [12, 'crystal', 'ring', ['color:7']], [13, 'crystal', 'lizard', ['bolts']], [11, 'crystal', 'key', ['monocle']],
   // Canyon
-  [43, 'canyon', null, ['color:1']], [44, 'canyon', 'cactus', ['lei'], 'edge'], [35, 'canyon', 'feather', ['medal']], [43, 'canyon', 'jar', ['shades']],
+  [43, 'canyon', null, ['color:1']], [44, 'canyon', 'cactus', ['lei'], 'edge'], [59, 'canyon', 'feather', ['medal']], [58, 'canyon', 'jar', ['shades']],
   // The gold mine between the canyon and the volcano
   [50, 'goldmine', null, ['miner']], [51, 'goldmine', 'nugget', ['coins']], [52, 'goldmine', 'lantern', ['goggles']], [53, 'goldmine', null, ['chain']],
   // Volcano, and below it
