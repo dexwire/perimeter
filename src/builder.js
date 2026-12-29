@@ -16,7 +16,7 @@ export function createBuilder(element, wallet, change, sound, villagers) {
   const panel = document.createElement('div');
   panel.className = 'builder';
   panel.hidden = true;
-  panel.innerHTML = `${PARTS.map(({ name }) => `<div class="part" role="img" aria-label="${name}"><b></b><span></span><b></b></div>`).join('')}<p><span class="hint"></span>${stick('all')} ${rings('jump')} <span class="deal"></span> ${rings('block')} ↩️</p>`;
+  panel.innerHTML = `${PARTS.map(({ name }) => `<div class="part" role="img" aria-label="${name}"><b></b><span></span><b></b></div>`).join('')}<p><span class="hint"></span>${stick('all')} <button type="button" class="do" tabindex="-1">${rings('jump')} <span class="deal"></span></button> <button type="button" class="out" tabindex="-1">${rings('block')} ↩️</button></p>`;
   element.append(panel);
   const rows = [...panel.querySelectorAll('.part')];
   const deal = panel.querySelector('.deal');
@@ -67,6 +67,24 @@ export function createBuilder(element, wallet, change, sound, villagers) {
     done(result);
   };
 
+  /** by: 1 for the next choice in the line, -1 for the one before. */
+  const turn = (by) => {
+    build = turned(build, PARTS[row], by);
+    change(build);
+  };
+
+  // With a finger or a mouse: the left half of a line goes back, the right half on.
+  panel.addEventListener('pointerdown', (e) => e.preventDefault()); // keeps the keyboard with the game
+  panel.querySelector('.do').addEventListener('click', press);
+  panel.querySelector('.out').addEventListener('click', () => finish(null));
+  rows.forEach((cell, i) => cell.addEventListener('click', (e) => {
+    const { left, width } = cell.getBoundingClientRect();
+    row = i;
+    turn(e.clientX < left + width / 2 ? -1 : 1);
+    sound('tick');
+    show();
+  }));
+
   return {
     get open() { return !panel.hidden; },
     /** start: the build to begin with. then(build): called at the end, with null when the player changed their mind. */
@@ -93,10 +111,8 @@ export function createBuilder(element, wallet, change, sound, villagers) {
       else if (lean && held <= 0) [moves, held] = [true, 0.2];
       leaning = lean;
       if (moves) {
-        if (sideways) {
-          build = turned(build, PARTS[row], by);
-          change(build);
-        } else row = (row + by + PARTS.length) % PARTS.length;
+        if (sideways) turn(by);
+        else row = (row + by + PARTS.length) % PARTS.length;
         sound('tick');
         show();
       }
