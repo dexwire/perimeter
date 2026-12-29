@@ -69,7 +69,7 @@ Every move shows on the ground before it hurts: a red mark fills up, and when it
 
 ## Trophies
 
-Seven plinths stand in the hall of the castle. A small golden castle is for finishing the adventure. After that, there are four more to win, one for going through all of it again as one hero: a golden statue of that hero. A big golden cup is for doing all 52 quests, which also unlocks everything there is. And a golden skull with horns is for beating all six bosses. Until they are won, they are of dark stone, and whoever comes close can read what is missing. They are kept on the device, for all players together.
+Eight plinths stand in the hall of the castle. A small golden castle is for finishing the adventure. After that, there are four more to win, one for going through all of it again as one hero: a golden statue of that hero. A big golden cup is for doing all 52 quests, which also unlocks everything there is. A golden skull with horns is for beating all six bosses. And a golden shopping bag beside the throne is for buying everything there is, from the three sellers and at the magic mirror. It does not matter which of the players bought what. Until they are won, they are of dark stone, and whoever comes close can read what is missing. They are kept on the device, for all players together.
 
 ## The map
 

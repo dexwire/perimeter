@@ -14,8 +14,8 @@ const RAD = Math.PI / 180;
 const HOUSES = [-31, 17, 34, 68, 83, 124, 174, 225];
 
 /** People of the town, numbered after everyone else in land.js. See PEOPLE in villagers.js and the quests. */
-/** The trophies stand along the walls of the hall: one for each hero, the one for all quests across from the mirror, the one for the adventure beside it, and across from that the one for the bosses. See trophies.js. */
-const TROPHIES = [[-6.3, -26.1], [6.3, -26.1], [-6.3, -28.6], [6.3, -28.6], [-6.1, -23.4], [-6.3, -21.1], [6.3, -21.1]];
+/** The trophies stand along the walls of the hall: one for each hero, the one for all quests across from the mirror, the one for the adventure beside it, across from that the one for the bosses, and beside the throne the one for buying everything. See trophies.js. */
+const TROPHIES = [[-6.3, -26.1], [6.3, -26.1], [-6.3, -28.6], [6.3, -28.6], [-6.1, -23.4], [-6.3, -21.1], [6.3, -21.1], [4.8, -28.9]];
 export const PLINTH = { r: 0.46, up: 0.9 };
 
 const PEOPLE = [
@@ -40,7 +40,7 @@ const PEOPLE = [
 
 /** Puts up what the trophies stand on. Returns the spots, on the floor. */
 export const layTrophies = (put) => TROPHIES.map(([x, z], i) => {
-  const yaw = x < 0 ? -Math.PI / 2 : Math.PI / 2; // they look into the hall
+  const yaw = Math.abs(x) < 5 ? Math.PI : x < 0 ? -Math.PI / 2 : Math.PI / 2; // they look into the hall
   const y = put({ kind: 'plinth', x, z, yaw, seed: i }, { r: PLINTH.r, tall: PLINTH.up + 1.2 });
   return { x, y, z, yaw };
 });

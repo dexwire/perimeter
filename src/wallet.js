@@ -25,6 +25,9 @@ export function walletOf(index) {
   return wallets[index];
 }
 
+/** Whether any player of this device has something, also one who is not here now. */
+export const isOwned = (id) => Array.from({ length: Math.max(saved.length, wallets.length) }, (_, i) => walletOf(i)).some((w) => w.owned.has(id));
+
 export function saveWallets() {
   const all = saved.slice();
   wallets.forEach((w, i) => { all[i] = { gold: w.gold, owned: [...w.owned], wearing: w.wearing }; });

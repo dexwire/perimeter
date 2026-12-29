@@ -25,7 +25,7 @@ import { createShop } from './shop.js';
 import { createBuilder } from './builder.js';
 import { CREATURES, PARTS, STARTER, faceOf, loadBuild, partOf, saveBuild } from './builds.js';
 import { isDone, isUnlocked, pictureOf, unlock } from './unlocks.js';
-import { BOSS, FINISH, GRAND, award, beat, bossesBeaten, isBeaten, isWon } from './trophies.js';
+import { BOSS, FINISH, GRAND, SHOPPER, award, beat, bossesBeaten, isBeaten, isWon } from './trophies.js';
 import { VALLEY } from './zones.js';
 import { createTrophyHall, trophyRow } from './trophyhall.js';
 import { saveWallets, walletOf } from './wallet.js';
@@ -535,8 +535,8 @@ function createPlayer(slot) {
     player.outfit = wearing;
     views[world.fighters.indexOf(fighter)].wear(wearing);
   };
-  player.shop = createShop(hud.el, wallet, player.dress, (sound) => audio.ui(sound), land.villagers);
-  player.builder = createBuilder(hud.el, wallet, (build) => becomeHero(player, build.creature, build), (sound) => audio.ui(sound), land.villagers);
+  player.shop = createShop(hud.el, wallet, player.dress, (sound) => audio.ui(sound), land.villagers, checkGoods);
+  player.builder = createBuilder(hud.el, wallet, (build) => becomeHero(player, build.creature, build), (sound) => audio.ui(sound), land.villagers, checkGoods);
   return player;
 }
 
@@ -722,17 +722,25 @@ function doBusiness(player, { villager, quest, ride, build, shop }) {
   effects.pay(villager);
   earn(pay);
   if (fresh.length) for (const p of players) showPrize(p.hud, fresh);
-  if (fresh.length && isWon(GRAND)) celebrate();
+  if (fresh.length && isWon(GRAND)) celebrate('👑');
   if (quest.main) finishTask();
 }
 
-// Every quest in the valley has been done: the big cup in the castle turns to gold.
-function celebrate() {
+// Something was bought. Once the players have everything there is, the shopping bag in the castle turns to gold.
+let stocked = isWon(SHOPPER);
+function checkGoods() {
+  if (stocked || !isWon(SHOPPER)) return;
+  stocked = true;
+  celebrate('🛍️');
+}
+
+// Every quest in the valley has been done, or everything has been bought: a trophy in the castle turns to gold.
+function celebrate(sign) {
   trophyHall.polish();
   audio.ui('ready');
   for (const p of players) {
     effects.pay(p.fighter);
-    announce(p.hud, '🏆 👑 💯 <small>👉 🏰</small>');
+    announce(p.hud, `🏆 ${sign} 💯 <small>👉 🏰</small>`);
   }
 }
 

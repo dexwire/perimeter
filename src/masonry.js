@@ -150,8 +150,8 @@ function castle() {
   kit.add(box(), '#7a2a34', { at: [0, 1, tz], scale: [1.2, 0.9, 0.8], top: '#b8404a' }).add(box(), GOLD, { at: [0, 1.7, tz - 0.32], scale: [1.35, 2.2, 0.16], finish: 'metal' }).add(box(), '#a83a44', { at: [0, 1.75, tz - 0.22], scale: [1, 1.7, 0.1] });
   for (const x of [-0.62, 0.62]) kit.add(rod(0.08, 0.1, 1.5, 8), GOLD, { at: [x, 1.15, tz + 0.3], finish: 'metal' }).add(ball(10, 8), '#d83ab0', { at: [x, 2.95, tz - 0.32], scale: 0.17, finish: 'crystal' }).add(ball(10, 8), GOLD, { at: [x, 1.95, tz + 0.3], scale: 0.13, finish: 'metal' });
   kit.add(cone(0.35, 0.6, 4), GOLD, { at: [0, 3.05, tz - 0.32], finish: 'metal' });
-  for (const s of [-1, 1]) for (const z of [-3.4, 0.2, 3.4]) {
-    const x = s > 0 && z > 0 ? 6.7 : s * 4.6; // out of the way of the mirror
+  for (const s of [-1, 1]) for (const z of [-4.2, 0.2, 3.4]) {
+    const x = z < 0 ? s * 3.5 : s > 0 ? 6.7 : -4.6; // out of the way of the trophy beside the throne, and of the mirror
     kit.add(rod(0.05, 0.16, 1.7, 7), '#5a5f6a', { at: [x, 0.85, z], finish: 'metal' }).add(rod(0.3, 0.1, 0.14, 10), '#5a5f6a', { at: [x, 1.75, z], finish: 'metal' });
     for (const o of [-0.17, 0, 0.17]) kit.add(rod(0.05, 0.05, 0.3, 6), '#fbf4e2', { at: [x + o, 1.95, z] }).add(cone(0.05, 0.2, 6), '#ffb03c', { at: [x + o, 2.2, z], top: '#ffe89a', finish: 'glow' });
   }
@@ -224,9 +224,9 @@ function mirror() {
   return kit;
 }
 
-// For a trophy, with a ribbon in the colour of its hero. The last two are for all quests and for the adventure.
+// For a trophy, with a ribbon in the colour of its hero. The last four are for all quests, the adventure, the bosses and for buying everything.
 function plinth({ seed }) {
-  const { r, up } = PLINTH, kit = new Kit(), color = ['#f0693c', '#b06cff', '#d3cf45', '#3fc4b6', '#e23b5a', '#3f6fd8', '#8a2438'][seed];
+  const { r, up } = PLINTH, kit = new Kit(), color = ['#f0693c', '#b06cff', '#d3cf45', '#3fc4b6', '#e23b5a', '#3f6fd8', '#8a2438', '#4fae48'][seed];
   kit.add(rod(r, r * 1.12, 0.16, 24), STONE, { at: [0, 0.08, 0], top: STONE_LIGHT, ...stone }).add(rod(r * 0.78, r * 0.86, up - 0.2, 24), '#e8e0d0', { at: [0, up / 2, 0], top: '#fbf4e6', ...stone }).add(rod(r, r * 0.86, 0.12, 24), STONE_LIGHT, { at: [0, up - 0.06, 0], top: '#fbf4e6', ...stone });
   kit.add(rod(r * 0.84, r * 0.86, 0.16, 24), color, { at: [0, up * 0.62, 0], finish: 'cloth' });
   for (const y of [0.16, up - 0.13]) kit.add(ring(r * 0.88, 0.025), GOLD, { at: [0, y, 0], rot: [Math.PI / 2, 0, 0], finish: 'metal' });
