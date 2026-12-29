@@ -4,7 +4,7 @@ import { PLACES } from '../src/atlas.js';
 import { biomes, createLand } from '../src/land.js';
 import { ROCK_HEARTS, changeHero, createFighter, createWorld, step } from '../src/sim.js';
 import { board } from '../src/rides.js';
-import { QUESTS, WAVES, createQuests, createSiege, createTask, gather, goalOf, isFound, settle, stepQuests, talkTo } from '../src/quests.js';
+import { HUSH, QUESTS, WAVES, createBattle, createQuests, createSiege, createTask, gather, goalOf, isFound, isOffered, settle, stepQuests, talkTo } from '../src/quests.js';
 import { CHAPTERS, FRIENDS, advance, callDown, canSwitch, createLessons, lessonsNow, playable, firstPage, friendsIn, isBegun, learn, lessonOf, loadProgress, openIn, saveProgress, taskOf } from '../src/campaign.js';
 import { GATES, WALL } from '../src/town.js';
 import { VALLEY } from '../src/zones.js';
@@ -149,6 +149,15 @@ test('the quests on the side only come from open places, and only lead to open p
     }
   }
   land.gates.set(null);
+});
+
+test('right after the main quest, nobody offers a new one on the side, and those under way go on', () => {
+  const main = createTask(38, 'meadow', 'apple', 3), side = createQuests().find((q) => q.giver === 39);
+  assert.equal(isOffered(side, main, HUSH), false);
+  assert.equal(isOffered(side, main, 0), true);
+  assert.equal(isOffered({ ...side, giver: 38 }, main, 0), false); // whoever has the main quest asks for that one
+  for (const state of ['active', 'ready', 'resting']) assert.equal(isOffered({ ...side, state }, main, HUSH), true);
+  assert.equal(isOffered({ ...side, state: 'active' }, createBattle(), 0), false);
 });
 
 test('with another hero in the lead, that one and Muddletop change places', () => {

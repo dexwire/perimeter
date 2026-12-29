@@ -89,6 +89,11 @@ export function createSiege(wave, land) {
   });
 }
 
+/** Seconds without new side quests after someone took or turned in the main quest. Whoever presses the button twice then does not take one by accident. */
+export const HUSH = 8;
+/** Whether a side quest is there in the adventure now. hush: how many of those seconds are left. Quests that were taken before go on, and are paid. */
+export const isOffered = (quest, main, hush) => !main.battle && (quest.state !== 'open' || (hush === 0 && quest.giver !== main.giver));
+
 /** For side quests in the adventure: moves on to another one of its villager if its biome is closed, or if one never done before can be had instead. Returns false if none is open. */
 export function settle(quest, isOpen, random = Math.random, isDone = NEVER) {
   const isFresh = (q) => isOpen(q.biome) && !isDone(q);
