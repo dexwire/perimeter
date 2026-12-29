@@ -11,7 +11,7 @@ import { createFighterView, createPainter, createRenderer, createStage } from '.
 import { HEROES, PLAYER_COLORS } from './heroes.js';
 import { splitScreen } from './layout.js';
 import { signsReady } from './signs.js';
-import { BIOME_SIGNS, HEARTS, WAVES, createQuests, createSiege, gather, goalAt, goalOf, isFound, lookAhead, payOf, settle as settleQuest, signOf, stepQuests, talkTo, wordsOf } from './quests.js';
+import { BIOME_SIGNS, HEARTS, HUSH, WAVES, createQuests, createSiege, gather, goalAt, goalOf, isFound, isOffered, lookAhead, payOf, settle as settleQuest, signOf, stepQuests, talkTo, wordsOf } from './quests.js';
 import { board, canBoard } from './rides.js';
 import { ISLE } from './island.js';
 import { createGuide, createSign } from './guide.js';
@@ -193,6 +193,7 @@ function openBuilder(player) {
 // What the players are in the middle of. tale: null in free play, or what loadProgress returns, without done.
 let tale = null;
 let turning = 0; // seconds until the next film or chapter card
+let hush = 0; // seconds until the side quests are offered again, see HUSH
 let ended = false; // the last quest of all is done
 let wild = false; // someone fights a boss
 let practice = null; // the calm monster of the first lessons: its fighter
@@ -303,7 +304,7 @@ function offerSides() {
   if (!tale) return;
   const [main] = quests, { gates } = land;
   const isOpen = (biome) => gates.has(biome === 'meadow' ? 'hills' : biome);
-  const shown = main.battle ? [] : sides.filter((q) => gates.has(giverZones[q.giver]) && settleQuest(q, isOpen, Math.random, isDone) && (q.state !== 'open' || q.giver !== main.giver));
+  const shown = sides.filter((q) => gates.has(giverZones[q.giver]) && settleQuest(q, isOpen, Math.random, isDone) && isOffered(q, main, hush));
   quests.splice(1, quests.length, ...shown);
 }
 
@@ -417,6 +418,7 @@ function followTale(dt) {
     const { fighter, lessons } = player;
     if (learn(lessons, fighter, world.events, dt)) audio.ui(lessonOf(lessons) ? 'pickup' : 'ready');
   }
+  if (turning === 0) hush = Math.max(0, hush - dt); // not before a film, so that there is time left after it
   offerSides();
   const arrived = ({ fighter: f }) => f.grounded && !f.ride && f.down === 0 && land.aloft(f.x, f.y, f.z) === ISLE.name;
   if (turning === 0 && tale.chapter === CHAPTERS.length - 1 && !canSwitch(tale) && players.some(arrived)) learnToSwitch();
@@ -720,6 +722,10 @@ function doBusiness(player, { villager, quest, ride, build, shop }) {
   const result = talkTo(quest);
   player.fighter.quest = result === 'accept' ? quest : null;
   audio.ui(result);
+  if (quest.main) {
+    hush = HUSH;
+    offerSides(); // at once, before another player can press
+  }
   if (result !== 'pay') return;
   effects.pay(villager);
   earn(pay);
