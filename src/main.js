@@ -69,7 +69,7 @@ const posers = HEROES.map((_, i) => lineUp(i));
 const lineup = posers.map((f, i) => createFighterView(f, i, scene, land));
 // They are also the actors in the scenes of the adventure.
 const theater = createTheater(document.querySelector('#scene'), { land, scene, effects, shots, audio, heroes: posers.map((fighter, i) => ({ fighter, view: lineup[i] })), extras: villagers, gild: () => trophyHall.polish() });
-const players = []; // sorted by slot: { slot: 0 to 3, which gives the colour and the wallet, device, fighter, chase, hud, wallet, shop, guide, outfit: what the hero wears now, looks: the heroes built so far, builder, own: the character from the castle, or null }
+const players = []; // sorted by slot: { slot: 0 to 3, which gives the colour and the wallet, device, fighter, chase, hud, wallet, shop, guide, outfit: what is put on or tried on, see outfitOf, afterShop: who to be again after the shop, looks: the heroes built so far, builder, own: the character from the castle, or null }
 const idleCamera = new THREE.PerspectiveCamera(32, 1, 0.1, 200);
 
 const hudRoot = document.querySelector('#hud');
@@ -151,8 +151,23 @@ function becomeHero(player, hero, build = null) {
   views[at].remove();
   views[at] = lookOf(player);
   views[at].show();
-  views[at].wear(player.outfit);
+  views[at].wear(outfitOf(player));
   showHero(player);
+}
+
+/** What a player has on: slot -> item id. Once the mirror has been unlocked on this device, clothes and trails are only for their own character. */
+const outfitOf = ({ fighter, outfit }) => (saved.done && !fighter.build ? {} : outfit);
+const dressUp = (player) => views[world.fighters.indexOf(player.fighter)].wear(outfitOf(player));
+
+/** The stall of a seller. Where clothes are only for the player's own character, that one comes to try them on, and leaves again afterwards. */
+function openShop(player, goods) {
+  const { hero, build } = player.fighter;
+  if (saved.done && !build) {
+    const own = player.own ?? STARTER;
+    becomeHero(player, own.creature, own);
+    player.afterShop = () => becomeHero(player, hero, null);
+  }
+  player.shop.enter(goods);
 }
 
 /** How a player looks now. Built once and kept, so switching back and forth does not fill up memory. */
@@ -277,6 +292,7 @@ function setUp() {
   signs.forEach((sign, i) => sign.update(villagers[i], null, 0));
   callDown(villagers, land, tale !== null);
   if (!theater.playing) placePractice();
+  players.forEach(dressUp); // the mirror may be new
 }
 
 // The calm monster of the first lessons. Not during a film, where it would stand in the way.
@@ -505,7 +521,11 @@ function leave(player) {
   for (const f of world.fighters) if (f.taunter === fighter) f.taunter = null;
   players.splice(players.indexOf(player), 1);
   benched[player.slot] = player;
-  if (players.length && isLead(players[0])) becomeHero(players[0], tale.lead); // someone has to be
+  if (players.length && isLead(players[0])) { // someone has to be
+    if (players[0].shop.open) players[0].shop.close();
+    if (players[0].builder.open) players[0].builder.close();
+    becomeHero(players[0], tale.lead);
+  }
   player.hud.el.remove();
   if (!players.length) {
     quests.forEach((q) => q.foes?.splice(0).forEach(dismiss));
@@ -537,9 +557,12 @@ function createPlayer(slot) {
   const player = { slot, looks: {}, own, favourite: own ? OWN : slot, lessons: createLessons([]), device: null, fighter, chase, hud, wallet, outfit: wallet.wearing, walked: 0, held: false, leaving: false, guide: createGuide(slot, chase.camera, scene, land), mainGuide: createGuide(slot, chase.camera, scene, land, true) };
   player.dress = (wearing) => {
     player.outfit = wearing;
-    views[world.fighters.indexOf(fighter)].wear(wearing);
+    dressUp(player);
   };
-  player.shop = createShop(hud.el, wallet, player.dress, (sound) => audio.ui(sound), land.villagers, checkGoods);
+  player.shop = createShop(hud.el, wallet, player.dress, (sound) => audio.ui(sound), land.villagers, checkGoods, () => {
+    player.afterShop?.();
+    player.afterShop = null;
+  });
   player.builder = createBuilder(hud.el, wallet, (build) => becomeHero(player, build.creature, build), (sound) => audio.ui(sound), land.villagers, checkGoods);
   return player;
 }
@@ -715,7 +738,7 @@ function doBusiness(player, { villager, quest, ride, build, shop }) {
     return;
   }
   if (!quest) {
-    player.shop.enter(shop);
+    openShop(player, shop);
     return;
   }
   const pay = payOf(quest), fresh = quest.state === 'ready' ? unlock(quest) : [];
@@ -1018,7 +1041,7 @@ function update(dt, seconds) {
     p.guide.update(p.fighter, goalFor(p, false), dt, seconds, main !== null);
     // The trail follows the distance, not the time.
     p.walked += p.fighter.down > 0 || p.fighter.ride ? 0 : Math.abs(p.fighter.speed) * dt;
-    const { trail } = p.outfit;
+    const { trail } = outfitOf(p);
     if (p.walked > (trail === 'rainbow' ? 0.2 : 0.45)) {
       p.walked = 0;
       if (trail) effects.leave(trail, p.fighter);
