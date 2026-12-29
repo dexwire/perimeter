@@ -161,6 +161,20 @@ function clay({ seed }) {
   return kit;
 }
 
+// A rope between two posts, with cloths in all colours that the kobolds hang up. The posts are props of their own, 2.4 m to each side.
+function pennants() {
+  const kit = new Kit(), at = (t) => [mix(-2.4, 2.4, t), 2.75 - 0.55 * Math.sin(Math.PI * t), 0];
+  kit.add(limb(Array.from({ length: 9 }, (_, i) => at(i / 8)), Array(9).fill(0.02), 5), '#6a5238');
+  ['#e0592c', '#ffc23c', '#3f9a9a', '#c23a5a', '#f2e4cc', '#5a8a3a', '#e0592c', '#3f6fb0'].forEach((color, i) => {
+    const [x, y] = at((i + 0.7) / 8.4), cloth = new THREE.Shape([[-0.24, 0], [0.24, 0], [0.02, -0.62]].map(([a, b]) => new THREE.Vector2(a, b)));
+    kit.add(new THREE.ExtrudeGeometry(cloth, { depth: 0.02, bevelEnabled: false }), color, { at: [x, y, -0.01], rot: [0.14 * Math.sin(i * 2.1), 0.2 * Math.sin(i * 1.3), 0] });
+  });
+  return kit;
+}
+function post() {
+  return new Kit().add(rod(0.07, 0.1, 3, 8), '#6b4a34', { at: [0, 1.4, 0], top: '#a57850' }).add(ball(10, 8), '#ffc23c', { at: [0, 2.98, 0], scale: 0.13, finish: 'gloss' });
+}
+
 // ---------------------------------------------------------------- The hot spring
 
 // Pale rims, one above the other, that the hot water has built, with a deep blue basin in the middle. The water itself is in skyride.js.
@@ -179,4 +193,4 @@ function hotspring() {
   return kit;
 }
 
-export const MIRE = { mangrove, stump, reeds, bog, lilypads, glowlily, rootpillar, hangroot, spire, clay, hotspring };
+export const MIRE = { mangrove, stump, reeds, bog, lilypads, glowlily, rootpillar, hangroot, spire, clay, pennants, post, hotspring };

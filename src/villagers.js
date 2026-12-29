@@ -95,9 +95,9 @@ const PEOPLE = [
   { say: '👓 🧣 🎀 💰', folk: GNOME, cloth: '#3f7a8a', hair: '#8a4a2c', size: 0.8, wears: { face: 'starglasses', neck: 'medal' } },
   { say: '✨ 🌈 👣 💰', folk: OWL, cloth: '#e07a3c', hair: '#e4e0d8', feathers: STORM, size: 0.84, wears: { hat: 'wizard' } },
   // The farm in the hills: apples and bread
-  { say: '🍎 🌾 🍞 😋', folk: OWL, cloth: '#6b8a3f', hair: '#c89452', feathers: BARN, size: 0.84, wears: { hat: 'cowboy' } },
+  { say: '🍎 🌾 🍞 😋', folk: GOBLIN, cloth: '#6b8a3f', hair: '#c89452', skin: '#8fb878', holds: 'fork', size: 0.9, wears: { hat: 'cowboy' } },
   // The bees make honey from the flowers
-  { say: '🐝 🌼 🍯 😋', folk: OWL, cloth: '#d0a03c', hair: '#a0553a', feathers: RUST, size: 0.74 },
+  { say: '🐝 🌼 🍯 😋', folk: GOBLIN, cloth: '#d0a03c', hair: '#a0553a', skin: '#a4c890', size: 0.76 },
   // The goblins in the snow have warm coats
   { say: '🥶 🧥 😊 ❤️', folk: GOBLIN, cloth: '#3f6f9a', hair: '#e8e4da', skin: '#8fb8a0', holds: 'cane', size: 0.88, wears: { neck: 'coat', hat: 'furhat' } },
   { say: '❄️ 🗿 🧊 😠', folk: GOBLIN, cloth: '#a3473a', hair: '#3a2a22', skin: '#8fb878', holds: 'hammer', size: 0.96, wears: { neck: 'coat', hat: 'furhat' } },
@@ -130,6 +130,12 @@ const PEOPLE = [
   { say: '🐚 👂 🌊 😌', folk: GOBLIN, cloth: '#c4704a', hair: '#8a8f98', skin: '#9ac48a', holds: 'cane', size: 0.84 },
   // Walk right through the waterfall
   { say: '👣 💦 💦 🤪', folk: GOBLIN, cloth: '#d0a03c', hair: '#c46a34', skin: '#8fc8a0', size: 0.54, wears: { face: 'snorkel' } },
+  // Kobolds on the plateau. The oldest one keeps the jars
+  { say: '🏺 🏺 🏺 😌', folk: KOBOLD, cloth: '#7a3f8a', leather: '#5a3a2c', skin: '#c8602e', holds: 'cane', size: 0.9, wears: { neck: 'scarf' } },
+  // Feathers come down from the sky
+  { say: '🪶 🌬️ 👀 😍', folk: KOBOLD, cloth: '#e0a03a', leather: '#4a3a5a', skin: '#e08a4a', size: 0.78, wears: { neck: 'lei' } },
+  // From up here you can see everything
+  { say: '⛰️ 👀 🏰 🤩', folk: KOBOLD, cloth: '#3f7ab0', leather: '#7a4a34', skin: '#d8784a', size: 0.52 },
 ];
 
 function item(name) {

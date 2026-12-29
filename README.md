@@ -85,15 +85,15 @@ The valley is a round of 460 metres. The town lies in the middle, and seven biom
 - **The Sunscorch Desert**, to the east: dunes, tables of red rock, an oasis, and a pyramid to climb step by step.
 - **The Crystal Hollow**, below the desert: a cavern full of glowing crystals, with monsters of its own.
 - **Emberden**, the kobold colony in the cavern next door, a safe place with a campfire. It has two small tunnels of its own to the desert, a passage to the crystals, and one to the diggings, where the kobolds keep their treasure.
-- **Redspire Canyon**, to the southeast, between the desert and the volcano: red rock and clay in steps, with tall spires. A small tribe of kobolds lives in **Dusthorn**.
+- **Redspire Canyon**, to the southeast, between the desert and the volcano: red rock and clay in steps, with tall spires. A small tribe of kobolds lives in **Dusthorn**, and a few more in **Highclaw**, up on a plateau. A ramp leads up there from the path.
 - **The Goldvein Diggings**, below the canyon and the volcano: a gold mine with rails, carts and monsters full of gold. One opening is in the canyon, the other one in the side of the volcano. A tunnel leads down to **Gloomdelve**, where the clan of the dark gnomes lives around its melting pot. It is safe there. Another tunnel, with rails, runs all the way to the Molten Deep.
 - **Cinder Mountain**, to the south, between the canyon and the hills: a volcano. Lava throws heroes back out and costs a heart.
 - **The Molten Deep**, below the crater: a big cavern with lakes of lava, some with more pouring down from the ceiling, and a small one next door. Three openings lead in, from the town side, the far side and the canyon side.
-- **The Tumbledown Hills**, to the southwest: round green hills, with **Windmill Farm** between them. Rock monsters can't get in there either.
+- **The Tumbledown Hills**, to the southwest: round green hills, with **Windmill Farm** between them, where a few goblins live. Rock monsters can't get in there either.
 - **Moonfeather Isle**, a floating island high over the hills, where most of the owls live. Step into the **hot spring** (♨️) at the edge of the volcano, and it throws heroes all the way up.
 - **Snowfeather Isle**, a smaller one high over Frostpeak, for the snowy owls. The **balloon** (🎈) of the goblins in Shiverwick goes there: climb in with the left button. It waits a moment so that others can climb in, holds all four, and comes back when someone waits at its landing place. To get down from an island, jump off the edge (falling does not hurt).
 
-Heroes can stand on the roofs of the goblin huts, the kobold burrows and the owl houses. A double jump is enough for a goblin roof. The big **drums** beside the huts and owl houses throw anyone up there, also those who roll or hop instead of jumping. The one beside the castle reaches its roof. The one beside the **windmill** throws them higher, onto its roof. Steps lead up to the rim of the **well**, and heroes can stand in its water. There the bottom button is a jump for everyone.
+Heroes can stand on the roofs of the goblin huts, the kobold burrows and the owl houses. A double jump is enough for a goblin roof. The big **drums** beside the huts and owl houses throw anyone up there, also those who roll or hop instead of jumping. The one beside the castle reaches its roof, and the one beside Acorn Keep the lower floor of the oak. The one beside the **windmill** throws them higher, onto its roof. Steps lead up to the rim of the **well**, and heroes can stand in its water. There the bottom button is a jump for everyone.
 
 The round map shows every player as the face of their creature, in a ring of the player's colour with a tip that points where they look, and also the hot spring, the balloon, and the tunnels and caverns through the hills.
 
@@ -101,12 +101,12 @@ A hero who runs out of hearts gets up again right there, or just as far away as 
 
 ## Quests, gold and the shop
 
-45 villagers have a ❗ over their head. Some of them have two quests, one after the other, which makes 52, four for each part of the valley. The ❗ has a yellow rim, or a green one if that quest was done before on this device, in free play or in any adventure. In the adventure, the main quest is always blue. Walk up and press the left button to take their quest. There are two kinds: beat 1 to 3 rock monsters in one place, or gather 2 to 4 things that lie around there, by walking into them.
+46 villagers have a ❗ over their head. Some of them have two quests, one after the other, which makes 52, four for each part of the valley. The ❗ has a yellow rim, or a green one if that quest was done before on this device, in free play or in any adventure. In the adventure, the main quest is always blue. Walk up and press the left button to take their quest. There are two kinds: beat 1 to 3 rock monsters in one place, or gather 2 to 4 things that lie around there, by walking into them.
 
 | Where | Who asks | Quest | Gold for each | Unlocks |
 | --- | --- | --- | --- | --- |
-| Hills | Owl | Apples 🍎 | 5 | 🤠 |
-|  | Owl | Honey 🍯 | 6 | yellow |
+| Hills | Goblin at the farm | Apples 🍎 | 5 | 🤠 |
+|  | Goblin at the farm | Honey 🍯 | 6 | yellow |
 |  | Owl | Sunflowers 🌻 | 5 | owl |
 |  | Gnome in the town | Apples 🍎 | 5 | 🎀, 🐰 |
 | Forest | Goblin in the town | Monsters | 10 | 🍂 |
@@ -143,8 +143,8 @@ A hero who runs out of hearts gets up again right there, or just as far away as 
 |  | Kobold | Lost keys 🔑 | 13 | 🧐 |
 | Canyon | Kobold in the canyon | Monsters | 21 | red |
 |  | Kobold in the canyon | Cactuses 🌵, one far out | 9 | 🌺 |
-|  | Owl in the town | Feathers 🪶 | 10 | 🏅 |
-|  | Kobold in the canyon | Old jars 🏺 | 9 | 🕶️ |
+|  | Kobold on the plateau | Feathers 🪶 | 10 | 🏅 |
+|  | Kobold on the plateau | Old jars 🏺 | 9 | 🕶️ |
 | Gold mine | Dark gnome | Monsters | 23 | ⛑️ |
 |  | Dark gnome | Nuggets 🪙 | 12 | trail of coins 🪙 |
 |  | Dark gnome | Lost lanterns 🏮 | 11 | 🥽 |

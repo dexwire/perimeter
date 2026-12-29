@@ -2,7 +2,7 @@
 import * as THREE from '../vendor/three.module.js';
 import { PLACES, RIM } from './atlas.js';
 import { KEEP } from './town.js';
-import { biomes, pathDistance } from './land.js';
+import { biomes, trodden } from './land.js';
 import { FINISH, ball, Kit, plume, rod, softEdge } from './kit.js';
 import { mix, noise, random, smooth } from './noise.js';
 import { ISLE, reachOf } from './island.js';
@@ -77,7 +77,7 @@ const GROUND = {
 /** Works out the colour of the ground and what grows there, once for every metre. */
 function surveyGround(land) {
   const { size } = land;
-  const half = size / 2, n = size + 1, fires = [[PLACES.village, 8], [PLACES.farm, 7], [PLACES.snowcamp, 7], [PLACES.redcamp, 7]];
+  const half = size / 2, n = size + 1, fires = [[PLACES.village, 8], [PLACES.farm, 7], [PLACES.snowcamp, 7], [PLACES.redcamp, 7], [PLACES.redtop, 6]];
   const colors = new Float32Array(n * n * 3);
   const cover = { grass: new Float32Array(n * n), fern: new Float32Array(n * n), flower: new Float32Array(n * n) };
   const c = new THREE.Color(), d = new THREE.Color();
@@ -101,7 +101,7 @@ function surveyGround(land) {
       const square = smooth(15, 12.5, r + (fine - 0.5) * 3), town = smooth(41, 38, r);
       let fire = 0;
       for (const [p, wide] of fires) fire = Math.max(fire, smooth(wide, wide - 3, Math.hypot(x - p.x, z - p.z) + (fine - 0.5) * 3));
-      const path = Math.max(smooth(2.2 + town, 0.8 + town, pathDistance(x, z) + (fine - 0.5) * 1.6), square, fire);
+      const path = Math.max(smooth(2.2 + town, 0.8 + town, trodden(x, z) + (fine - 0.5) * 1.6), square, fire);
       d.copy(GROUND.earth[0]).lerp(GROUND.earth[1], fine).lerp(GROUND.packedSnow, snow).lerp(GROUND.cinder, volcano).lerp(GROUND.trodden, desert).lerp(GROUND.mud, swamp).lerp(GROUND.redPath, canyon);
       if (town > 0) d.lerp(GROUND.cobble[fine > 0.5 ? 1 : 0], town);
       c.lerp(d, path * 0.85);

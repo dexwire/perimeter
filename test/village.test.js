@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../vendor/three.module.js';
-import { createLand, placeAt } from '../src/land.js';
+import { PLACES } from '../src/atlas.js';
+import { OAK_FORT, createLand, placeAt } from '../src/land.js';
 import { createWorld, createFighter, step } from '../src/sim.js';
 import { QUESTS, createQuests, createTask, gather, goalOf, lookAhead, payOf, stepQuests, talkTo, wordsOf } from '../src/quests.js';
 import { trailsOf } from '../src/trail.js';
@@ -134,7 +135,7 @@ test('goblins, kobolds, gnomes and owls all have quests, and owls only want thin
   const count = {};
   for (const { giver, thing } of allQuests()) if (villagers[giver].folk === 'owl') assert.ok(thing);
   for (const { giver } of allQuests()) count[villagers[giver].folk] = (count[villagers[giver].folk] ?? 0) + 1;
-  assert.deepEqual(count, { gnome: 14, goblin: 15, kobold: 14, owl: 9 });
+  assert.deepEqual(count, { gnome: 14, goblin: 17, kobold: 15, owl: 6 });
 });
 
 test('three sellers stay at stalls of their own in the town, and between them they have everything', () => {
@@ -247,7 +248,7 @@ test('the arrow stays with the quest a hero took up', () => {
 test('every hero gets onto the roofs with a drum, and can stand and walk there', () => {
   const land = createLand();
   const roofs = land.colliders.filter((c) => c.peak !== undefined && !c.under);
-  assert.equal(roofs.length, 31, 'eight houses in the town, seven huts in the swamp and three in the snow, three burrows, the windmill and nine owl houses');
+  assert.equal(roofs.length, 34, 'eight houses in the town, seven huts in the swamp, three in the snow and two at the farm, six burrows, the windmill and seven owl houses');
   for (const drum of land.drums.filter((d) => d.roof)) {
     const roof = roofs.reduce((a, b) => (Math.hypot(a.x - drum.x, a.z - drum.z) < Math.hypot(b.x - drum.x, b.z - drum.z) ? a : b));
     for (let hero = 0; hero < 4; hero++) {
@@ -344,5 +345,37 @@ test('every trail from the shop shows up behind a hero', () => {
     assert.ok(shown() >= 2, id);
     for (let t = 0; t < 30; t++) effects.update(0.1);
     assert.equal(shown(), 0, id);
+  }
+});
+
+test('a drum brings every hero up to the lower floor of the gnomes\' oak', () => {
+  const land = createLand(), { x, z } = PLACES.treehouse, [deck] = OAK_FORT.decks;
+  const drum = land.drums.find((d) => Math.hypot(d.x - x, d.z - z) < 12);
+  for (let who = 0; who < 4; who++) {
+    const out = Math.hypot(drum.x - x, drum.z - z) + 3, dx = (drum.x - x) / (out - 3), dz = (drum.z - z) / (out - 3);
+    const f = createFighter('player', { x: x + dx * out, z: z + dz * out, y: land.height(x + dx * out, z + dz * out), yaw: Math.atan2(dx, dz) }, who);
+    const world = { fighters: [f], events: [], shots: [], balloon: null, land };
+    let up = false;
+    for (let t = 0; t < 4 * 60 && !up; t++) {
+      step(world, new Map([[f, { x: 0, y: -1 }]]), 1 / 60);
+      up = f.grounded && Math.abs(f.y - land.height(x, z) - deck.up) < 0.1;
+    }
+    assert.ok(up, `hero ${who} at ${f.x.toFixed(1)} ${f.y.toFixed(1)} ${f.z.toFixed(1)}`);
+  }
+});
+
+test('a ramp leads up to the kobolds on the plateau, and nobody has to jump', () => {
+  const land = createLand(), trails = trailsOf(land), { redtop, canyon } = PLACES, goal = { x: redtop.x + 2, z: redtop.z + 3, y: 13 };
+  const clan = land.villagers.filter((v) => v.folk === 'kobold' && Math.hypot(v.x - redtop.x, v.z - redtop.z) < 12);
+  assert.equal(clan.length, 3);
+  for (let who = 0; who < 4; who++) {
+    const f = createFighter('player', { x: canyon.x, z: canyon.z, y: land.height(canyon.x, canyon.z), yaw: 0 }, who);
+    const world = { fighters: [f], events: [], shots: [], balloon: null, land };
+    for (let t = 0; t < 40 * 60 && Math.hypot(f.x - goal.x, f.z - goal.z) > 3; t++) {
+      const via = trails.next(f, goal);
+      f.yaw = Math.atan2(f.x - via.x, f.z - via.z);
+      step(world, new Map([[f, { x: 0, y: -1 }]]), 1 / 60);
+    }
+    assert.ok(f.y > 12.5 && land.safe(f.x, f.y, f.z), `hero ${who} at ${f.x.toFixed()} ${f.y.toFixed()} ${f.z.toFixed()}`);
   }
 });
