@@ -24,7 +24,7 @@ import { createTheater } from './theater.js';
 import { createShop } from './shop.js';
 import { createBuilder } from './builder.js';
 import { CREATURES, PARTS, STARTER, faceOf, loadBuild, partOf, saveBuild } from './builds.js';
-import { isUnlocked, pictureOf, unlock } from './unlocks.js';
+import { isDone, isUnlocked, pictureOf, unlock } from './unlocks.js';
 import { BOSS, FINISH, GRAND, award, beat, bossesBeaten, isBeaten, isWon } from './trophies.js';
 import { VALLEY } from './zones.js';
 import { createTrophyHall, trophyRow } from './trophyhall.js';
@@ -50,7 +50,7 @@ const villagers = world.fighters.filter((f) => f.kind === 'villager');
 const villagerViews = villagers.map((f) => views[world.fighters.indexOf(f)]);
 const sellers = villagers.filter((f) => f.spawn.shop); // each with one kind of goods
 const GOODS_SIGNS = { hat: '🎩', face: '👓', trail: '✨' };
-const quests = createQuests(); // in the adventure, its own quest comes first, and then all others in the open parts of the map
+const quests = createQuests(Math.random, isDone); // in the adventure, its own quest comes first, and then all others in the open parts of the map
 let sides = []; // those others, open or not
 const giverZones = land.villagers.map((v) => land.gates.zoneAt(v.x, v.y ?? land.height(v.x, v.z, v.under), v.z));
 const pickups = createPickups(scene, land);
@@ -265,8 +265,8 @@ function setUp() {
   seatBosses(!tale);
   minimap.shade(land.gates);
   quests.forEach((q) => q.foes?.forEach(dismiss));
-  quests.splice(0, quests.length, ...(tale ? [taskOf(tale)] : createQuests()));
-  if (tale && !sides.length) sides = createQuests();
+  quests.splice(0, quests.length, ...(tale ? [taskOf(tale)] : createQuests(Math.random, isDone)));
+  if (tale && !sides.length) sides = createQuests(Math.random, isDone);
   if (!tale) sides = [];
   offerSides();
   audio.battle(Boolean(quests[0].battle));
@@ -302,7 +302,7 @@ function offerSides() {
   if (!tale) return;
   const [main] = quests, { gates } = land;
   const isOpen = (biome) => gates.has(biome === 'meadow' ? 'hills' : biome);
-  const shown = main.battle ? [] : sides.filter((q) => gates.has(giverZones[q.giver]) && settleQuest(q, isOpen) && (q.state !== 'open' || q.giver !== main.giver));
+  const shown = main.battle ? [] : sides.filter((q) => gates.has(giverZones[q.giver]) && settleQuest(q, isOpen, Math.random, isDone) && (q.state !== 'open' || q.giver !== main.giver));
   quests.splice(1, quests.length, ...shown);
 }
 
@@ -907,7 +907,7 @@ function update(dt, seconds) {
     if (i === 0) for (const [f, s] of byFighter) byFighter.set(f, { ...s, jump: false, attack: false });
   }
 
-  for (const _ of stepQuests(quests, world.events, dt)) audio.ui('ready');
+  for (const _ of stepQuests(quests, world.events, dt, Math.random, isDone)) audio.ui('ready');
   for (const item of gather(quests, players.map((p) => p.fighter), land, Math.random, performance.now() + AHEAD.title)) {
     effects.pay(item);
     audio.ui(item.quest.state === 'ready' ? 'ready' : 'pickup');
@@ -983,7 +983,7 @@ function update(dt, seconds) {
       quest.items?.forEach((item) => marks.push({ x: item.x, z: item.z, sign: signOf(quest), main }));
       continue;
     }
-    const fresh = prizesOf(quest).length > 0; // never done before on this device: every quest unlocks something
+    const fresh = !isDone(quest);
     signs[quest.giver].update(giver, sign, seconds, villagerViews[quest.giver].tall, main, sign === '❗' && !fresh);
     villagerViews[quest.giver].say(wordsOf(quest, fresh));
     // The map would be full of the quests on the side. It shows only those that are done and wait for the pay.
