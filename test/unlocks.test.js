@@ -5,7 +5,7 @@ import { EXTRAS, PARTS, STARTER, checked, partOf } from '../src/builds.js';
 import { CHAPTERS } from '../src/campaign.js';
 import { ITEMS } from '../src/cosmetics.js';
 import { createLand } from '../src/land.js';
-import { QUESTS, createQuests, createTask, stepQuests, talkTo } from '../src/quests.js';
+import { QUESTS, createQuests, createTask, settle, stepQuests, talkTo } from '../src/quests.js';
 import { hintOf, isUnlocked, pictureOf, unlock } from '../src/unlocks.js';
 import { BOSS_NAMES } from '../src/bosses.js';
 import { BOSS, FINISH, GRAND, award, beat, isWon, questsDone, wordsFor } from '../src/trophies.js';
@@ -87,6 +87,41 @@ test('a villager with several quests has them one after the other', () => {
     assert.equal(quest.state, 'open');
   }
   assert.ok(seen[0] !== seen[1] && seen[0] === seen.at(-1));
+});
+
+test('a villager with several quests asks for those never done before first', () => {
+  const done = new Set(), isDone = (q) => done.has(q.gives[0]), everywhere = () => true;
+  const several = createQuests().filter((q) => q.turns.length > 1);
+  assert.ok(several.length > 3);
+  for (const { giver, turns } of several) {
+    for (const old of turns) {
+      done.clear();
+      done.add(old.gives[0]);
+      const quest = createQuests(Math.random, isDone).find((q) => q.giver === giver);
+      for (let left = turns.length - 1; left > 0; left--) {
+        assert.ok(!isDone(quest), 'something new as long as there is any');
+        quest.state = 'ready';
+        done.add(quest.gives[0]);
+        talkTo(quest);
+        stepQuests([quest], [], 60, Math.random, isDone);
+      }
+      assert.ok(isDone(quest) && quest.state === 'open', 'then the old ones again');
+      // In the adventure: an old one, until the place of the new one opens
+      const fresh = turns.find((q) => q !== old);
+      done.clear();
+      done.add(old.gives[0]);
+      if (fresh.biome === old.biome) continue;
+      assert.ok(settle(quest, (biome) => biome === old.biome, Math.random, isDone));
+      assert.equal(quest.biome, old.biome);
+      assert.ok(settle(quest, everywhere, Math.random, isDone));
+      assert.ok(!isDone(quest));
+      quest.state = 'active';
+      done.add(quest.gives[0]);
+      const { biome } = quest;
+      settle(quest, everywhere, Math.random, isDone);
+      assert.equal(quest.biome, biome, 'a quest someone has taken stays');
+    }
+  }
 });
 
 test('there is a trophy for the adventure, one for each hero who made it through alone, and one for doing every quest', () => {

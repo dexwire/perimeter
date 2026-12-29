@@ -19,6 +19,9 @@ const open = new Set(load());
 
 export const isUnlocked = (id) => open.has(id);
 
+/** Whether a quest was ever done on this device. Each one unlocks something. */
+export const isDone = ({ gives }) => gives.every(isUnlocked);
+
 /** Unlocks what a quest gives. Returns what is new. */
 export function unlock({ gives }) {
   const fresh = gives.filter((id) => !open.has(id));

@@ -3,7 +3,7 @@
 // Kept on this device, for all players together. No drawing: see trophyhall.js.
 import { BOSS_NAMES } from './bosses.js';
 import { QUESTS } from './quests.js';
-import { isUnlocked } from './unlocks.js';
+import { isDone } from './unlocks.js';
 
 const KEY = 'perimeter-trophies';
 // Numbers of the trophies for all quests, for the adventure and for the bosses. 0 to 3 are the heroes.
@@ -54,7 +54,7 @@ export const isBeaten = (name) => beaten.has(name);
 export const bossesBeaten = () => beaten.size;
 
 /** How many different quests have been done. Each one unlocks something, so doing them all also unlocks everything. */
-export const questsDone = () => QUESTS.filter(({ gives }) => gives.every(isUnlocked)).length;
+export const questsDone = () => QUESTS.filter(isDone).length;
 
 export const isWon = (trophy) => (trophy === GRAND ? questsDone() === QUESTS.length : trophy === BOSS ? beaten.size === BOSS_NAMES.length : won.has(trophy));
 
