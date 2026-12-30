@@ -1,5 +1,7 @@
 // Short-lived bits: stone chips, dust puffs and sparks.
 import * as THREE from '../vendor/three.module.js';
+import { flat } from './post.js';
+import { DETAILED } from './look.js';
 import { boulder, softEdge } from './kit.js';
 import { HEROES, PLAYER_COLORS } from './heroes.js';
 import { colorOf } from './rockbody.js';
@@ -138,12 +140,12 @@ function createPictures(scene, land) {
 
   const live = [];
   const pool = (count, make, order = 0) => { const items = Array.from({ length: count }, () => { const o = make(); o.visible = false; o.renderOrder = order; scene.add(o); return o; }); let next = 0; return () => items[next = (next + 1) % count]; };
-  const basic = (map, options) => ({ map, transparent: true, depthWrite: false, toneMapped: false, ...options });
-  const stars = pool(20, () => new THREE.Sprite(new THREE.SpriteMaterial(basic(star, { blending: THREE.AdditiveBlending, depthTest: false }))), 9);
+  const basic = (map, options) => ({ map, transparent: true, depthWrite: false, ...options });
+  const stars = pool(20, () => new THREE.Sprite(flat(new THREE.SpriteMaterial(basic(star, { blending: THREE.AdditiveBlending, depthTest: false })), 1.5)), 9);
   const plane = new THREE.PlaneGeometry(1, 1, 8, 8).rotateX(-Math.PI / 2);
   const ground = { polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 };
-  const waves = pool(10, () => new THREE.Mesh(plane, new THREE.MeshBasicMaterial(basic(wave, { ...ground, blending: THREE.AdditiveBlending }))));
-  const cracks = pool(10, () => new THREE.Mesh(plane.clone(), new THREE.MeshBasicMaterial(basic(crack, ground))));
+  const waves = pool(10, () => new THREE.Mesh(plane, flat(new THREE.MeshBasicMaterial(basic(wave, { ...ground, blending: THREE.AdditiveBlending })), 1.5)));
+  const cracks = pool(10, () => new THREE.Mesh(plane.clone(), flat(new THREE.MeshBasicMaterial(basic(crack, ground)), 1.5)));
   const shapes = createThunderbolts().map((group) => group.children[0]);
   let shape = 0;
   const bolts = pool(28, () => { const { geometry, material } = shapes[shape++ % shapes.length]; const o = new THREE.Mesh(geometry, material.clone()); o.frustumCulled = false; return o; }, 8);
@@ -247,7 +249,9 @@ export function createEffects(scene, land) {
   const pictures = createPictures(scene, land);
   const chips = new Pool(scene, boulder(3, 0, 0.5), new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true }), 160);
   const dust = new Pool(scene, new THREE.IcosahedronGeometry(1, 2), softEdge(new THREE.MeshLambertMaterial({ transparent: true, opacity: 0.7, depthWrite: false })), 140);
-  const sparks = new Pool(scene, new THREE.OctahedronGeometry(1), new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), 320);
+  const glitter = new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+  if (DETAILED) flat(glitter, 2);
+  const sparks = new Pool(scene, new THREE.OctahedronGeometry(1), glitter, 320);
   const drops = new Pool(scene, new THREE.OctahedronGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.85 }), 90);
   const flashes = new Pool(scene, new THREE.IcosahedronGeometry(1, 3), softEdge(new THREE.MeshLambertMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })), 12);
   const flash = (at, size, life, color) => flashes.add({ ...at, floor: -100, vx: 0, vy: 0, vz: 0, size, life, gravity: 0, grow: 0.8, color });

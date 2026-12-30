@@ -8,11 +8,14 @@ import { createShots } from './shots.js';
 import { createOmens } from './omens.js';
 import { createRockMonster } from './rockmonster.js';
 import { createVillager } from './villagers.js';
+import { DETAILED } from './look.js';
 
 export function createRenderer(canvas) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.95;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !DETAILED, powerPreference: 'high-performance' });
+  if (!DETAILED) { // otherwise post.js smooths the edges and brings the light into range
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 0.95;
+  }
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.autoUpdate = false; // redrawn once for each view, see environment.prepare
   renderer.setScissorTest(true);

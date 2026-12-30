@@ -201,6 +201,10 @@ There is no build step. `npm start`, then open http://localhost:8080. Add `?debu
 
 The game lowers its sharpness by itself when a device can't keep up.
 
+## Graphics
+
+**Graphics** (🎨) on the menu has two looks. **Simple** is the one everyone starts with. **Detailed** has feathers, scales, stone, leaves and glow after the Dungeon game, and needs a faster device. The choice is saved on the device, and the game starts again when it changes, because everything is built for one look while loading. `src/look.js` holds the choice. Wherever the looks differ, the code asks for `DETAILED` from there. A change to a model should be looked at in both.
+
 ## Where things are
 
 - `src/sim.js`: the rules. Speeds are in `TUNING`; each hero's A and B moves in `MOVES`; hearts, reach and timing are in `STATS`, and the swings in `COMBOS`.
@@ -211,7 +215,7 @@ The game lowers its sharpness by itself when a device can't keep up.
 - `src/input.js`: controllers and keyboard. `src/touch.js`: the controls on a touch screen.
 - `src/heroes.js`: the four heroes. `src/sculpt.js` melts simple shapes into one smooth body with bones; `src/gear.js` has what they carry and the glow around it.
 - `src/poses.js`, `src/rig.js`: how the heroes stand, run and fight, and what moves them there.
-- `src/bodies.bin`: the finished bodies, so the game starts fast. After a change to `heroes.js` or `sculpt.js`, run `npm run bake`. A test fails if you forget. `src/bodies.js` reads the file.
+- `src/bodies.bin`, `src/bodies-detailed.bin`: the finished bodies for the two looks, so the game starts fast. After a change to `heroes.js` or `sculpt.js`, run `npm run bake`. A test fails if you forget. `src/bodies.js` reads the file.
 - `src/rockmonster.js`, `src/villagers.js`: monsters and villagers. The goblins, kobolds, gnomes and owls are simpler, dyed versions of the heroes' bodies.
 - `src/environment.js`, `src/props.js`, `src/effects.js`: the ground, trees, houses, light, weather, dust and sparks.
 - `src/underground.js`: draws the caves and the light in them. `src/dwellings.js`: goblin huts, kobold burrows, the gnomes' oak, crystals and cave openings. `src/masonry.js`: the castle, its wall and the town houses. `src/wilds.js`: cactuses, palms, the pyramid, ice and giant mushrooms. `src/mire.js`: mangroves, bogs, the rock spires and the hot spring. `src/goldmine.js`: the mine and the houses of the dark gnomes. `src/owlery.js`: the floating rock and the owl houses. `src/skyride.js`: the water of the hot spring, the balloon and the clouds.
@@ -230,6 +234,8 @@ The game lowers its sharpness by itself when a device can't keep up.
 - `src/shop.js`, `src/cosmetics.js`, `src/wallet.js`: the shop panel, the things in it with their prices, and the saved gold.
 - `src/sounds.js`: how every sound is made. There are no sound files. `src/audio.js` plays them, and makes up the music.
 - `src/kit.js`, `src/noise.js`: the shapes and patterns that all models are built from. The only image files are the app icons and `pictures/`, which are shots from the game (`hat.webp` is Muddletop's hat alone). `bodies.bin` is made by the code.
+- `src/look.js`: which of the two looks is on. `src/surface.js`: for the detailed one, what things are made of, as patterns that are worked out when the game starts. `src/post.js`: its glow and light.
+- `tools/studio.html`: for looking at models and places without playing. Not part of the game.
 - `src/menu.js`: the title, the pause menu and the controls. `src/buttons.js`: the pictures of the buttons.
 - `src/scene.js`: puts the drawn world together. `src/chase.js` is the camera behind each hero. It stays out of walls and rock.
 - `src/splash.js`: the Dexwire Games loading screen, with Muddletop's hat. It stays until the valley is drawn, and for about two seconds at least. What it looks like is in `index.html` and `style.css`.

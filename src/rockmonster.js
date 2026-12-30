@@ -1,25 +1,30 @@
 // The rock monster: loose boulders held together by a warm glow that shows in the gaps.
 import * as THREE from '../vendor/three.module.js';
+import { DETAILED } from './look.js';
 import { PLAYER_COLORS } from './heroes.js';
-import { FINISH, Kit, assemble, ball, boulder, box, cone, limb, rod } from './kit.js';
+import { FINISH, Kit, assemble, ball, boulder, box, card, cone, limb, rod } from './kit.js';
 import { random } from './noise.js';
+import { flat } from './post.js';
+import { surfaced } from './surface.js';
 
+// grows: leaves that sprout from them, in shade and in light.
 // cover: what lies on whatever faces up, from this slope (1 is level) onwards.
 const LOOKS = {
-  forest: { stones: ['#75706c', '#7f6e60', '#6d6f66'], cover: '#6f8f45', from: 0.62, glow: '#ffb03c', core: '#fff3c4', crystal: ['#7a9a3c', '#d6ef8a'], size: 1 },
+  forest: { grows: ['#3f6b2a', '#9cc04a'], stones: ['#75706c', '#7f6e60', '#6d6f66'], cover: '#6f8f45', from: 0.62, glow: '#ffb03c', core: '#fff3c4', crystal: ['#7a9a3c', '#d6ef8a'], size: 1 },
   snow: { stones: ['#8fa3b8', '#9fb2c4', '#8496ac'], cover: '#f6faff', from: 0.38, glow: '#56d8ff', core: '#eafcff', crystal: ['#5fb8e8', '#e6fbff'], size: 1.05 },
-  swamp: { stones: ['#5f5c48', '#6a6550', '#54584a'], cover: '#6f8a34', from: 0.45, glow: '#b8f05c', core: '#fbffd8', crystal: ['#4f7a2c', '#c8f07a'], size: 1.02 },
+  swamp: { grows: ['#4a6a24', '#a8c050'], stones: ['#5f5c48', '#6a6550', '#54584a'], cover: '#6f8a34', from: 0.45, glow: '#b8f05c', core: '#fbffd8', crystal: ['#4f7a2c', '#c8f07a'], size: 1.02 },
   canyon: { stones: ['#a84f2c', '#c06a3c', '#8f4028'], cover: '#e0a86c', from: 0.6, glow: '#ff8a4a', core: '#fff0d0', crystal: ['#7a2c1c', '#f0a070'], size: 1.12 },
   volcano: { stones: ['#3a3336', '#453a39', '#332f35'], cover: '#5a4038', from: 0.8, glow: '#ff5a1c', core: '#ffe27a', crystal: ['#c22a0c', '#ffb03c'], size: 1.14 },
   crystal: { stones: ['#6a5f92', '#77699c', '#5d5888'], cover: '#7a68b8', from: 0.7, glow: '#d06aff', core: '#ffe8ff', crystal: ['#5a24c8', '#c090ff'], size: 1.1 },
   desert: { stones: ['#b5834f', '#c4915c', '#a5723f'], cover: '#ecd29a', from: 0.55, glow: '#ffd23c', core: '#fffbe0', crystal: ['#b5522c', '#ffb878'], size: 1.08 },
-  shrooms: { stones: ['#5f6f6a', '#6a6478', '#566a72'], cover: '#4fae9a', from: 0.6, glow: '#5cf0c0', core: '#eafff6', crystal: ['#a83a7a', '#ff9ad0'], size: 1.03 },
+  shrooms: { grows: ['#1f7a6a', '#7af0c8'], stones: ['#5f6f6a', '#6a6478', '#566a72'], cover: '#4fae9a', from: 0.6, glow: '#5cf0c0', core: '#eafff6', crystal: ['#a83a7a', '#ff9ad0'], size: 1.03 },
   magma: { stones: ['#2c2628', '#382c2a', '#241f24'], cover: '#7a2c14', from: 0.75, glow: '#ffa01c', core: '#fff6c0', crystal: ['#e0480c', '#ffe05c'], size: 1.18 },
   goldmine: { stones: ['#4f443c', '#5a4c3e', '#463e3a'], cover: '#c8963c', from: 0.62, glow: '#ffc21c', core: '#fffbd8', crystal: ['#d8941c', '#fff0a0'], size: 1.13 },
-  grotto: { stones: ['#4a6462', '#56706a', '#40585c'], cover: '#6fa04a', from: 0.55, glow: '#4af0d8', core: '#efffff', crystal: ['#1f8a9a', '#a8fff0'], size: 1.06 },
+  grotto: { grows: ['#2f6a3a', '#8fd87a'], stones: ['#4a6462', '#56706a', '#40585c'], cover: '#6fa04a', from: 0.55, glow: '#4af0d8', core: '#efffff', crystal: ['#1f8a9a', '#a8fff0'], size: 1.06 },
   icecave: { stones: ['#5f86b4', '#6f98c4', '#5478a8'], cover: '#d8f2ff', from: 0.45, glow: '#7af0ff', core: '#f4ffff', crystal: ['#2f7ad0', '#c8f4ff'], size: 1.1 },
 };
 
+const tuft = card(0.3);
 const tmp = new THREE.Vector3();
 
 // What a boss is doing, in the terms of a common monster: it gathers strength, and strikes. up: it leaps, to come down with all its weight.
@@ -116,7 +121,9 @@ function makeShape(kind, biome, boss) {
   };
   const rock = (kit, at, scale, mossOn = true) =>
     kit.add(boulder(rand() * 90, 2, 0.45), stone, { at, scale, rot: [0, rand() * 6, 0], finish: 'stone', paint: mossOn ? mossy : undefined });
-  const ember = (kit, at, scale) => kit.add(ball(12, 8), GLOW, { at, scale, finish: 'glow' });
+  /** A flat piece of stone that stands out from the body. */
+  const kitSlab = (kit, at, size, turn) => kit.add(boulder(rand() * 90, 1, 0.6), stone, { at, rot: [0.5 + rand() * 0.5, -turn, (rand() - 0.5) * 0.8], order: 'YXZ', scale: [size, size * 1.5, size * 0.5], finish: 'stone', paint: mossy });
+  const ember = (kit, at, scale) => kit.add(ball(...(DETAILED ? [16, 12] : [12, 8])), GLOW, { at, scale, finish: 'glow' });
 
   const part = (kit, at) => ({ geometries: kit.geometries(), at, spin: rand() * 4 - 2, out: 0.4 + rand() * 0.5, rest: 0.25 + rand() * 0.2 });
 
@@ -148,6 +155,16 @@ function makeShape(kind, biome, boss) {
   } else for (const [x, y, z, h, tilt] of [[0.3, 0.75, 0.42, 0.5, -0.3], [0.08, 0.8, 0.55, 0.7, 0.05], [-0.18, 0.75, 0.48, 0.42, 0.35]]) {
     chest.add(cone(0.12, h, 6), look.crystal[0], { at: [x, y, z], rot: [0.5, 0, tilt], top: look.crystal[1], finish: biome === 'volcano' ? 'glow' : 'gloss' });
   }
+  // Slabs broken out of the shoulders and the back, and what grows or lies between them
+  if (DETAILED) for (let i = 0; i < 7; i++) {
+    const a = 0.7 + i * 0.62 + rand() * 0.3, out = 0.74 + rand() * 0.12;
+    kitSlab(chest, [Math.sin(a) * out, 0.28 + rand() * 0.42, 0.05 - Math.cos(a) * out * 0.72], 0.17 + rand() * 0.13, a);
+  }
+  if (DETAILED) for (let i = 0; i < 5; i++) { const a = -1 + i * 0.5; rock(chest, [Math.sin(a) * 0.66, -0.12 - rand() * 0.14, -Math.cos(a) * 0.6], [0.15 + rand() * 0.08, 0.1 + rand() * 0.05, 0.12], false); }
+  if (DETAILED && look.grows) for (let i = 0; i < 15; i++) {
+    const a = i * 2.4, out = 0.2 + rand() * 0.6;
+    chest.add(tuft, look.grows[0], { at: [Math.sin(a) * out, 0.98 - out * out * 0.62 + 0.3 * rand(), 0.08 + Math.cos(a) * out * 0.75], rot: [2.5 + rand() * 0.7, a, 0], order: 'YXZ', scale: [0.36, 0.42, 0.4], top: look.grows[1], finish: 'leafy', skin: 'sprig' });
+  }
   if (boss) dressBoss(boss, chest, null);
   const chestPart = part(chest, [0, 1.42, 0]);
 
@@ -155,7 +172,8 @@ function makeShape(kind, biome, boss) {
   ember(head, [0, -0.22, 0.06], [0.3, 0.2, 0.28]);
   rock(head, [0, 0.12, 0], [0.5, 0.38, 0.45]);
   rock(head, [0, -0.2, -0.12], [0.4, 0.2, 0.38], false);
-  rock(head, [0, 0.16, -0.32], [0.46, 0.13, 0.17]); // heavy brow
+  rock(head, [0, DETAILED ? 0.21 : 0.16, -0.32], [0.46, DETAILED ? 0.12 : 0.13, 0.17]); // heavy brow
+  for (const [x, h] of [[-0.24, 0.13], [-0.09, 0.09], [0.1, 0.1], [0.25, 0.14]]) if (DETAILED && biome !== 'goldmine') head.add(cone(0.05, h, 5), '#d8cdb8', { at: [x, -0.1, -0.42 + Math.abs(x) * 0.22], finish: 'gloss', skin: 'bone' }); // teeth
   ember(head, [0.17, 0.0, -0.4], [0.085, 0.07, 0.06]);
   ember(head, [-0.17, 0.0, -0.4], [0.085, 0.07, 0.06]);
   head.add(ball(8, 6), look.core, { at: [0.17, 0.005, -0.445], scale: [0.045, 0.038, 0.03], finish: 'glow', mirror: true });
@@ -197,6 +215,8 @@ function makeShape(kind, biome, boss) {
     rock(kit, [side * 0.1, -0.62, -0.03], [0.27, 0.27, 0.27], false);
     ember(kit, [side * 0.08, -0.88, -0.05], [0.2, 0.18, 0.2]);
     rock(kit, [side * 0.06, -1.2, -0.08], [0.46, 0.42, 0.48]);
+    if (DETAILED) for (let i = -1; i <= 1; i++) rock(kit, [side * 0.06 + i * 0.2, -1.38, -0.4 + Math.abs(i) * 0.06], [0.13, 0.17, 0.16], false); // knuckles
+    if (DETAILED) for (const [out, y, z, size, turn] of [[0.26, 0.32, 0.02, 0.2, 1.4], [0.1, 0.42, 0.14, 0.17, 2.4]]) kitSlab(kit, [side * out, y, z], size, side * turn);
     if (shiny) for (const [out, lean] of [[0.1, 0.35], [0.26, 0.9]]) shard(kit, [side * out, 0.3 - out * 0.4, 0], 0.4, 0.11, [0, 0, -side * lean], out > 0.2);
     return part(kit, [side * 1.05, 1.78, -0.05]);
   });
@@ -218,7 +238,10 @@ let exclamation = null; // the shape of the mark over a monster
 export function createRockMonster(index, biome = 'forest', boss = null) {
   const look = LOOKS[biome];
   const glow = new THREE.MeshBasicMaterial({ vertexColors: true });
-  const stones = FINISH.stone.clone(); // its own, so it can flash when struck
+  if (DETAILED) flat(glow, 1.7);
+  // Its own, so that it can flash when struck. The fire inside shows in the cracks.
+  const veins = { value: new THREE.Color() }, fire = new THREE.Color(look.glow);
+  const stones = !DETAILED ? FINISH.stone.clone() : surfaced(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), { fine: 1.35, rim: true, veins });
   stones.emissive.set('#ffb070');
 
   const root = new THREE.Group();
@@ -237,7 +260,7 @@ export function createRockMonster(index, biome = 'forest', boss = null) {
   const chestPart = part(shape.chest), headPart = part(shape.head), arms = shape.arms.map(part), legs = shape.legs.map(part);
 
   // An exclamation mark in the colour of the hero whose block drew it.
-  const markColor = new THREE.MeshBasicMaterial({ toneMapped: false });
+  const markColor = flat(new THREE.MeshBasicMaterial());
   exclamation ??= new Kit()
     .add(cone(0.13, 0.5, 8), '#ffffff', { at: [0, 0.35, 0], rot: [Math.PI, 0, 0], finish: 'glow' })
     .add(ball(10, 8), '#ffffff', { finish: 'glow', scale: 0.095 })
@@ -336,6 +359,7 @@ export function createRockMonster(index, biome = 'forest', boss = null) {
       const hurt = 1 - Math.max(0, f.hearts) / fullHearts;
       const charge = attackTime >= 0 && attackTime < windup ? 1 + Math.sin(time * 30) * 0.3 : 0;
       const power = f.down > 0 ? 0.15 + (1 - heap) * 0.8 : 0.85 + hurt * 0.7 + charge + flash * 2.5;
+      veins.value.copy(fire).multiplyScalar(power * power);
       glow.color.setRGB(power, power * (1 - hurt * 0.35), power * (1 - hurt * 0.4));
     },
   };

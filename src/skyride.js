@@ -1,5 +1,6 @@
 // Draws the ways up to the owls: the hot spring, the goblins' balloon, and the clouds around the islands.
 import * as THREE from '../vendor/three.module.js';
+import { DETAILED } from './look.js';
 import { isRunning } from './rides.js';
 import { ISLES } from './island.js';
 import { Kit, ball, cone, lathe, limb, ring, rod, softEdge } from './kit.js';
@@ -130,7 +131,7 @@ function createBalloon() {
 
 function createClouds() {
   const rand = random(77);
-  const material = softEdge(new THREE.MeshLambertMaterial({ transparent: true, opacity: 0.95, depthWrite: false, emissive: '#a8bccc', emissiveIntensity: 0.6 }));
+  const material = softEdge(new THREE.MeshLambertMaterial({ transparent: true, opacity: 0.95, depthWrite: false, emissive: DETAILED ? '#c4d4e2' : '#a8bccc', emissiveIntensity: DETAILED ? 1.1 : 0.6 }));
   const puffs = [];
   for (const isle of ISLES) for (let i = 0; i < 11; i++) {
     const a = i * 2.39996, far = 27 + rand() * 40, y = isle.top - 10 + rand() * 17;

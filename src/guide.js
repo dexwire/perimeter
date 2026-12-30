@@ -2,6 +2,7 @@
 // each with a beam of light at the goal, visible to that player only,
 // plus emoji signs over villagers who have something to offer.
 import * as THREE from '../vendor/three.module.js';
+import { asLight, flat } from './post.js';
 import { Kit, cone, rod } from './kit.js';
 import { SPEECH } from './chase.js';
 import { SIGN_FONT } from './signs.js';
@@ -19,6 +20,7 @@ function createBeam(color, wide) {
       void main() {
         float shimmer = 0.75 + 0.25 * sin(vUv.x * 25.13 + uTime * 1.5) * sin(vUv.y * 9.0 - uTime * 2.0);
         gl_FragColor = vec4(uColor, pow(1.0 - vUv.y, 1.5) * 0.5 * shimmer * uPower);
+        ${asLight()}
       }`,
   });
   const mesh = new THREE.Mesh(new THREE.CylinderGeometry(1.1 * wide, 0.8 * wide, 30, 24, 1, true).translate(0, 15, 0), material);
@@ -30,7 +32,7 @@ function createBeam(color, wide) {
 export function createGuide(index, camera, scene, land, main = false) {
   const style = main ? BLUE : YELLOW;
   camera.layers.enable(LAYER + index);
-  const glow = new THREE.MeshBasicMaterial({ color: style.arrow, toneMapped: false });
+  const glow = flat(new THREE.MeshBasicMaterial({ color: style.arrow }));
   const arrow = new Kit()
     .add(cone(0.24, 0.42, 4), '#ffffff', { at: [0, 0, -0.3], rot: [-Math.PI / 2, Math.PI / 4, 0], order: 'XYZ', finish: 'glow' })
     .add(rod(0.075, 0.075, 0.36, 8), '#ffffff', { at: [0, 0, 0.08], rot: [Math.PI / 2, 0, 0], finish: 'glow' })
@@ -70,7 +72,7 @@ export function createSign(scene) {
   const ctx = canvas.getContext('2d');
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, toneMapped: false, fog: false }));
+  const sprite = new THREE.Sprite(flat(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, fog: false })));
   sprite.visible = false;
   sprite.layers.set(SPEECH);
   // Each view has its own camera: a sign right in front of one would fill that screen, so it fades there.

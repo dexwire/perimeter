@@ -1,7 +1,8 @@
 // Models for everything that stands still in the world: trees, stones, houses and so on.
 // Each builder returns a Kit. The same model is drawn many times at different sizes.
 import * as THREE from '../vendor/three.module.js';
-import { Kit, ball, boulder, box, brick, cone, limb, plume, ring, rod } from './kit.js';
+import { DETAILED } from './look.js';
+import { Kit, ball, boulder, box, brick, card, cone, crown, limb, plume, ring, rod } from './kit.js';
 import { noise, random } from './noise.js';
 import { hatKit } from './cosmetics.js';
 import { DWELLINGS } from './dwellings.js';
@@ -14,7 +15,7 @@ import { WELL } from './land.js';
 
 const MOSS = new THREE.Color('#7d9a45');
 const SNOW = new THREE.Color('#f4f8ff');
-const leaf = plume(0.15);
+const leaf = plume(0.15), bough = DETAILED ? card(0.28) : leaf, sprig = card(0.35);
 
 // Paint that covers whatever faces up.
 const covered = (color, from = 0.6, amount = 0.85) => (p, n, c) => { if (n.y > from) c.lerp(color, amount); };
@@ -32,31 +33,31 @@ function oak({ seed }) {
     c.multiplyScalar(0.82 + ridge * 0.16);
     if (p.y < 2.5 && noise(p.x * 1.3 + 20, p.y + 20, p.z * 1.3 + 20) > 0.55) c.lerp(MOSS, 0.6);
   };
-  kit.add(limb([[0, -0.6, 0], [0.05, 1.2, 0.02], [0.18, 3.6, -0.1], [0, 6.2, 0], [0.1, 9, 0.1]], [1.35, 0.98, 0.86, 0.78, 0.4], 18), BARK, { top: BARK_LIGHT, paint: bark });
+  kit.add(limb([[0, -0.6, 0], [0.05, 1.2, 0.02], [0.18, 3.6, -0.1], [0, 6.2, 0], [0.1, 9, 0.1]], [1.35, 0.98, 0.86, 0.78, 0.4], 18), BARK, { skin: 'bark', top: BARK_LIGHT, paint: bark });
   for (let i = 0; i < 7; i++) {
     const a = i * 0.9 + rand() * 0.4, r = 2.1 + rand() * 0.8;
-    kit.add(limb([[Math.cos(a) * 0.5, 0.95, Math.sin(a) * 0.5], [Math.cos(a) * 1.25, 0.28, Math.sin(a) * 1.25], [Math.cos(a + 0.2) * r, -0.35, Math.sin(a + 0.2) * r]], [0.4, 0.3, 0.1], 9), BARK, { paint: bark });
+    kit.add(limb([[Math.cos(a) * 0.5, 0.95, Math.sin(a) * 0.5], [Math.cos(a) * 1.25, 0.28, Math.sin(a) * 1.25], [Math.cos(a + 0.2) * r, -0.35, Math.sin(a + 0.2) * r]], [0.4, 0.3, 0.1], 9), BARK, { skin: 'bark', paint: bark });
   }
   // A knothole
   kit.add(ball(12, 8), '#2c1f18', { at: [0.1, 2.7, -0.86], scale: [0.2, 0.3, 0.1] });
   kit.add(ring(0.26, 0.07), BARK_LIGHT, { at: [0.1, 2.7, -0.87], scale: [0.85, 1.2, 1] });
-  const crown = (x, y, z, w, h) => kit.add(boulder(rand() * 90, 2, 0.42), low, { at: [x, y, z], rot: [0, rand() * 6, 0], scale: [w, h, w], top: high, finish: 'stone' });
   const branches = 7;
   for (let i = 0; i < branches; i++) {
     const a = (i / branches) * Math.PI * 2 + rand() * 0.4;
     const reach = 4.6 + rand() * 1.8;
     const y = 4.7 + (i % 3) * 0.7;
     const end = [Math.cos(a) * reach, y + 3 + rand(), Math.sin(a) * reach];
-    kit.add(limb([[0, y, 0], [Math.cos(a - 0.12) * reach * 0.4, y + 0.9, Math.sin(a - 0.12) * reach * 0.4], [Math.cos(a + 0.1) * reach * 0.75, y + 1.7, Math.sin(a + 0.1) * reach * 0.75], end], [0.5, 0.36, 0.24, 0.1], 9), BARK, { top: BARK_LIGHT, paint: bark });
+    kit.add(limb([[0, y, 0], [Math.cos(a - 0.12) * reach * 0.4, y + 0.9, Math.sin(a - 0.12) * reach * 0.4], [Math.cos(a + 0.1) * reach * 0.75, y + 1.7, Math.sin(a + 0.1) * reach * 0.75], end], [0.5, 0.36, 0.24, 0.1], 9), BARK, { skin: 'bark', top: BARK_LIGHT, paint: bark });
     const w = 2.7 + rand() * 0.7;
-    crown(end[0], end[1] + 0.7, end[2], w, w * 0.6);
+    crown(kit, rand, [end[0], end[1] + 0.7, end[2]], [w, w * (DETAILED ? 0.62 : 0.6)], low, high, { count: 95, size: 0.5 });
     // Leafy twigs hang from the edges of the crown.
     for (let k = 0; k < 7; k++) {
       const b = a + (rand() - 0.5) * 1.1, d = reach + (rand() - 0.2) * 1.9;
-      kit.add(leaf, low, { at: [Math.cos(b) * d, end[1] - 0.3 + rand() * 0.4, Math.sin(b) * d], rot: [0.4 * rand(), rand() * 6, 0], order: 'YXZ', scale: [0.75, 1.1 + rand() * 0.6, 0.8], finish: 'cloth', top: high });
+      if (!DETAILED) kit.add(leaf, low, { at: [Math.cos(b) * d, end[1] - 0.3 + rand() * 0.4, Math.sin(b) * d], rot: [0.4 * rand(), rand() * 6, 0], order: 'YXZ', scale: [0.75, 1.1 + rand() * 0.6, 0.8], finish: 'cloth', top: high });
+      else kit.add(sprig, high, { at: [Math.cos(b) * d, end[1] - 0.1 + rand() * 0.5, Math.sin(b) * d], rot: [0.4 * rand(), rand() * 6, 0], order: 'YXZ', scale: [1.5, 1.7 + rand() * 0.6, 0.8], finish: 'leafy', skin: 'sprig', top: low });
     }
   }
-  for (const [x, y, z, w] of [[0.4, 10.6, 0.2, 3.9], [2.6, 10, 1.8, 2.8], [-2.4, 10.3, -1.6, 3], [-1.6, 12.2, 1.4, 2.6], [1.4, 12.6, -1.2, 2.5]]) crown(x, y, z, w, w * 0.66);
+  for (const [x, y, z, w] of [[0.4, 10.6, 0.2, 3.9], [2.6, 10, 1.8, 2.8], [-2.4, 10.3, -1.6, 3], [-1.6, 12.2, 1.4, 2.6], [1.4, 12.6, -1.2, 2.5]]) crown(kit, rand, [x, y, z], [w, w * (DETAILED ? 0.68 : 0.66)], low, high, { count: 120, size: 0.45 });
   return kit;
 }
 
@@ -64,10 +65,11 @@ function tree({ seed }) {
   const rand = random(seed * 7 + 90);
   const kit = new Kit();
   const [low, high] = [['#4d7a35', '#a3bf55'], ['#5a8038', '#b5c65a'], ['#a8752c', '#e6b84e'], ['#447339', '#8fb552']][seed];
-  kit.add(limb([[0, -0.4, 0], [0.15, 1.5, 0.05], [-0.05, 3.6, 0.1]], [0.36, 0.22, 0.14], 9), '#6b4d36', { top: '#8a6a4a' });
+  kit.add(limb([[0, -0.4, 0], [0.15, 1.5, 0.05], [-0.05, 3.6, 0.1]], [0.36, 0.22, 0.14], 9), '#6b4d36', { skin: 'bark', top: '#8a6a4a' });
   for (let i = 0; i < 7; i++) {
     const a = i * 2.4, d = i ? 1.05 : 0, w = (i ? 1.15 : 1.6) * (0.85 + rand() * 0.3);
-    kit.add(boulder(rand() * 60, 2, 0.4), low, { at: [Math.cos(a) * d, 4.5 + (i ? rand() * 1.1 - 0.3 : 1), Math.sin(a) * d], scale: [w, w * 0.85, w], top: high, finish: 'stone' });
+    if (!DETAILED) kit.add(boulder(rand() * 60, 2, 0.4), low, { at: [Math.cos(a) * d, 4.5 + (i ? rand() * 1.1 - 0.3 : 1), Math.sin(a) * d], scale: [w, w * 0.85, w], top: high, finish: 'stone' });
+    else crown(kit, rand, [Math.cos(a) * d, 4.5 + (i ? rand() * 1.1 - 0.3 : 1), Math.sin(a) * d], [w, w * 0.85], low, high, { count: 62, size: 0.62 });
   }
   return kit;
 }
@@ -76,13 +78,13 @@ function pine({ seed, kind }) {
   const rand = random(seed * 11 + 40);
   const kit = new Kit();
   const snowy = kind === 'snowpine';
-  kit.add(rod(0.06, 0.34, 8.6, 8), '#5b4030', { at: [0, 3.9, 0], finish: 'stone' });
+  kit.add(rod(0.06, 0.34, 8.6, 8), '#5b4030', { at: [0, 3.9, 0], finish: 'stone', skin: 'bark' });
   for (let k = 0; k < 9; k++) {
     const w = 2.15 - k * 0.165, y = 1.55 + k * 0.7;
     // Each tier is a skirt of drooping boughs.
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2 + k * 0.7 + rand() * 0.2;
-      kit.add(leaf, snowy ? '#3f6a5c' : '#2f5f38', { at: [Math.sin(a) * w * 0.12, y + 0.75, -Math.cos(a) * w * 0.12], rot: [0.78 + rand() * 0.14, -a, 0], order: 'YXZ', scale: [w * 0.9, w * 1.02, 0.9], finish: 'cloth',
+      kit.add(bough, snowy ? '#3f6a5c' : '#2f5f38', { at: [Math.sin(a) * w * 0.12, y + 0.75, -Math.cos(a) * w * 0.12], rot: [0.78 + rand() * 0.14, -a, 0], order: 'YXZ', scale: DETAILED ? [w * 0.98, w * 1.12, 0.9] : [w * 0.9, w * 1.02, 0.9], finish: DETAILED ? 'leafy' : 'cloth', skin: 'needles',
         top: snowy ? '#6f9a8c' : '#6c9a48', paint: snowy ? (p, n, c) => { if (n.y > 0.1 && noise(p.x * 2 + 9, p.z * 2 + 9, p.y) > 0.4) c.lerp(SNOW, 0.9); } : undefined });
     }
   }
@@ -94,10 +96,10 @@ function deadtree({ seed }) {
   const rand = random(seed * 5 + 70);
   const kit = new Kit();
   const CHAR = '#2b2527', ASH = '#5b5052';
-  kit.add(limb([[0, -0.4, 0], [0.2, 1.4, 0.1], [-0.1, 2.9, 0], [0.3, 4.3, 0.2]], [0.36, 0.24, 0.16, 0.03], 8), CHAR, { top: ASH });
+  kit.add(limb([[0, -0.4, 0], [0.2, 1.4, 0.1], [-0.1, 2.9, 0], [0.3, 4.3, 0.2]], [0.36, 0.24, 0.16, 0.03], 8), CHAR, { skin: 'bark', top: ASH });
   for (let i = 0; i < 6; i++) {
     const a = i * 2.4 + rand(), y = 1.5 + i * 0.4, l = 1.5 - i * 0.12;
-    kit.add(limb([[0.05, y, 0.05], [Math.cos(a) * l * 0.55, y + 0.35, Math.sin(a) * l * 0.55], [Math.cos(a + 0.3) * l, y + 1 + rand() * 0.4, Math.sin(a + 0.3) * l]], [0.11, 0.07, 0.012], 6), CHAR, { top: ASH });
+    kit.add(limb([[0.05, y, 0.05], [Math.cos(a) * l * 0.55, y + 0.35, Math.sin(a) * l * 0.55], [Math.cos(a + 0.3) * l, y + 1 + rand() * 0.4, Math.sin(a + 0.3) * l]], [0.11, 0.07, 0.012], 6), CHAR, { skin: 'bark', top: ASH });
   }
   for (let i = 0; i < 5; i++) kit.add(ball(6, 4), '#ff6a1c', { at: [(rand() - 0.5) * 0.3, 0.3 + rand() * 1.2, -0.27], scale: [0.03, 0.12, 0.03], finish: 'glow' });
   return kit;
@@ -135,7 +137,7 @@ function rockPile({ seed, look }) {
 
 function log() {
   const kit = new Kit()
-    .add(limb([[-2.3, 0.42, 0], [-0.7, 0.46, 0.05], [0.8, 0.44, -0.04], [2.3, 0.4, 0]], [0.5, 0.52, 0.48, 0.44], 14), '#5f4632', { top: '#86694a', paint: covered(MOSS, 0.45, 0.75) });
+    .add(limb([[-2.3, 0.42, 0], [-0.7, 0.46, 0.05], [0.8, 0.44, -0.04], [2.3, 0.4, 0]], [0.5, 0.52, 0.48, 0.44], 14), '#5f4632', { skin: 'bark', top: '#86694a', paint: covered(MOSS, 0.45, 0.75) });
   for (const [s, r] of [[-1, 0.47], [1, 0.41]]) {
     kit.add(rod(r, r, 0.03, 16), '#c49a66', { at: [s * 2.31, 0.41, 0], rot: [0, 0, Math.PI / 2] });
     kit.add(ring(r * 0.55, 0.018), '#8f6a42', { at: [s * 2.33, 0.41, 0], rot: [0, Math.PI / 2, 0] });
@@ -159,7 +161,8 @@ function bush({ seed }) {
   const rand = random(seed + 200);
   const kit = new Kit();
   const [low, high] = [['#3f6b33', '#8db04c'], ['#4a7434', '#a0b850'], ['#39623a', '#7fa552']][seed];
-  for (let i = 0; i < 4; i++) kit.add(boulder(rand() * 50, 1, 0.4), low, { at: [Math.cos(i * 1.7) * 0.5, 0.35 + rand() * 0.2, Math.sin(i * 1.7) * 0.5], scale: [0.65, 0.55, 0.65], top: high, finish: 'stone' });
+  if (!DETAILED) for (let i = 0; i < 4; i++) kit.add(boulder(rand() * 50, 1, 0.4), low, { at: [Math.cos(i * 1.7) * 0.5, 0.35 + rand() * 0.2, Math.sin(i * 1.7) * 0.5], scale: [0.65, 0.55, 0.65], top: high, finish: 'stone' });
+  else for (let i = 0; i < 4; i++) crown(kit, rand, [Math.cos(i * 1.7) * 0.5, 0.35 + rand() * 0.2, Math.sin(i * 1.7) * 0.5], [0.66, 0.56], low, high, { count: 46, size: 0.72 });
   if (seed !== 1) for (let i = 0; i < 14; i++) kit.add(ball(6, 4), seed ? '#d8455a' : '#f2e6ff', { at: [Math.cos(i * 2.4) * 0.85, 0.45 + rand() * 0.45, Math.sin(i * 2.4) * 0.85], scale: 0.055 });
   return kit;
 }

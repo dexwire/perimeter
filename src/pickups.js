@@ -1,5 +1,6 @@
 // The things to gather for a quest: they float, turn and shine until a hero walks into them. The rules are in quests.js.
 import * as THREE from '../vendor/three.module.js';
+import { flat } from './post.js';
 import { Kit, ball, boulder, box, cone, lathe, limb, plume, ring, rod } from './kit.js';
 
 const MODELS = {
@@ -181,7 +182,7 @@ Object.assign(MODELS, {
 });
 
 export function createPickups(scene, land) {
-  const halo = new THREE.MeshBasicMaterial({ color: '#ffd760', transparent: true, opacity: 0.6, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+  const halo = flat(new THREE.MeshBasicMaterial({ color: '#ffd760', transparent: true, opacity: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
   const disc = new THREE.RingGeometry(0.42, 0.55, 32).rotateX(-Math.PI / 2);
   const up = new THREE.Vector3(0, 1, 0);
   const slope = new THREE.Vector3();

@@ -5,6 +5,6 @@
   "scripts": {
     "start": "python3 -m http.server 8080",
     "test": "node --test",
-    "bake": "node tools/bake.mjs"
+    "bake": "node tools/bake.mjs && node tools/bake.mjs detailed"
   }
 }

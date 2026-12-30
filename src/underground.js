@@ -1,5 +1,7 @@
 // Draws the caves of caves.js: one skin of rock for walls, floors and ceilings, lit by the crystals and fires in it.
 import * as THREE from '../vendor/three.module.js';
+import { DETAILED } from './look.js';
+import { rocky } from './surface.js';
 import { KINDS } from './caves.js';
 import { noise, smooth } from './noise.js';
 
@@ -200,16 +202,26 @@ export function createCaveRock(land, lights, map, survey) {
   }
   g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   g.setAttribute('shine', new THREE.BufferAttribute(shine, 3));
-  g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array((positions.length / 3) * 2), 2)); // three.js wants one with a map
-  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, map, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
-  material.onBeforeCompile = (shader) => {
-    shader.vertexShader = `attribute vec3 shine; varying vec3 vShine, vAt, vFace;\n${shader.vertexShader}`.replace('#include <begin_vertex>', '#include <begin_vertex>\nvShine = shine; vAt = position; vFace = normal;');
-    // The grain is laid on from three sides, so it never stretches.
-    shader.fragmentShader = `varying vec3 vShine, vAt, vFace;\n${shader.fragmentShader}`.replace('#include <map_fragment>', `
-      vec3 side = pow(abs(normalize(vFace)), vec3(4.0));
-      side /= side.x + side.y + side.z;
-      diffuseColor *= texture2D(map, vAt.zy * 0.3) * side.x + texture2D(map, vAt.xz * 0.3) * side.y + texture2D(map, vAt.xy * 0.3) * side.z;`).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vShine * 2.6;');
-  };
+  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+  if (DETAILED) {
+    material.onBeforeCompile = (shader) => {
+      shader.vertexShader = `attribute vec3 shine; varying vec3 vShine;\n${shader.vertexShader}`.replace('#include <begin_vertex>', '#include <begin_vertex>\nvShine = shine;');
+      // The light of crystals and fires is worked out per point, and catches on the relief as if it came from above.
+      shader.fragmentShader = `varying vec3 vShine;\n${shader.fragmentShader}`.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nvec3 smoothly = normalize(vNormal);\ntotalEmissiveRadiance += diffuseColor.rgb * vShine * 2.6 * clamp(1.0 + (dot(normal, normalize(vViewPosition)) - dot(smoothly, normalize(vViewPosition))) * 1.6, 0.25, 2.2);');
+    };
+    rocky(material);
+  } else {
+    g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array((positions.length / 3) * 2), 2)); // three.js wants one with a map
+    material.map = map;
+    material.onBeforeCompile = (shader) => {
+      shader.vertexShader = `attribute vec3 shine; varying vec3 vShine, vAt, vFace;\n${shader.vertexShader}`.replace('#include <begin_vertex>', '#include <begin_vertex>\nvShine = shine; vAt = position; vFace = normal;');
+      // The grain is laid on from three sides, so it never stretches.
+      shader.fragmentShader = `varying vec3 vShine, vAt, vFace;\n${shader.fragmentShader}`.replace('#include <map_fragment>', `
+        vec3 side = pow(abs(normalize(vFace)), vec3(4.0));
+        side /= side.x + side.y + side.z;
+        diffuseColor *= texture2D(map, vAt.zy * 0.3) * side.x + texture2D(map, vAt.xz * 0.3) * side.y + texture2D(map, vAt.xy * 0.3) * side.z;`).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vShine * 2.6;');
+    };
+  }
   const group = new THREE.Group(), at = new THREE.Vector3();
   for (const index of pieces.values()) {
     if (!index.length) continue;

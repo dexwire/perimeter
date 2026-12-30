@@ -2,8 +2,10 @@
 // so shoulders, elbows and knees have no seams. Clothes are further layers over the same body.
 import * as THREE from '../vendor/three.module.js';
 import { smooth } from './noise.js';
+import { DETAILED } from './look.js';
+import { surfaced, surfaceOf } from './surface.js';
 
-/** What a surface is made of. The pattern is drawn by the material below. */
+/** What a surface is made of. The pattern comes from surface.js, or in the plain look from the material below. */
 export const GRAIN = { skin: 0, scales: 1, cloth: 2, leather: 3, hair: 4 };
 
 const len = (x, y, z = 0) => Math.sqrt(x * x + y * y + z * z); // much faster than Math.hypot
@@ -168,7 +170,7 @@ export class Clay {
    * bones: name -> { at: [x, y, z], parent }. Names that end in R get a twin that ends in L.
    * coarse: above 1 makes a simpler body with fewer triangles.
    */
-  constructor(bones, cell = 0.0185, coarse = 1) {
+  constructor(bones, cell = DETAILED ? 0.016 : 0.0185, coarse = 1) {
     this.bones = {};
     this.cell = cell * coarse;
     this.coarse = coarse;
@@ -356,7 +358,7 @@ const PATTERN = `
   }`;
 
 /** Gives a standard material the pattern. grain: a number from GRAIN for the whole material, or null to read it per point. */
-export function dress(material, grain = null) {
+function patterned(material, grain = null) {
   material.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\nvarying vec3 vRest; varying float vGrain;\n${grain === null ? 'attribute float grain;' : ''}`)
@@ -403,12 +405,27 @@ export function dress(material, grain = null) {
 }
 
 const std = (options) => new THREE.MeshStandardMaterial({ vertexColors: true, ...options });
+/** Characters are small, so the pattern on them is finer than on houses. The light catches their edges. */
+const dress = (material, grain) => (DETAILED ? surfaced(material, { fine: 2.6, rim: true }) : patterned(material, grain));
 export const SKIN = dress(std({ roughness: 0.72 }));
 /** Replaces the plain finishes of a Kit for things that heroes wear and carry. */
 export const DRESSED = {
-  matte: dress(std({ roughness: 0.78 }), GRAIN.skin),
-  cloth: dress(std({ roughness: 0.92, side: THREE.DoubleSide }), GRAIN.skin),
+  matte: dress(std({ roughness: DETAILED ? 0.74 : 0.78 }), GRAIN.skin),
+  cloth: dress(std({ roughness: DETAILED ? 0.9 : 0.92, side: THREE.DoubleSide }), GRAIN.skin),
   leather: dress(std({ roughness: 0.66 }), GRAIN.leather),
   hair: dress(std({ roughness: 0.7 }), GRAIN.hair),
   metal: dress(std({ roughness: 0.3, metalness: 0.85 }), GRAIN.skin),
 };
+
+/** The surface that belongs to each kind of grain. An owl has feathers for hair. */
+const MADE_OF = { skin: 'skin', scales: 'scales', cloth: 'cloth', leather: 'leather', hair: 'fur' };
+/** Adds to a sculpted body what surface.js needs. It lies on the body as it stands at rest, and moves with it. */
+export function clad(geometry, { hair = 'fur' } = {}) {
+  if (!DETAILED) return geometry;
+  const kinds = Object.keys(GRAIN).map((name) => surfaceOf(name === 'hair' ? hair : MADE_OF[name]));
+  geometry.setAttribute('lay', geometry.attributes.position);
+  geometry.setAttribute('layN', geometry.attributes.normal);
+  geometry.setAttribute('surf', new THREE.BufferAttribute(Uint8Array.from(geometry.attributes.grain.array, (g) => kinds[g]), 1));
+  geometry.setAttribute('wear', new THREE.BufferAttribute(new Float32Array(geometry.attributes.position.count), 1)); // worked into the colours already
+  return geometry;
+}

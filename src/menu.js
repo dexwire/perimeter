@@ -14,13 +14,20 @@ const CONTROLS = [
 // Each page: a heading, and buttons as [icon, words, what it does]. back: what B does.
 export const PAGES = {
   title: {
-    buttons: ({ begun, done }) => [...(begun ? [['▶️', 'Continue adventure', 'carryOn'], ['🗺️', 'New adventure', 'askNew']] : [['🗺️', 'Adventure', 'adventure']]), done ? ['🌈', 'Free play', 'start'] : ['🔒', 'Free play', 'locked'], ['🎮', 'Controls', 'controls'], ['🚪', 'Quit', 'askQuit']],
+    buttons: ({ begun, done }) => [...(begun ? [['▶️', 'Continue adventure', 'carryOn'], ['🗺️', 'New adventure', 'askNew']] : [['🗺️', 'Adventure', 'adventure']]), done ? ['🌈', 'Free play', 'start'] : ['🔒', 'Free play', 'locked'], ['🎮', 'Controls', 'controls'], ['🎨', 'Graphics', 'graphics'], ['🚪', 'Quit', 'askQuit']],
     at: ({ begun, done }) => (done && !begun ? 1 : 0), // the first time, the adventure
   },
   new: { heading: 'Start the adventure over?', buttons: [['🗺️', 'Yes, start over', 'adventure'], ['💚', 'No, keep it', 'back']], at: 1, back: 'back' },
   // Only after the adventure has been finished once
   pick: { heading: 'All together, or as one hero?', buttons: ({ heroes }) => [['🌈', 'All together', 'together'], ...heroes.map(({ name, heart, won }, i) => [heart, `Only ${name}${won ? ' 🏆' : ''}`, `lead${i}`])], back: 'title' },
   pause: { buttons: [['▶️', 'Keep playing', 'resume'], ['👋', 'Leave the game', 'leave'], ['🏠', 'Menu', 'askMenu']], back: 'resume' },
+  graphics: {
+    heading: 'How should the game look?',
+    buttons: ({ detailed }) => [[detailed ? '⚡' : '✅', 'Simple', 'look0'], [detailed ? '✅' : '✨', 'Detailed', 'look1']],
+    note: 'Detailed needs a fast device. The game starts again when you change this.',
+    at: ({ detailed }) => (detailed ? 1 : 0),
+    back: 'back',
+  },
   controls: { buttons: [['👍', 'Got it', 'back']], back: 'back' },
   quit: { heading: 'Are you sure?', buttons: [['🚪', 'Yes, quit', 'quit'], ['💚', 'No, stay', 'back']], at: 1, back: 'back' },
   menu: { heading: 'Stop the game for everyone?', buttons: [['🏠', 'Yes, stop', 'menu'], ['💚', 'No, keep playing', 'back']], at: 1, back: 'back' },
@@ -29,8 +36,8 @@ export const PAGES = {
 };
 
 /**
- * element: gets the pages. state(): { begun, done: about the adventure, heroes: [{ name, heart, won }], trophies: HTML }.
- * act: what to do for 'adventure', 'together', 'carryOn', 'lead' (with the number of a hero), 'start' (free play, only once the adventure is done), 'go' (from a chapter card), 'resume', 'leave', 'menu' and 'quit', each called with
+ * element: gets the pages. state(): { begun, done: about the adventure, detailed: which graphics are on, heroes: [{ name, heart, won }], trophies: HTML }.
+ * act: what to do for 'adventure', 'together', 'carryOn', 'lead' (with the number of a hero), 'start' (free play, only once the adventure is done), 'go' (from a chapter card), 'resume', 'leave', 'menu', 'quit' and 'look' (with true for the detailed graphics), each called with
  * the device that chose it (undefined for a mouse or finger).
  */
 export function createMenu(element, act, sound, state) {
@@ -61,6 +68,7 @@ export function createMenu(element, act, sound, state) {
     if (name === 'pause') parts.push(`<h2><b style="background:${owner.color}">${owner.name}</b></h2>`);
     if (heading) parts.push(`<h2>${heading}</h2>`);
     if (card) parts.push(card.body);
+    if (PAGES[name].note) parts.push(`<p>${PAGES[name].note}</p>`);
     if (name === 'title' && now.done) parts.push(now.trophies);
     if (name === 'controls') parts.push(`<div class="cards">${CONTROLS.map(([picture, button, words]) => `<figure><img src="./pictures/${picture}.webp" alt="" width="360" height="225"><figcaption>${button}<span>${words}</span></figcaption></figure>`).join('')}</div>`);
     parts.push(`<nav>${buttons.map(([icon, words, what]) => `<button type="button" tabindex="-1"${what === 'locked' ? ' class="locked"' : ''}><i>${icon}</i> ${words}</button>`).join('')}</nav>`);
@@ -87,12 +95,13 @@ export function createMenu(element, act, sound, state) {
       return;
     }
     sound(what === 'back' || what === 'resume' ? 'close' : 'open');
-    if (what === 'controls') open('controls');
+    if (what === 'controls' || what === 'graphics') open(what);
     else if (what === 'askQuit') open('quit');
     else if (what === 'askMenu') open('menu');
     else if (what === 'askNew') open('new');
     else if (what === 'back') open(home);
     else if (what === 'title') open('title');
+    else if (what.startsWith('look')) act.look(device, what === 'look1');
     else if (what.startsWith('lead')) act.lead(device, Number(what.slice(4)));
     else act[what](device, owner);
   }
