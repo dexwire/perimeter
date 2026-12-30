@@ -2,7 +2,7 @@
 // Like props.js, each builder returns a Kit.
 import * as THREE from '../vendor/three.module.js';
 import { round } from './dwellings.js';
-import { Kit, ball, boulder, lathe, limb, plume, rod } from './kit.js';
+import { Kit, ball, boulder, crown, lathe, limb, plume, rod } from './kit.js';
 import { mix, noise, random, smooth } from './noise.js';
 import { LILY_COLORS } from './underground.js';
 
@@ -23,18 +23,18 @@ function mangrove({ seed }) {
     const a = i * 0.785 + rand() * 0.3, r = 1.5 + rand() * 0.7;
     kit.add(limb([[Math.cos(a) * 0.12, 1.7 + rand() * 0.4, Math.sin(a) * 0.12], round(r * 0.55, a, 1.25), round(r * 0.9, a + 0.1, 0.4), round(r, a + 0.12, -0.5)], [0.2, 0.16, 0.12, 0.08], 7), BARK, { top: PALE, paint: bark });
   }
-  const crown = (x, y, z, w) => kit.add(boulder(rand() * 90, 2, 0.4), low, { at: [x, y, z], rot: [0, rand() * 6, 0], scale: [w, w * 0.42, w], top: high, finish: 'stone' });
+  const leaves = (x, y, z, w) => crown(kit, rand, [x, y, z], [w, w * 0.42], low, high, { count: 75, size: 0.55, lumpy: 0.4 });
   for (let i = 0; i < 6; i++) {
     const a = i * 1.047 + rand() * 0.4, reach = 2.2 + rand() * 1.1, y = 6 + (i % 3) * 0.55;
     const end = [lean + Math.cos(a) * reach, y + 0.6, Math.sin(a) * reach];
     kit.add(limb([[lean * 0.75, y - 1.4, 0], [lean + Math.cos(a) * reach * 0.5, y - 0.1, Math.sin(a) * reach * 0.5], end], [0.2, 0.13, 0.05], 7), BARK, { top: PALE });
-    crown(end[0], end[1] + 0.4, end[2], 1.5 + rand() * 0.5);
+    leaves(end[0], end[1] + 0.4, end[2], 1.5 + rand() * 0.5);
     for (let k = 0; k < 5; k++) {
       const b = a + (rand() - 0.5) * 1.1, out = reach * (0.65 + rand() * 0.6);
       kit.add(hanging, '#66754a', { at: [lean + Math.cos(b) * out, end[1] + 0.2, Math.sin(b) * out], rot: [0, rand() * 6, 0], order: 'YXZ', scale: [0.28 + rand() * 0.2, 1.3 + rand() * 1.5, 0.3], top: '#a8b482', finish: 'cloth' });
     }
   }
-  crown(lean, 7.7, 0, 2.1);
+  leaves(lean, 7.7, 0, 2.1);
   return kit;
 }
 

@@ -1,6 +1,8 @@
 // The sculpted bodies, ready made. Working them out takes several seconds, so `npm run bake` does it once
-// and stores the result in bodies.bin. If that file cannot be loaded, the bodies are made on the spot.
+// and stores the result in bodies.bin, and in bodies-detailed.bin for the detailed look. If that file cannot be loaded, the bodies are made on the spot.
 import * as THREE from '../vendor/three.module.js';
+import { DETAILED } from './look.js';
+import { clad } from './sculpt.js';
 
 // name, numbers per point, type, scale. Every value is stored as its difference from the one before, which packs well.
 const FIELDS = [
@@ -81,7 +83,7 @@ export function unpack(bytes) {
 async function load() {
   if (typeof document === 'undefined') return {}; // tests and tools
   try {
-    const file = await fetch(new URL('./bodies.bin', import.meta.url));
+    const file = await fetch(new URL(DETAILED ? './bodies-detailed.bin' : './bodies.bin', import.meta.url));
     if (!file.ok) throw new Error(`bodies.bin: ${file.status}`);
     const plain = await new Response(file.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
     return unpack(new Uint8Array(plain)).geometries;
@@ -96,5 +98,6 @@ const ready = await load();
 export const made = {};
 
 export function bodyOf(name, clay) {
-  return (made[name] = ready[name] ?? clay.build());
+  if (!made[name]) made[name] = clad(ready[name] ?? clay.build(), { hair: name.startsWith('Sledge') ? 'feather' : 'fur' });
+  return made[name];
 }

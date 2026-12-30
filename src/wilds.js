@@ -1,6 +1,7 @@
 // Models of what grows and stands in the desert, in the ice below Frostpeak and in the mushroom caverns below the forest.
 // Like props.js, each builder returns a Kit.
 import * as THREE from '../vendor/three.module.js';
+import { DETAILED } from './look.js';
 import { round } from './dwellings.js';
 import { Kit, ball, boulder, box, cone, lathe, limb, plume, ring, rod } from './kit.js';
 import { PYRAMID } from './land.js';
@@ -99,7 +100,7 @@ const pond = () => new Kit().add(new THREE.CircleGeometry(1, 48).rotateX(-Math.P
 function icepillar() {
   const kit = new Kit();
   const cold = (p, n, c) => { c.multiplyScalar(0.82 + noise(p.x * 1.4 + 30, p.y * 0.5 + 30, p.z * 1.4 + 30) * 0.4); };
-  kit.add(lathe([[2.5, -0.5], [1.9, 0.5], [1.25, 2.4], [0.95, 6], [1.2, 9.5], [2.1, 12.6], [3.3, 15]], 11), '#3f93cc', { top: '#d8f6ff', finish: 'ice', paint: cold });
+  kit.add(lathe([[2.5, -0.5], [1.9, 0.5], [1.25, 2.4], [0.95, 6], [1.2, 9.5], [2.1, 12.6], [3.3, 15]], DETAILED ? 22 : 11), '#3f93cc', { top: '#d8f6ff', finish: 'ice', paint: cold });
   for (let i = 0; i < 9; i++) {
     const a = i * 0.7 + 0.2, h = 1.2 + (i % 3) * 0.8;
     kit.add(cone(0.3, h, 6), '#5fb4e4', { at: round(1.75, a, h / 2 - 0.2), rot: [Math.sin(a) * 0.22, 0, -Math.cos(a) * 0.22], top: '#f0fdff', finish: 'ice' });

@@ -7,6 +7,9 @@ import { FINISH, ball, Kit, plume, rod, softEdge } from './kit.js';
 import { mix, noise, random, smooth } from './noise.js';
 import { ISLE, reachOf } from './island.js';
 import { PROPS, windmillSails } from './props.js';
+import { DETAILED } from './look.js';
+import { asLight } from './post.js';
+import { grounded } from './surface.js';
 import { createSkyRides } from './skyride.js';
 import { caveLights, createCaveRock } from './underground.js';
 
@@ -78,7 +81,7 @@ const GROUND = {
 function surveyGround(land) {
   const { size } = land;
   const half = size / 2, n = size + 1, fires = [[PLACES.village, 8], [PLACES.farm, 7], [PLACES.snowcamp, 7], [PLACES.redcamp, 7], [PLACES.redtop, 6]];
-  const colors = new Float32Array(n * n * 3);
+  const colors = new Float32Array(n * n * 3), kinds = new Float32Array(n * n * 8); // for kinds, see GROUNDS in surface.js
   const cover = { grass: new Float32Array(n * n), fern: new Float32Array(n * n), flower: new Float32Array(n * n) };
   const c = new THREE.Color(), d = new THREE.Color();
   for (let j = 0; j < n; j++) {
@@ -122,14 +125,21 @@ function surveyGround(land) {
 
       const bare = Math.max(path, steep, heat, icy, wet, smooth(RIM - 1, RIM + 3, r), smooth(land.pond.r, land.pond.r - 1, Math.hypot(x - land.pond.x, z - land.pond.z)), Math.abs(x - KEEP.x) < KEEP.w / 2 + 1 && Math.abs(z - KEEP.z) < KEEP.d / 2 + 1 ? 1 : 0);
       const lush = smooth(0.25, 0.55, patch);
+      const rest = (1 - steep) * (1 - path) * (1 - icy), paved = path * town, sandy = desert + canyon * 0.45, muddy = Math.max(wet, 0);
+      kinds.set([
+        (meadow + swamp * 0.6 + oasis * desert) * rest * (1 - muddy) * (1 - heat), forest * rest, sandy * (1 - oasis) * rest, (snow * rest + icy) * (1 - path * 0.5),
+        steep + canyon * 0.3 * rest, path * (1 - town) * (1 - snow * 0.6) + (swamp * 0.4 + canyon * 0.25) * rest + muddy, paved, (volcano * rest + heat) * (1 - steep * 0.5),
+      ], k * 8);
+
       cover.grass[k] = (meadow * (0.35 + lush * 0.65) + forest * 0.3 * lush + swamp * (0.25 + lush * 0.4) + oasis * 0.9) * (1 - bare);
       cover.fern[k] = (forest + swamp * 0.5) * smooth(0.3, 0.6, fine) * (1 - bare);
       cover.flower[k] = (meadow * smooth(0.5, 0.75, noise(x * 0.1 + 7, z * 0.1 + 7)) + forest * 0.1 + oasis * 0.3) * (1 - bare);
     }
   }
-  return { colors, cover, n, half };
+  return { colors, kinds, cover, n, half };
 }
 
+/** For the plain look. */
 function grainTexture() {
   const size = 256;
   const canvas = document.createElement('canvas');
@@ -157,9 +167,9 @@ function grainTexture() {
 }
 
 // The ground is cut into patches, so each view only draws the ones it can see.
-function createGround(land, { colors, n, half }, map) {
+function createGround(land, { colors, kinds, n, half }, map) {
   const group = new THREE.Group();
-  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, map });
+  const material = DETAILED ? grounded(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 })) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, map });
   // Squares that hang in front of an opening are left out. Its frame hides the edges.
   const isOpening = (x, z) => {
     const corners = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([a, b]) => land.caves.sample(x + a, z + b));
@@ -170,7 +180,7 @@ function createGround(land, { colors, n, half }, map) {
   const normal = new THREE.Vector3();
   for (let pj = 0; pj < land.size; pj += PATCH) {
     for (let pi = 0; pi < land.size; pi += PATCH) {
-      const positions = [], normals = [], tints = [], uvs = [], index = [];
+      const positions = [], normals = [], tints = [], first = [], second = [], uvs = [], index = [];
       for (let j = 0; j <= PATCH; j++) {
         for (let i = 0; i <= PATCH; i++) {
           const x = pi + i - half, z = pj + j - half, k = (pj + j) * n + pi + i;
@@ -179,6 +189,7 @@ function createGround(land, { colors, n, half }, map) {
           normals.push(normal.x, normal.y, normal.z);
           tints.push(colors[k * 3], colors[k * 3 + 1], colors[k * 3 + 2]);
           uvs.push(x * 0.27, z * 0.27);
+          for (let e = 0; e < 4; e++) { first.push(kinds[k * 8 + e]); second.push(kinds[k * 8 + 4 + e]); }
           if (i < PATCH && j < PATCH && !isOpening(x, z)) {
             // Cut along the same diagonal as land.height.
             const a = j * (PATCH + 1) + i, b = a + PATCH + 1;
@@ -190,7 +201,11 @@ function createGround(land, { colors, n, half }, map) {
       g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
       g.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
       g.setAttribute('color', new THREE.Float32BufferAttribute(tints, 3));
-      g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      const share = (list) => new THREE.BufferAttribute(Uint8Array.from(list, (v) => Math.min(1, Math.max(0, v)) * 255), 4, true);
+      if (DETAILED) {
+        g.setAttribute('groundA', share(first));
+        g.setAttribute('groundB', share(second));
+      } else g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
       g.setIndex(index);
       const mesh = new THREE.Mesh(g, material);
       mesh.receiveShadow = true;
@@ -242,7 +257,7 @@ function createProps(land, below) {
   for (const prop of land.props) {
     if (Boolean(prop.under) !== below) continue;
     const key = [prop.kind, prop.seed, prop.look, prop.w, prop.d, prop.wide, prop.kind === 'ruin' ? prop.tall : ''].join();
-    if (!models.has(key)) models.set(key, PROPS[prop.kind](prop).geometries());
+    if (!models.has(key)) models.set(key, PROPS[prop.kind](prop).geometries(true));
     uses.push({ prop, key });
   }
   const count = (finish) => {
@@ -262,7 +277,7 @@ function createProps(land, below) {
   for (const [finish, t] of totals) {
     const mesh = new THREE.BatchedMesh(t.instances, t.vertices, t.indices, seeThrough(FINISH[finish]));
     mesh.sortObjects = false;
-    mesh.castShadow = finish !== 'glow';
+    mesh.castShadow = finish !== 'glow' && finish !== 'leafy';
     mesh.receiveShadow = finish !== 'glow';
     mesh.frustumCulled = false;
     meshes.set(finish, mesh);
@@ -496,7 +511,7 @@ function createLava({ pools, stream = [], streamWidth, falls = [] }, time) {
         float crack = 1.0 - smoothstep(0.0, 0.16, abs(n - 0.5));
         vec3 c = mix(vec3(0.42, 0.07, 0.03), vec3(0.95, 0.3, 0.05), smoothstep(0.3, 0.68, n));
         c = mix(c, vec3(1.0, 0.8, 0.3), crack * (0.65 + 0.35 * sin(uTime * 1.5 + n * 12.0)));
-        gl_FragColor = vec4(c, 1.0);
+${DETAILED ? 'gl_FragColor = vec4(pow(c, vec3(2.2)) * (1.3 + 3.2 * smoothstep(0.45, 0.95, c.g + crack * 0.2)), 1.0); // bright enough to glow' : 'gl_FragColor = vec4(c, 1.0);'}
       }`,
   }));
 }
@@ -634,6 +649,7 @@ function createMist(land, time) {
         float r = length(vUv);
         float wave = 0.75 + 0.25 * sin(vUv.x * 5.0 + vSeed + uTime * 0.2) * sin(vUv.y * 4.0 - vSeed);
         gl_FragColor = vec4(0.8, 0.86, 0.74, pow(max(0.0, 1.0 - r), 1.4) * 0.34 * wave * smoothstep(1.5, 9.0, vFar) * smoothstep(95.0, 50.0, vFar));
+        ${asLight()}
       }`,
   });
   const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), material, COUNT);
@@ -712,7 +728,7 @@ function createWeather(time) {
     fragmentShader: `varying vec4 vColor;
       void main() {
         float d = length(gl_PointCoord - 0.5) * 2.0;
-        gl_FragColor = vec4(vColor.rgb, vColor.a * smoothstep(1.0, 0.35, d));
+        gl_FragColor = vec4(${DETAILED ? 'pow(vColor.rgb, vec3(2.2)) * (vColor.r > vColor.b * 3.0 ? 3.0 : 1.0)' : 'vColor.rgb'}, vColor.a * smoothstep(1.0, 0.35, d));
       }`,
   }));
   points.frustumCulled = false;
@@ -772,7 +788,7 @@ export function createEnvironment(renderer, land) {
   const plants = createPlants(land, survey, time);
   const smoke = createSmoke(land);
   const weather = createWeather(time);
-  const grain = grainTexture();
+  const grain = DETAILED ? null : grainTexture();
   const hills = new THREE.Group();
   const things = createProps(land, false), thingsBelow = createProps(land, true);
   hills.add(...[createGround(land, survey, grain), things.group, plants.group, createLava(land, time), createIce(land), createWater(land, time, false), smoke.mesh].map(still));

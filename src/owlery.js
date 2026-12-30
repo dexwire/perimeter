@@ -1,9 +1,10 @@
 // Models for the owls' island: the floating rock itself, houses that look like owls, the silver tree and what stands around.
 // Like props.js, each builder returns a Kit.
 import * as THREE from '../vendor/three.module.js';
+import { DETAILED } from './look.js';
 import { beam, porthole, round } from './dwellings.js';
 import { ISLE, SNOW_ISLE, reachOf } from './island.js';
-import { Kit, ball, boulder, box, cone, lathe, limb, plume, ring, rod } from './kit.js';
+import { Kit, ball, boulder, box, cone, crown, lathe, limb, plume, ring, rod } from './kit.js';
 import { mix, noise, random, smooth } from './noise.js';
 
 const TIMBER = '#6a4a34', TIMBER_LIGHT = '#a07a54', BRASS = '#d9a441', WARM = '#ffd27a', ROCK = '#7c7684', ROCK_LIGHT = '#b3a99c';
@@ -79,7 +80,10 @@ function islet({ seed, look }) {
   const kit = new Kit();
   floatingRock(kit, (a) => 3 * (0.9 + 0.14 * Math.sin(a * 3 + seed)), 4.2, seed * 7 + 11, 28, look);
   kit.add(limb([[0.6, -0.2, 0], [0.7, 0.9, 0.1], [0.5, 1.9, 0]], [0.2, 0.14, 0.09], 8), '#cfc8bc');
-  for (const [x, y, z, w] of [[0.5, 2.5, 0, 1], [0.1, 2.1, 0.5, 0.7], [1, 2.2, -0.3, 0.72]]) kit.add(boulder(rand() * 60, 2, 0.4), look === 'snow' ? '#e4eefa' : ['#2f7f78', '#b0803a', '#7f5fa8', '#2f7f78'][seed], { at: [x, y, z], scale: [w, w * 0.72, w], top: ['#a8e0c0', '#f2d27a', '#d8b8f0', '#a8e0c0'][seed], finish: 'stone' });
+  for (const [x, y, z, w] of [[0.5, 2.5, 0, 1], [0.1, 2.1, 0.5, 0.7], [1, 2.2, -0.3, 0.72]]) {
+    if (!DETAILED) kit.add(boulder(rand() * 60, 2, 0.4), look === 'snow' ? '#e4eefa' : ['#2f7f78', '#b0803a', '#7f5fa8', '#2f7f78'][seed], { at: [x, y, z], scale: [w, w * 0.72, w], top: ['#a8e0c0', '#f2d27a', '#d8b8f0', '#a8e0c0'][seed], finish: 'stone' });
+    else crown(kit, rand, [x, y, z], [w, w * 0.72], look === 'snow' ? '#b8cce4' : ['#2f7f78', '#b0803a', '#7f5fa8', '#2f7f78'][seed], look === 'snow' ? '#ffffff' : ['#a8e0c0', '#f2d27a', '#d8b8f0', '#a8e0c0'][seed], { count: 60, size: 0.6 });
+  }
   for (let i = 0; i < 5; i++) kit.add(boulder(i + seed, 1, 0.4), ROCK_LIGHT, { at: round(1.2 + rand() * 1.2, i * 1.7 + seed, 0.05), scale: 0.18 + rand() * 0.2, finish: 'stone' });
   return kit;
 }
@@ -130,19 +134,19 @@ function skytree({ look }) {
   const bark = (p, n, c) => { if (noise(p.x * 2 + 30, p.y * 3.4 + 30, p.z * 2 + 30) > 0.64) c.multiplyScalar(0.55); };
   kit.add(limb([[0, -0.4, 0], [0.1, 1.2, 0], [-0.15, 3.6, 0.1], [0.2, 6.2, 0], [0, 8.4, 0]], [1.45, 0.92, 0.74, 0.6, 0.36], 20), BARK, { top: '#ece6da', paint: bark });
   for (let i = 0; i < 8; i++) kit.add(limb([round(0.7, i * 0.79, 0.9), round(1.25, i * 0.79 + 0.1, 0.25), round(2.1 + rand() * 0.5, i * 0.79 + 0.2, -0.15)], [0.42, 0.26, 0.05], 8), BARK, { paint: bark });
-  const crown = (x, y, z, w, tone) => kit.add(boulder(rand() * 90, 2, 0.42), tone ?? low, { at: [x, y, z], rot: [0, rand() * 6, 0], scale: [w, w * 0.6, w], top: tone ? '#fff2c0' : high, finish: 'stone' });
+  const leaves = (x, y, z, w, tone) => crown(kit, rand, [x, y, z], [w, w * 0.6], tone ?? low, tone ? '#fff2c0' : high, { count: 90, size: 0.5 });
   for (let i = 0; i < 7; i++) {
     const a = (i / 7) * Math.PI * 2 + 0.2, reach = 3.7 + rand() * 1.1, y = 5.4 + (i % 3) * 0.7;
     const end = round(reach, a, y + 1.7);
     kit.add(limb([[0, y - 0.6, 0], round(reach * 0.5, a - 0.1, y + 0.4), end], [0.42, 0.26, 0.07], 8), BARK, { top: '#ece6da', paint: bark });
-    crown(end[0], end[1] + 0.5, end[2], 1.9 + rand() * 0.6, i % 3 === 1 ? gold : null);
+    leaves(end[0], end[1] + 0.5, end[2], 1.9 + rand() * 0.6, i % 3 === 1 ? gold : null);
     // Lantern, or a box with a round hole
     const at = round(reach * 0.8, a, y - 0.5);
     kit.add(rod(0.014, 0.014, 1.7, 4), '#cbb892', { at: [at[0], at[1] + 0.9, at[2]] });
     if (i % 2) kit.add(ball(14, 10), ['#ffd070', '#b8e0ff', '#ffb8e0'][i >> 1], { at, scale: [0.2, 0.25, 0.2], finish: 'glow' }).add(cone(0.24, 0.16, 8), '#5a5060', { at: [at[0], at[1] + 0.28, at[2]] });
     else kit.add(rod(0.26, 0.24, 0.5, 10), TIMBER_LIGHT, { at }).add(cone(0.42, 0.36, 10), ['#a8433a', '#54699a', '#2f8076', '#d0a03c'][i >> 1], { at: [at[0], at[1] + 0.42, at[2]] }).add(ball(10, 8), '#2b2320', { at: [at[0] * 1.055, at[1] + 0.05, at[2] * 1.055], scale: 0.1 });
   }
-  for (const [x, y, z, w, tone] of [[0.3, 9.6, 0, 3], [2.2, 8.8, 1.4, 2.3], [-2, 9, -1.2, 2.4, gold], [-1, 10.7, 1, 1.9], [1.3, 10.6, -1.2, 1.8]]) crown(x, y, z, w, tone);
+  for (const [x, y, z, w, tone] of [[0.3, 9.6, 0, 3], [2.2, 8.8, 1.4, 2.3], [-2, 9, -1.2, 2.4, gold], [-1, 10.7, 1, 1.9], [1.3, 10.6, -1.2, 1.8]]) leaves(x, y, z, w, tone);
   return kit;
 }
 

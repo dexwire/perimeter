@@ -1,7 +1,7 @@
 // Models of the three small peoples: goblin huts, the kobolds' burrows and the gnomes' oak, plus what stands in the caves.
 // Like props.js, each builder returns a Kit.
 import * as THREE from '../vendor/three.module.js';
-import { Kit, ball, boulder, box, cone, lathe, limb, plume, ring, rod } from './kit.js';
+import { Kit, ball, boulder, box, cone, crown, lathe, limb, plume, ring, rod } from './kit.js';
 import { TRUNK_DOOR } from './caves.js';
 import { OAK_FORT } from './land.js';
 import { mix, noise, random } from './noise.js';
@@ -74,7 +74,7 @@ function hut({ seed, look }) {
     const [cx, cy, cz] = spine(t + 0.17);
     for (let i = 0; i < count; i++) {
       const a = ((i + (row % 2) * 0.5) / count) * Math.PI * 2;
-      kit.add(straw, rand() > 0.3 ? low : high, { at: [cx + Math.cos(a) * r * 0.86, cy, cz + Math.sin(a) * r * 0.86], rot: [0.85 + rand() * 0.14, -a - Math.PI / 2, (rand() - 0.5) * 0.2], order: 'YXZ', scale: [0.62, 1.05 + rand() * 0.3, 0.7], finish: 'cloth', top: high, paint: icy });
+      kit.add(straw, rand() > 0.3 ? low : high, { at: [cx + Math.cos(a) * r * 0.86, cy, cz + Math.sin(a) * r * 0.86], rot: [0.85 + rand() * 0.14, -a - Math.PI / 2, (rand() - 0.5) * 0.2], order: 'YXZ', scale: [0.62, 1.05 + rand() * 0.3, 0.7], finish: 'cloth', skin: 'thatch', top: high, paint: icy });
     }
   }
   const [tx, ty, tz] = spine(1);
@@ -420,19 +420,19 @@ function oakfort() {
     base = deck.up;
   });
   // Great branches and the crown
-  const crown = (x, y, z, w, h) => kit.add(boulder(rand() * 90, 2, 0.42), low, { at: [x, y, z], rot: [0, rand() * 6, 0], scale: [w, h, w], top: high, finish: 'stone' });
+  const leaves = (x, y, z, w, h) => crown(kit, rand, [x, y, z], [w, h], low, high, { count: 110, size: 0.45 });
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2 + rand() * 0.3, reach = 7.6 + rand() * 1.8, y = 11.4 + (i % 3) * 0.7;
     const end = round(reach, a, y + 2.9);
     kit.add(limb([[0, y, 0], round(reach * 0.45, a - 0.1, y + 1.1), round(reach * 0.78, a + 0.08, y + 1.9), end], [0.85, 0.6, 0.38, 0.12], 10), BARK, { top: BARK_LIGHT, paint: bark });
     const w = 3.6 + rand() * 0.8;
-    crown(end[0], end[1] + 0.8, end[2], w, w * 0.58);
+    leaves(end[0], end[1] + 0.8, end[2], w, w * 0.58);
     for (let k = 0; k < 9; k++) {
       const b = a + (rand() - 0.5) * 0.9, far = reach + (rand() - 0.3) * 3;
       kit.add(leaf, low, { at: round(far, b, end[1] - 0.6 + rand() * 0.5), rot: [0.4 * rand(), rand() * 6, 0], order: 'YXZ', scale: [0.9, 1.3 + rand() * 0.8, 0.9], finish: 'cloth', top: high });
     }
   }
-  for (const [x, y, z, w] of [[0.5, 17.6, 0, 5.6], [4, 16.6, 2.6, 4.2], [-3.8, 17, -2.4, 4.4], [-2.4, 19.6, 2, 3.8], [2, 20, -1.8, 3.6]]) crown(x, y, z, w, w * 0.64);
+  for (const [x, y, z, w] of [[0.5, 17.6, 0, 5.6], [4, 16.6, 2.6, 4.2], [-3.8, 17, -2.4, 4.4], [-2.4, 19.6, 2, 3.8], [2, 20, -1.8, 3.6]]) leaves(x, y, z, w, w * 0.64);
   // Lanterns on strings under the branches, and a flag on the upper floor
   for (let i = 0; i < 11; i++) {
     const a = i * 0.571 + 0.2, r = i % 2 ? 6.3 : 4.1, y = (i % 2 ? 7.2 : 11.2) + rand() * 0.4;

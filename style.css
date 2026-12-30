@@ -21,6 +21,8 @@ button { font-family: inherit; }
 .menu { position: fixed; inset: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vmin; padding: 3vh 16px; background: #1d2a3ab3; text-align: center; }
 .menu.title { justify-content: space-between; background: none; }
 .menu.controls { background: #1d2a3ae6; }
+.menu.title button { padding: 10px 22px; }
+.menu.graphics p { max-width: 34em; margin: 0; color: #fbf4e2; font-size: clamp(16px, 3vmin, 24px); }
 h1 { margin: 0; color: #fff6df; font: 700 clamp(38px, 9vw, 104px)/1 Signs, "Bookman Old Style", "Palatino Linotype", Palatino, Georgia, serif; text-shadow: 0 3px 0 #5a3a1e, 0 6px 22px #2b1c0fb0; }
 h2 { margin: 0; color: #fff6df; font-size: clamp(26px, 5vmin, 46px); line-height: 1.2; }
 h2 b { padding: 4px 22px; border-radius: 99px; color: #221c14; }

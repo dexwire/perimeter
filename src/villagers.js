@@ -5,6 +5,7 @@ import { SIGN_FONT } from './signs.js';
 import { sculpt } from './heroes.js';
 import { Kit, box, limb, rod } from './kit.js';
 import { FOLK_POSES } from './poses.js';
+import { flat } from './post.js';
 import { createRig } from './rig.js';
 import { GRAIN } from './sculpt.js';
 
@@ -186,7 +187,7 @@ export function createBubble(layer = SPEECH) {
   const ctx = canvas.getContext('2d');
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, toneMapped: false, fog: false }));
+  const sprite = new THREE.Sprite(flat(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, fog: false })));
   sprite.center.set(0.5, 0);
   sprite.layers.set(layer);
   let shown = null;

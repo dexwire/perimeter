@@ -7,6 +7,8 @@ import { createMinimap } from './minimap.js';
 import { addDevice, pollInputs } from './input.js';
 import { createTouch } from './touch.js';
 import { createChaseCamera } from './chase.js';
+import { DETAILED, chooseLook } from './look.js';
+import { createPost } from './post.js';
 import { createFighterView, createPainter, createRenderer, createStage } from './scene.js';
 import { HEROES, PLAYER_COLORS } from './heroes.js';
 import { splitScreen } from './layout.js';
@@ -41,6 +43,7 @@ const debug = new URLSearchParams(location.search).has('debug');
 const renderer = createRenderer(document.querySelector('#game'));
 const { scene, environment, effects, shots, omens } = createStage(renderer, land);
 const painter = createPainter(renderer, scene);
+const post = createPost(renderer);
 const world = createWorld(land);
 const minimap = createMinimap(document.querySelector('#map'), environment.survey, land.caves, land.radius + 4);
 const views = world.fighters.map((f, i) => createFighterView(f, i, scene, land));
@@ -643,12 +646,17 @@ const menu = createMenu(document.querySelector('#menu'), {
     menu.close();
     for (const p of [...players]) leave(p);
   },
+  look(_, detailed) {
+    // Everything in the valley is built for one look, so the other one needs a new start. Where it can't be saved, that would not help.
+    if (detailed !== DETAILED && chooseLook(detailed)) location.reload();
+    else menu.open('title');
+  },
   quit() {
     if (document.fullscreenElement) document.exitFullscreen();
     menu.open('bye');
     window.close(); // works in the installed app. A browser tab stays, with a goodbye.
   },
-}, (name) => audio.ui(name), () => ({ begun: isBegun(saved), done: saved.done, trophies: trophyRow(), heroes: HEROES.map(({ name }, i) => ({ name, heart: HEARTS[i], won: isWon(i) })) }));
+}, (name) => audio.ui(name), () => ({ begun: isBegun(saved), done: saved.done, detailed: DETAILED, trophies: trophyRow(), heroes: HEROES.map(({ name }, i) => ({ name, heart: HEARTS[i], won: isWon(i) })) }));
 if (saved.done && !isWon(FINISH)) award(FINISH); // finished before there were trophies
 trophyHall.polish();
 menu.open('title');
@@ -695,6 +703,7 @@ function layout() {
   renderer.setPixelRatio(Math.min(devicePixelRatio, SHARPNESS[sharpness]));
   environment.setGrass((players.length > 2 ? 0.5 : 1) * (sharpness < 2 ? 0.5 : 1));
   renderer.setSize(innerWidth, innerHeight, false);
+  post.resize(renderer.domElement.width, renderer.domElement.height, renderer.getPixelRatio());
   rects = splitScreen(players.length, innerWidth, innerHeight);
   players.forEach(({ hud }, i) => {
     const r = rects[i];
@@ -1100,9 +1109,9 @@ function draw(dt, time) {
       else v.cull(camera, focus);
     });
     environment.prepare(camera, focus, focus.cut ? 100 : dt, (innerHeight * renderer.getPixelRatio()) / 700);
-    renderer.setViewport(0, 0, innerWidth, innerHeight);
-    renderer.setScissor(0, 0, innerWidth, innerHeight);
+    post.view(0, 0, innerWidth, innerHeight);
     painter.draw(camera);
+    post.show();
     return;
   }
   rects.forEach((r, i) => {
@@ -1126,10 +1135,10 @@ function draw(dt, time) {
     environment.prepare(camera, focus, dt, (r.h * renderer.getPixelRatio()) / 700);
     // WebGL measures from the bottom left.
     const bottom = innerHeight - r.y - r.h;
-    renderer.setViewport(r.x, bottom, r.w, r.h);
-    renderer.setScissor(r.x, bottom, r.w, r.h);
+    post.view(r.x, bottom, r.w, r.h);
     painter.draw(camera);
   });
+  post.show();
 }
 
 const fullscreenButton = document.querySelector('#fullscreen');
@@ -1165,7 +1174,10 @@ function prepare() {
   const playing = players.length > 0;
   if (!playing) settle = 30; // the title is no measure for the sharpness while this goes on
   const model = pickups.prepare();
-  if (model) renderer.compile(model, idleCamera, scene);
+  if (model) {
+    post.view(0, 0, 1, 1); // as it is drawn later
+    renderer.compile(model, idleCamera, scene);
+  }
   else ready = lookAhead(playing || !isBegun(saved) ? quests : [taskOf(saved), ...quests], land, performance.now() + (playing ? AHEAD.game : AHEAD.title));
 }
 
@@ -1181,8 +1193,7 @@ function warmUp() {
   for (const o of culled) o.frustumCulled = false;
   const camera = idleCamera.clone();
   camera.layers.enableAll();
-  renderer.setViewport(0, 0, 1, 1);
-  renderer.setScissor(0, 0, 1, 1);
+  post.view(0, 0, 1, 1);
   renderer.shadowMap.needsUpdate = true;
   painter.begin();
   painter.draw(camera);
