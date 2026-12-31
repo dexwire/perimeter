@@ -4,7 +4,7 @@ import { PLACES } from '../src/atlas.js';
 import { biomes, createLand } from '../src/land.js';
 import { ROCK_HEARTS, changeHero, createFighter, createWorld, step } from '../src/sim.js';
 import { board } from '../src/rides.js';
-import { HUSH, QUESTS, WAVES, createBattle, createQuests, createSiege, createTask, gather, goalOf, isFound, isOffered, settle, stepQuests, talkTo } from '../src/quests.js';
+import { HUSH, QUESTS, WAVES, createBattle, createQuests, createSiege, createTask, gather, goalOf, isFound, isOffered, markOf, settle, stepQuests, talkTo } from '../src/quests.js';
 import { CHAPTERS, FRIENDS, advance, callDown, canSwitch, createLessons, lessonsNow, playable, firstPage, friendsIn, isBegun, learn, lessonOf, loadProgress, openIn, saveProgress, taskOf } from '../src/campaign.js';
 import { GATES, WALL } from '../src/town.js';
 import { VALLEY } from '../src/zones.js';
@@ -158,6 +158,30 @@ test('right after the main quest, nobody offers a new one on the side, and those
   assert.equal(isOffered({ ...side, giver: 38 }, main, 0), false); // whoever has the main quest asks for that one
   for (const state of ['active', 'ready', 'resting']) assert.equal(isOffered({ ...side, state }, main, HUSH), true);
   assert.equal(isOffered({ ...side, state: 'active' }, createBattle(), 0), false);
+});
+
+test('the sign over a villager tells new quests, finished ones and those done before apart', () => {
+  const main = createTask(38, 'meadow', 'apple', 3), side = createQuests()[0], done = () => true, never = () => false;
+  assert.equal(markOf(side, never), '❓');
+  assert.equal(markOf(side, done), '✔');
+  for (const isDone of [done, never]) {
+    assert.equal(markOf(main, isDone), '❗'); // the adventure calls from the start
+    for (const quest of [main, side]) {
+      assert.equal(markOf({ ...quest, state: 'ready' }, isDone), '❗');
+      for (const state of ['active', 'resting', 'done']) assert.equal(markOf({ ...quest, state }, isDone), null);
+    }
+  }
+});
+
+test('after the pay, it takes 8 seconds until the same villager asks again', () => {
+  const quest = Object.assign(createQuests().find((q) => q.turns.length === 1), { state: 'ready' });
+  assert.equal(talkTo(quest), 'pay');
+  for (let t = 0; t < 7.9; t += 0.1) {
+    stepQuests([quest], [], 0.1);
+    if (t < 7.7) assert.equal(talkTo(quest), null);
+  }
+  stepQuests([quest], [], 0.3);
+  assert.equal(talkTo(quest), 'accept');
 });
 
 test('with another hero in the lead, that one and Muddletop change places', () => {

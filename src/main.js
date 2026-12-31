@@ -13,7 +13,7 @@ import { createFighterView, createPainter, createRenderer, createStage } from '.
 import { HEROES, PLAYER_COLORS } from './heroes.js';
 import { splitScreen } from './layout.js';
 import { signsReady } from './signs.js';
-import { BIOME_SIGNS, HEARTS, HUSH, WAVES, createQuests, createSiege, gather, goalAt, goalOf, isFound, isOffered, lookAhead, payOf, settle as settleQuest, signOf, stepQuests, talkTo, wordsOf } from './quests.js';
+import { BIOME_SIGNS, HEARTS, HUSH, WAVES, createQuests, createSiege, gather, goalAt, goalOf, isFound, isOffered, lookAhead, markOf, payOf, settle as settleQuest, signOf, stepQuests, talkTo, wordsOf } from './quests.js';
 import { board, canBoard } from './rides.js';
 import { ISLE } from './island.js';
 import { createGuide, createSign } from './guide.js';
@@ -1025,14 +1025,14 @@ function update(dt, seconds) {
   for (const quest of [...quests].reverse()) {
     if (quest.giver === undefined || (!quest.main && quest.giver === quests[0].giver && quests[0].main && quests[0].state !== 'active')) continue;
     const giver = villagers[quest.giver], main = quest.main === true;
-    const sign = quest.state === 'open' ? '❗' : quest.state === 'ready' ? '💰' : null;
+    const sign = markOf(quest, isDone);
     // While the players are out for the main quest, the same villager may offer another one.
     if (main && !sign && quests.some((q) => !q.main && q.giver === quest.giver && q.state !== 'resting')) {
       quest.items?.forEach((item) => marks.push({ x: item.x, z: item.z, sign: signOf(quest), main }));
       continue;
     }
     const fresh = !isDone(quest);
-    signs[quest.giver].update(giver, sign, seconds, villagerViews[quest.giver].tall, main, sign === '❗' && !fresh);
+    signs[quest.giver].update(giver, sign, seconds, villagerViews[quest.giver].tall, main, sign === '✔');
     villagerViews[quest.giver].say(wordsOf(quest, fresh));
     // The map would be full of the quests on the side. It shows only those that are done and wait for the pay.
     if (sign && (main || quest.state === 'ready')) marks.push({ x: giver.x, z: giver.z, sign, main });

@@ -82,7 +82,7 @@ export function createSign(scene) {
   scene.add(sprite);
   let shown = null;
   return {
-    /** emoji: null hides the sign. main: big and blue, for the adventure. again: green, for a quest that was done before. */
+    /** emoji: null hides the sign. main: big and blue, for the adventure. again: a green check, for a quest that was done before. */
     update(villager, emoji, time, tall = 2.45, main = false, again = false) {
       sprite.visible = emoji !== null && !villager.talking;
       if (emoji === null) return;
@@ -101,7 +101,16 @@ export function createSign(scene) {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillStyle = '#2b2a24';
-        ctx.fillText(emoji, 80, 87);
+        if (again) {
+          // As green as the rim. The emoji is black.
+          ctx.lineWidth = 17;
+          ctx.lineCap = ctx.lineJoin = 'round';
+          ctx.beginPath();
+          ctx.moveTo(47, 85);
+          ctx.lineTo(70, 108);
+          ctx.lineTo(113, 54);
+          ctx.stroke();
+        } else ctx.fillText(emoji, 80, 87);
         map.needsUpdate = true;
       }
       sprite.scale.setScalar(main ? 1.25 : 0.85);

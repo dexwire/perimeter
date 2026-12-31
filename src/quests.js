@@ -15,7 +15,7 @@ const PAY = { forest: 10, shrooms: 13, swamp: 12, grotto: 14, snow: 15, desert: 
 export const THINGS = { mushroom: '🍄', herb: '🌿', ember: '🔥', ring: '💍', sunflower: '🌻', star: '⭐', book: '📘', blossom: '🌺', snail: '🐌', fish: '🐟', jar: '🏺', egg: '🥚', butterfly: '🦋', key: '🔑', lizard: '🦎', apple: '🍎', honey: '🍯', frog: '🐸', lily: '🪷', cactus: '🌵', feather: '🪶', nugget: '🪙', lantern: '🏮', pearl: '🦪', shell: '🐚' };
 const THING_PAY = { mushroom: 5, herb: 7, ember: 11, ring: 9, sunflower: 5, star: 9, book: 10, blossom: 8, snail: 8, fish: 10, jar: 9, egg: 11, butterfly: 7, key: 13, lizard: 12, apple: 5, honey: 6, frog: 6, lily: 7, cactus: 9, feather: 10, nugget: 12, lantern: 11, pearl: 9, shell: 8 }; // gold each
 const GRAB = 1.6; // metres from which a hero picks something up
-const REST = 12; // seconds until someone has a new quest
+const REST = 8; // seconds until someone who was just paid asks for something again, so that a second press of the button does not take it by accident
 const NEVER = () => false;
 
 // [number of the villager in land.js, biome, what to gather there or null for a monster hunt, what it unlocks, 'edge' if one of the things lies far out].
@@ -241,6 +241,12 @@ function campOf(biome, land) {
 }
 
 export const signOf = (quest) => (quest.find !== undefined ? HEARTS[quest.find] : quest.thing ? THINGS[quest.thing] : '🗿');
+/** What floats over the head of the giver: ❗ go there now, for the pay or for the next part of the adventure, ❓ something new to do, ✔ done before and there to do again. Null for nothing. */
+export function markOf(quest, isDone = NEVER) {
+  if (quest.state === 'ready') return '❗';
+  if (quest.state !== 'open') return null;
+  return quest.main ? '❗' : isDone(quest) ? '✔' : '❓';
+}
 export const payOf = (quest) => (quest.thing ? THING_PAY[quest.thing] : PAY[quest.biome]) * quest.need;
 
 /** What happens when a hero talks to the giver: 'accept', 'pay' or null. */
